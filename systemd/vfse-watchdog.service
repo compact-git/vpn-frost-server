@@ -1,0 +1,7 @@
+[Unit]
+Description=VPN Frost SE Watchdog
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/vfse watchdog

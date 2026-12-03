@@ -1,0 +1,7 @@
+[Unit]
+Description=VPN Frost SE Sync SoftEther users to strongSwan
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/vfse sync

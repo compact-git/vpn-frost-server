@@ -1,0 +1,12 @@
+[Unit]
+Description=VPN Frost SE Web UI
+After=network-online.target vpnserver.service
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/local/sbin/vfse web
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

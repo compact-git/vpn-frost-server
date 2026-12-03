@@ -1,0 +1,124 @@
+# VPN Frost SE(VPN Frost Server)
+
+SoftEther VPN のための、strongSwan を用いた拡張統合環境です。
+SoftEther VPN の各プロトコル(SoftEther / OpenVPN / SSTP)に加えて、**IKEv2/IPsec MSCHAPv2** に対応させます。
+Android 12 以降のように、標準で選べる VPN の種類が限られる端末からも、OS 標準の機能だけで接続できるようにすることが目的です。
+
+- **自己責任でお使いください。サポートは行っていません**
+- SoftEther VPN Project・strongSwan Project とは関係ありません
+
+## できること
+
+| 項目 | 内容 |
+|---|---|
+| 対象の OS | Raspberry Pi OS(64bit、Bookworm 以降)、Debian 12 / 13、Ubuntu 22.04 / 24.04(arm64 / x86_64) |
+| 導入の形 | **新規**:SoftEther VPN もこのキットで入れる / **追加**:すでに動いている SoftEther VPN に IKEv2 を追加する(自動で判別) |
+| IKEv2 の認証 | ユーザー名とパスワード(EAP-MSCHAPv2) |
+| ユーザー管理 | SoftEther の仮想 HUB のユーザーがそのまま IKEv2 でも使えます。Server Manager で追加したユーザーも約 1 分で反映(パスワードの入れ直しは不要) |
+| 管理画面 | ブラウザで開く Web UI(日本語 / 英語。ブラウザの言語で自動切替)。Server Manager や Windows 機は不要 |
+| 証明書 | **自前CA** と **Let's Encrypt** から導入者ごとに選択。あとから Web UI で切り替え可能 |
+| MyDNS | IP の定期通知(IP が変わったらすぐ、変わらなくても 1 時間ごと)、Let's Encrypt の DNS 認証 |
+| 死活監視 | SoftEther・strongSwan などが止まったら自動で再起動。証明書(自前CA)の自動更新 |
+| 配布ファイル | ユーザーごとに iPhone / iPad・Mac(.mobileconfig)、Windows(設定スクリプト)、Android、Linux 用を Web UI からダウンロード |
+
+### 動作確認の状況
+
+| 端末 | 状態 |
+|---|---|
+| Android(標準の VPN) | 確認中 |
+| Windows 10 / 11 | 確認中 |
+| iPhone / iPad / Mac | 未確認(仕様どおりに作成) |
+| Linux(NetworkManager) | 未確認 |
+
+## 導入
+
+サーバーで次の 1 行を実行し、表示される質問に答えます。
+
+```
+curl -fsSL https://raw.githubusercontent.com/compact-git/vpn-frost-server/main/install.sh | sudo bash
+```
+
+- SoftEther VPN が入っていなければ、ソースからビルドして入れます(Raspberry Pi では 10 分ほどかかります)
+- すでに SoftEther VPN が動いていれば、その SoftEther に IKEv2 を追加します(設定・ユーザーはそのまま)
+- 同じコマンドをもう一度実行すると、設定はそのままでプログラムだけ新しくなります
+
+質問されること:
+
+1. 管理パスワード(新規の場合は決める。追加の場合は SoftEther のサーバー管理パスワード)
+2. 仮想 HUB
+3. サーバーの名前(例:`myvpn.mydns.jp`)と MyDNS のマスターID・パスワード
+4. 証明書の方式(自前CA / Let's Encrypt)
+5. 最初のユーザー
+
+終わると Web UI のアドレスが表示されます(`https://サーバーのIP:9443/`)。ログインは SoftEther の管理パスワードです。
+自前CA の場合、ブラウザに証明書の警告が出ます。Web UI の「証明書」から CA 証明書を入れると出なくなります。
+
+### ルーターの設定
+
+このサーバーへ次のポートを転送してください。
+
+| ポート | 用途 |
+|---|---|
+| UDP 500、UDP 4500 | IKEv2 |
+| TCP 443 / 992 / 5555、UDP 1194 | SoftEther VPN / SSTP / OpenVPN(使う場合) |
+
+Web UI(TCP 9443)は転送しないでください。初期設定では LAN 内と VPN 接続中の端末からだけ開けます。
+
+### 注意
+
+- **SoftEther の L2TP/IPsec と EtherIP / L2TPv3 は使えなくなります。** IKEv2 と同じポート(UDP 500 / 4500)を使うためです。導入時に確認したうえでオフにします(L2TP/IPsec の端末は IKEv2 に移行してください)
+- 追加の形で導入する場合、SoftEther の JSON-RPC API が無効になっていれば、確認したうえで有効にします(SoftEther を一度再起動します)
+- コンテナ型の VPS(LXC / OpenVZ)では動きません。KVM 型の VPS か実機を使ってください
+
+## 端末の設定
+
+Web UI の「ユーザー」で、ユーザーごとに端末を選んで配布ファイルをダウンロードします。パスワードは含まれません(接続するときに入力します)。
+
+| 端末 | 配布ファイル | 設定の方法 |
+|---|---|---|
+| iPhone / iPad / Mac | `.mobileconfig` | 開いてインストールする(自前CA の CA 証明書も一緒に入ります) |
+| Windows 10 / 11 | `.zip` | 展開して `setup-vpn.cmd` を実行する |
+| Android | `.zip` | 中の README のとおり、標準の VPN 設定(IKEv2/IPSec MSCHAPv2)に入力する。strongSwan アプリなら `.sswan` を開く |
+| Linux | `.zip` | 中の README のとおり、NetworkManager の strongSwan プラグインで設定する |
+
+## 管理画面が開けないとき
+
+サーバーで `vfse` コマンドが使えます(Web UI と同じ操作ができる予備の入口です)。
+
+```
+sudo vfse status                     # 状態
+sudo vfse user list                  # ユーザー一覧
+sudo vfse user add なまえ            # ユーザー追加
+sudo vfse user passwd なまえ         # パスワード変更
+sudo vfse cert switch ownca          # 証明書を自前CA に
+sudo vfse cert switch letsencrypt    # 証明書を Let's Encrypt に
+sudo vfse mydns notify --force       # MyDNS に今すぐ通知
+sudo vfse profile なまえ windows     # 配布ファイルを作る(ios / mac / windows / android / linux)
+```
+
+## アンインストール
+
+```
+sudo /opt/vpn-frost-se/uninstall.sh            # 設定・証明書は残す
+sudo /opt/vpn-frost-se/uninstall.sh --purge    # 設定・証明書も消す
+```
+
+SoftEther VPN 本体とユーザーは残ります。L2TP/IPsec を使っていた場合は、Server Manager などで有効に戻してください。
+
+## 控え(mirror)について
+
+SoftEther VPN と strongSwan が将来入手できなくなったときのために、ソースの控えを [`mirror/`](mirror/) に置いています。内容は本家と同一です(無改変)。SHA-256 は [`mirror/SHA256SUMS`](mirror/SHA256SUMS) にあります。
+
+| ファイル | 元 |
+|---|---|
+| `softether-src-v4.44-9807-rtm.tar.xz` | https://github.com/SoftEtherVPN/SoftEtherVPN_Stable のタグ `v4.44-9807-rtm`(コミット `ed17437af9719ac66acab30faa29e375d613c35f`)を `git archive` で固めたもの |
+| `strongswan-src-6.0.7.tar.xz` | https://github.com/strongswan/strongswan のタグ `6.0.7`(コミット `5973ff8e41deef4e015e1138a2de688acedf6f75`)を `git archive` で固めたもの(ビルドには `./autogen.sh` が必要です) |
+
+- インストーラーは SoftEther を **本家 → 控え** の順に取得します。本家のタグの中身が変わっていた場合や、控えの SHA-256 が一致しない場合は導入を中止します
+- strongSwan は OS のパッケージを使います。控えは保存用です
+
+## ライセンス
+
+- このキット本体は MIT ライセンスです(`Copyright (c) compact`。[`LICENSE`](LICENSE))
+- 導入時に取得する第三者のソフトウェアと、そのライセンスは [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) にまとめています
+- SoftEther は SoftEther Corporation、Raspberry Pi は Raspberry Pi Ltd、Windows は Microsoft Corporation、iPhone・iPad・Mac は Apple Inc.、Android は Google LLC の商標または登録商標です

@@ -1,0 +1,378 @@
+"""vfse コマンド(Web UI が使えないときの予備の入口と、systemd から呼ばれる処理)。"""
+import argparse
+import getpass
+import json
+import logging
+import os
+import re
+import secrets
+import subprocess
+import sys
+
+from . import __version__
+from . import certs
+from . import config as C
+from . import mydns
+from . import net
+from . import profiles
+from . import softether as S
+from . import strongswan as W
+from . import sync
+from . import watchdog
+
+
+def _tty_input(prompt, default=""):
+    try:
+        with open("/dev/tty", "r+") as tty:
+            tty.write(prompt + (" [%s]" % default if default else "") + ": ")
+            tty.flush()
+            v = tty.readline().strip()
+    except OSError:
+        v = input(prompt + ": ").strip()
+    return v or default
+
+
+def _tty_pass(prompt):
+    try:
+        with open("/dev/tty", "r+") as tty:
+            return getpass.getpass(prompt + ": ", stream=tty)
+    except OSError:
+        return getpass.getpass(prompt + ": ")
+
+
+def _yes(prompt, default=True):
+    v = _tty_input(prompt + (" (Y/n)" if default else " (y/N)")).lower()
+    return default if not v else v.startswith("y")
+
+
+def _new_password(prompt):
+    while True:
+        a = _tty_pass(prompt)
+        if len(a) < 8:
+            print("  8文字以上にしてください / Use 8 or more characters")
+            continue
+        if a != _tty_pass("もう一度 / Again"):
+            print("  一致しません / Did not match")
+            continue
+        return a
+
+
+def _se(cfg):
+    return S.SoftEther(cfg["admin_password"], cfg["rpc_port"])
+
+
+def apply(cfg, reload=True):
+    """設定ファイル一式を書き直して反映する。"""
+    net.up(cfg, wait=10)
+    W.write_conn(cfg)
+    if reload:
+        r = W.reload_all()
+        if r.returncode != 0:
+            print(r.stderr or r.stdout, file=sys.stderr)
+    sync.run(cfg, force=True)
+
+
+# ---------------- セットアップ(install.sh から呼ばれる) ----------------
+def find_rpc_port(cfg):
+    ports = [cfg.get("rpc_port") or 5555]
+    path = os.path.join(cfg["softether_dir"], "vpn_server.config")
+    try:
+        with open(path, encoding="utf-8-sig", errors="replace") as f:
+            ports += [int(p) for p in re.findall(r"uint Port (\d+)", f.read())]
+    except OSError:
+        pass
+    for p in dict.fromkeys(ports + [443, 992, 1194]):
+        try:
+            S.SoftEther("", p, timeout=5).test()
+            return p
+        except S.SoftEtherError as e:
+            if "auth" in str(e):
+                return p
+    return None
+
+
+def setup(args):
+    cfg = C.load()
+    cfg["mode"] = args.mode
+    if args.softether_dir:
+        cfg["softether_dir"] = args.softether_dir
+    if args.service is not None:
+        cfg["softether_service"] = args.service
+    print("\n=== VPN Frost SE セットアップ / setup (%s) ===\n" % cfg["mode"])
+
+    port = find_rpc_port(cfg)
+    if not port:
+        sys.exit("SoftEther の管理用ポートに接続できません / Cannot reach SoftEther (JSON-RPC).")
+    cfg["rpc_port"] = port
+
+    # 管理パスワード
+    if cfg["mode"] == "new":
+        try:
+            S.SoftEther("", port).test()
+            fresh = True
+        except S.SoftEtherError:
+            fresh = False
+        if fresh:
+            pw = _new_password("SoftEther と Web UI の管理パスワードを決めてください / New admin password")
+            S.SoftEther("", port).call("SetServerPassword", {"PlainTextPassword_str": pw})
+            cfg["admin_password"] = pw
+    while not cfg.get("admin_password") or not _check_admin(cfg):
+        cfg["admin_password"] = _tty_pass("SoftEther のサーバー管理パスワード / SoftEther admin password")
+        if _check_admin(cfg):
+            break
+        print("  パスワードが違います / Wrong password")
+    se = _se(cfg)
+
+    # 仮想 HUB
+    hubs = se.hubs()
+    if cfg["mode"] == "new":
+        hub = _tty_input("仮想 HUB の名前 / Virtual HUB name", cfg.get("hub") or "VPN")
+        if hub not in hubs:
+            se.create_hub(hub, secrets.token_urlsafe(18))
+    else:
+        print("仮想 HUB / Virtual HUBs: " + ", ".join(hubs))
+        default = cfg.get("hub") if cfg.get("hub") in hubs else (hubs[0] if hubs else "")
+        hub = _tty_input("IKEv2 をつなぐ仮想 HUB / HUB for IKEv2", default)
+        if hub not in hubs:
+            sys.exit("その仮想 HUB はありません / No such HUB: " + hub)
+    cfg["hub"] = hub
+
+    # ネットワーク
+    if cfg["mode"] == "new":
+        try:
+            se.disable_securenat(hub)
+        except S.SoftEtherError:
+            pass
+        tapdev = cfg.get("tap") or "vfse"
+        if not any(b.get("DeviceName_str") == tapdev for b in se.bridges()):
+            se.add_tap_bridge(hub, tapdev)
+        cfg["tap"] = tapdev
+    else:
+        cfg["tap"] = ""
+
+    # L2TP/IPsec(UDP 500/4500 が重なる)
+    cur = se.ipsec()
+    if cur.get("L2TP_IPsec_bool") or cur.get("EtherIP_IPsec_bool"):
+        print("\n注意: SoftEther の L2TP/IPsec がオンです。IKEv2 と同じポート(UDP 500/4500)を使うため、オフにします。")
+        print("      L2TP/IPsec で接続している端末は使えなくなります(SoftEther / OpenVPN / SSTP はそのまま使えます)。")
+        print("Note: SoftEther L2TP/IPsec is on. It uses the same UDP ports as IKEv2 and will be turned off.")
+        if not _yes("オフにして続けますか / Turn it off and continue?"):
+            sys.exit(1)
+    se.set_ipsec(l2tp_ipsec=False, etherip=False)
+
+    # 名前と MyDNS
+    cfg["fqdn"] = _tty_input("\nVPN サーバーの名前(例: myvpn.mydns.jp)/ Server host name", cfg.get("fqdn", "")).lower()
+    if not re.match(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$", cfg["fqdn"]):
+        sys.exit("名前が正しくありません / Invalid host name")
+    m = cfg["mydns"]
+    if _yes("MyDNS で IP を通知しますか / Use MyDNS IP notification?", cfg["fqdn"].endswith("mydns.jp") or m.get("enabled")):
+        m["enabled"] = True
+        m["master_id"] = _tty_input("MyDNS のマスターID / MyDNS master ID", m.get("master_id", ""))
+        m["password"] = _tty_pass("MyDNS のパスワード / MyDNS password") or m.get("password", "")
+    else:
+        m["enabled"] = False
+
+    # 証明書
+    print("\n証明書 / Certificate:")
+    print("  1) 自前CA(おすすめ。端末に CA 証明書を一度入れる)/ Own CA (recommended)")
+    print("  2) Let's Encrypt(端末側の作業なし。発行数の制限あり)/ Let's Encrypt")
+    c = _tty_input("番号 / Number", "2" if cfg["cert_mode"] == "letsencrypt" else "1")
+    cfg["cert_mode"] = "letsencrypt" if c == "2" else "ownca"
+    if cfg["cert_mode"] == "letsencrypt":
+        cfg["le_challenge"] = "mydns" if m["enabled"] and _yes("MyDNS の DNS 認証を使いますか / Use MyDNS DNS-01?") else "http"
+        cfg["le_email"] = _tty_input("メールアドレス(任意)/ E-mail (optional)", cfg.get("le_email", ""))
+
+    dns = _tty_input("端末に配る DNS / DNS for clients", ",".join(cfg.get("dns") or []))
+    cfg["dns"] = [d.strip() for d in dns.split(",") if d.strip()]
+    C.save(cfg)
+
+    if m["enabled"]:
+        st = mydns.notify(cfg, force=True)
+        print("MyDNS: %s" % ("OK" if st and st.get("ok") else "失敗 / failed %s" % (st or {}).get("results")))
+
+    print("\n証明書を用意しています / Preparing certificates ...")
+    try:
+        certs.setup(cfg)
+    except Exception as e:
+        print("証明書の用意に失敗しました / Certificate failed: %s" % e)
+        if cfg["cert_mode"] == "letsencrypt" and _yes("自前CA に切り替えて続けますか / Fall back to own CA?"):
+            certs.setup(cfg, "ownca")
+        else:
+            sys.exit(1)
+    cfg = C.load()
+
+    if not se.users(hub) and _yes("\n最初のユーザーを作りますか / Create the first user?"):
+        name = _tty_input("ユーザー名 / User name")
+        se.create_user(hub, name, _new_password("パスワード / Password"))
+
+    apply(cfg)
+    for unit in ("vfse-net.service", "vfse-web.service", "vfse-sync.timer", "vfse-watchdog.timer", "vfse-mydns.timer"):
+        subprocess.run(["systemctl", "enable", "--now", unit], capture_output=True)
+    if cfg["mode"] == "new" and cfg.get("tap"):
+        subprocess.run(["systemctl", "enable", "--now", "vfse-dnsmasq.service"], capture_output=True)
+    subprocess.run(["systemctl", "restart", W.service_name()], capture_output=True)
+    W.reload_all()
+    sync.run(cfg, force=True)
+    print_summary(cfg)
+
+
+def _check_admin(cfg):
+    try:
+        _se(cfg).test()
+        return True
+    except S.SoftEtherError:
+        return False
+
+
+def _local_ips():
+    r = subprocess.run(["hostname", "-I"], capture_output=True, text=True)
+    return [ip for ip in r.stdout.split() if ":" not in ip]
+
+
+def print_summary(cfg):
+    ips = _local_ips()
+    print("\n=== 完了 / Done ===")
+    print("Web UI: " + "  ".join("https://%s:%d/" % (ip, cfg["web_port"]) for ip in ips[:3]))
+    print("ログインは SoftEther の管理パスワードです / Log in with the SoftEther admin password.")
+    print("ルーターで次のポートをこのサーバーへ転送してください / Forward these ports to this server:")
+    print("  UDP 500, UDP 4500(IKEv2)")
+    print("  TCP 443 / 992 / 5555, UDP 1194(SoftEther / SSTP / OpenVPN を使う場合)")
+
+
+# ---------------- その他のコマンド ----------------
+def cmd_status(args):
+    cfg = C.load()
+    out = {"version": __version__, "mode": cfg["mode"], "hub": cfg["hub"], "fqdn": cfg["fqdn"],
+           "cert": certs.info(cfg), "status": C.load_status(), "ikev2_sessions": W.list_sas()}
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+
+
+def cmd_user(args):
+    cfg = C.load()
+    se = _se(cfg)
+    if args.action == "list":
+        for u in se.users(cfg["hub"]):
+            print("%-24s %s" % (u["Name_str"], u.get("Realname_utf", "")))
+    elif args.action == "add":
+        se.create_user(cfg["hub"], args.name, args.password or _new_password("パスワード / Password"))
+        sync.run(cfg)
+    elif args.action == "passwd":
+        se.set_user(cfg["hub"], args.name, password=args.password or _new_password("パスワード / Password"))
+        sync.run(cfg)
+    elif args.action == "del":
+        se.delete_user(cfg["hub"], args.name)
+        sync.run(cfg)
+
+
+def cmd_profile(args):
+    cfg = C.load()
+    name, _mime, data = profiles.build(cfg, args.user, args.os, args.lang)
+    out = args.output or name
+    with open(out, "wb") as f:
+        f.write(data)
+    print(out)
+
+
+def cmd_cert(args):
+    cfg = C.load()
+    if args.action == "status":
+        print(json.dumps(certs.info(cfg), ensure_ascii=False, indent=2))
+    elif args.action == "switch":
+        if args.challenge:
+            cfg["le_challenge"] = args.challenge
+        certs.setup(cfg, args.mode)
+    elif args.action == "renew":
+        if cfg["cert_mode"] == "ownca":
+            certs.issue_own(cfg["fqdn"])
+            certs.deploy(cfg)
+        else:
+            subprocess.run(["certbot", "renew", "--cert-name", certs.LE_NAME, "--force-renewal"], check=True)
+    elif args.action == "deploy":
+        certs.deploy(cfg)
+    elif args.action == "export-ca-key":
+        with open(certs.CA_KEY, encoding="utf-8") as f:
+            sys.stdout.write(f.read())
+    elif args.action == "remove-ca-key":
+        os.unlink(certs.CA_KEY)
+        print("CA の秘密鍵を削除しました / CA private key removed")
+    elif args.action == "import-ca-key":
+        data = sys.stdin.read()
+        C.write_private(certs.CA_KEY, data)
+
+
+def cmd_mydns(args):
+    cfg = C.load()
+    if args.action == "notify":
+        st = mydns.notify(cfg, force=args.force)
+        print(json.dumps(st, ensure_ascii=False))
+    elif args.action == "acme-auth":
+        mydns.acme("REGIST")
+    elif args.action == "acme-cleanup":
+        mydns.acme("DELETE")
+
+
+def main(argv=None):
+    logging.basicConfig(level=logging.INFO, format="%(name)s: %(message)s")
+    p = argparse.ArgumentParser(prog="vfse", description="VPN Frost SE")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("setup")
+    s.add_argument("--mode", choices=["new", "add"], default="new")
+    s.add_argument("--softether-dir")
+    s.add_argument("--service")
+    sub.add_parser("status")
+    sub.add_parser("version")
+    sub.add_parser("sync")
+    sub.add_parser("watchdog")
+    sub.add_parser("net-up")
+    sub.add_parser("apply")
+    w = sub.add_parser("web")
+    w.add_argument("--port", type=int)
+    u = sub.add_parser("user")
+    u.add_argument("action", choices=["list", "add", "passwd", "del"])
+    u.add_argument("name", nargs="?")
+    u.add_argument("--password")
+    pr = sub.add_parser("profile")
+    pr.add_argument("user")
+    pr.add_argument("os", choices=["ios", "mac", "windows", "android", "linux"])
+    pr.add_argument("--lang", default="ja", choices=["ja", "en"])
+    pr.add_argument("-o", "--output")
+    c = sub.add_parser("cert")
+    c.add_argument("action", choices=["status", "switch", "renew", "deploy", "export-ca-key", "remove-ca-key",
+                                      "import-ca-key"])
+    c.add_argument("mode", nargs="?", choices=["ownca", "letsencrypt"])
+    c.add_argument("--challenge", choices=["mydns", "http"])
+    m = sub.add_parser("mydns")
+    m.add_argument("action", choices=["notify", "acme-auth", "acme-cleanup"])
+    m.add_argument("--force", action="store_true")
+    a = p.parse_args(argv)
+
+    if a.cmd == "version":
+        print(__version__)
+    elif a.cmd == "setup":
+        setup(a)
+    elif a.cmd == "status":
+        cmd_status(a)
+    elif a.cmd == "sync":
+        users, skipped, changed = sync.run()
+        print("users=%d skipped=%d changed=%s" % (len({n.lower() for n, _ in users}), len(skipped), changed))
+    elif a.cmd == "watchdog":
+        watchdog.run()
+    elif a.cmd == "net-up":
+        sys.exit(0 if net.up(C.load()) else 1)
+    elif a.cmd == "apply":
+        apply(C.load())
+    elif a.cmd == "web":
+        from . import web
+        web.serve(a.port)
+    elif a.cmd == "user":
+        cmd_user(a)
+    elif a.cmd == "profile":
+        cmd_profile(a)
+    elif a.cmd == "cert":
+        cmd_cert(a)
+    elif a.cmd == "mydns":
+        cmd_mydns(a)
+
+
+if __name__ == "__main__":
+    main()

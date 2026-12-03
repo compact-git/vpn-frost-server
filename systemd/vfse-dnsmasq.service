@@ -1,0 +1,13 @@
+[Unit]
+Description=VPN Frost SE DHCP for SoftEther clients (tap_vfse)
+After=vfse-net.service vpnserver.service
+Wants=vfse-net.service
+
+[Service]
+ExecStartPre=/usr/local/sbin/vfse net-up
+ExecStart=/usr/sbin/dnsmasq --keep-in-foreground --conf-file=/etc/vpn-frost-se/dnsmasq.conf --pid-file=
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

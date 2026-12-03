@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07111e">
+<title>VPN Frost SE</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<div class="bg"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div></div>
+
+<!-- ログイン -->
+<div id="login" class="center hidden">
+  <form id="login-form" class="card glass">
+    <div class="brand">
+      <img src="icon.svg" width="52" height="52" alt="">
+      <div>
+        <h1>VPN Frost <span class="se">SE</span></h1>
+        <p class="sub" data-t="tagline"></p>
+      </div>
+    </div>
+    <label><span data-t="admin_password"></span>
+      <input id="login-pw" type="password" autocomplete="current-password" required>
+    </label>
+    <p class="hint" data-t="login_hint"></p>
+    <p class="error" id="login-err"></p>
+    <button class="primary" type="submit" data-t="login"></button>
+    <div class="row"><button type="button" class="ghost small lang-btn"></button></div>
+    <p class="copy">© compact</p>
+  </form>
+</div>
+
+<!-- 管理画面 -->
+<div id="app" class="hidden">
+  <header class="top glass">
+    <div class="brand-s"><img src="icon.svg" width="30" height="30" alt=""><b>VPN Frost <span class="se">SE</span></b></div>
+    <nav id="tabs">
+      <button data-tab="status" data-t="tab_status"></button>
+      <button data-tab="users" data-t="tab_users"></button>
+      <button data-tab="sessions" data-t="tab_sessions"></button>
+      <button data-tab="cert" data-t="tab_cert"></button>
+      <button data-tab="settings" data-t="tab_settings"></button>
+    </nav>
+    <div class="top-r">
+      <button class="ghost small lang-btn"></button>
+      <button class="ghost small" id="logout" data-t="logout"></button>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- 状態 -->
+    <section id="tab-status" class="tab">
+      <div id="update-note" class="note hidden"></div>
+      <div id="l2tp-note" class="note warn hidden">
+        <p data-t="l2tp_on"></p>
+        <button class="primary small" id="l2tp-off" data-t="l2tp_off"></button>
+      </div>
+      <div class="grid" id="status-cards"></div>
+      <div class="panel glass">
+        <h3 data-t="events"></h3>
+        <ul id="events" class="list"></ul>
+      </div>
+    </section>
+
+    <!-- ユーザー -->
+    <section id="tab-users" class="tab hidden">
+      <div class="panel glass">
+        <div class="panel-h">
+          <h3><span data-t="users_of_hub"></span> <span id="hub-name" class="pill"></span></h3>
+          <button class="primary small" id="user-add-btn" data-t="add_user"></button>
+        </div>
+        <p class="hint" data-t="users_hint"></p>
+        <div id="users" class="users"></div>
+      </div>
+    </section>
+
+    <!-- 接続中 -->
+    <section id="tab-sessions" class="tab hidden">
+      <div class="panel glass">
+        <div class="panel-h"><h3>IKEv2</h3><button class="ghost small" id="sess-reload" data-t="reload"></button></div>
+        <div id="sess-ikev2" class="list"></div>
+      </div>
+      <div class="panel glass">
+        <h3 data-t="softether_sessions"></h3>
+        <div id="sess-se" class="list"></div>
+      </div>
+    </section>
+
+    <!-- 証明書 -->
+    <section id="tab-cert" class="tab hidden">
+      <div class="panel glass">
+        <h3 data-t="cert_now"></h3>
+        <div id="cert-info" class="kv"></div>
+        <div class="row left">
+          <button class="ghost small" id="cert-renew" data-t="cert_renew"></button>
+        </div>
+      </div>
+      <div class="panel glass">
+        <h3 data-t="cert_switch"></h3>
+        <p class="hint" data-t="cert_switch_hint"></p>
+        <div class="seg" id="cert-mode">
+          <button data-mode="ownca" data-t="ownca"></button>
+          <button data-mode="letsencrypt">Let's Encrypt</button>
+        </div>
+        <div id="le-opts" class="hidden form">
+          <label><span data-t="le_challenge"></span>
+            <select id="le-challenge">
+              <option value="mydns" data-t="le_mydns"></option>
+              <option value="http" data-t="le_http"></option>
+            </select>
+          </label>
+          <label><span data-t="le_email"></span><input id="le-email" type="email" autocomplete="email"></label>
+        </div>
+        <button class="primary" id="cert-apply" data-t="apply"></button>
+      </div>
+      <div class="panel glass">
+        <h3 data-t="ca_title"></h3>
+        <p class="hint" data-t="ca_hint"></p>
+        <div class="row left">
+          <a class="ghost small btn" href="api/ca/crt" download data-t="ca_dl_crt"></a>
+          <a class="ghost small btn" href="api/ca/pem" download data-t="ca_dl_pem"></a>
+        </div>
+        <h3 class="mt" data-t="cakey_title"></h3>
+        <p class="hint" data-t="cakey_hint"></p>
+        <p id="cakey-state" class="sub"></p>
+        <div class="row left">
+          <a class="ghost small btn" id="cakey-dl" href="api/cakey" download data-t="cakey_dl"></a>
+          <button class="ghost small danger" id="cakey-rm" data-t="cakey_rm"></button>
+          <button class="ghost small" id="cakey-import" data-t="cakey_import"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 設定 -->
+    <section id="tab-settings" class="tab hidden">
+      <div class="panel glass form">
+        <h3>MyDNS</h3>
+        <label class="check"><input type="checkbox" id="md-en"><span data-t="mydns_enable"></span></label>
+        <label><span data-t="mydns_id"></span><input id="md-id" autocomplete="username"></label>
+        <label><span data-t="mydns_pw"></span><input id="md-pw" type="password" autocomplete="new-password"></label>
+        <label class="check"><input type="checkbox" id="md-v6"><span data-t="mydns_v6"></span></label>
+        <p id="md-state" class="sub"></p>
+        <div class="row left">
+          <button class="primary small" id="md-save" data-t="save"></button>
+          <button class="ghost small" id="md-now" data-t="mydns_now"></button>
+        </div>
+      </div>
+      <div class="panel glass form">
+        <h3 data-t="client_dns"></h3>
+        <label><span data-t="client_dns_hint"></span><input id="dns" placeholder="1.1.1.1, 8.8.8.8"></label>
+        <h3 class="mt" data-t="web_access"></h3>
+        <select id="web-allow">
+          <option value="private" data-t="web_private"></option>
+          <option value="any" data-t="web_any"></option>
+        </select>
+        <div class="row left"><button class="primary small" id="set-save" data-t="save"></button></div>
+      </div>
+      <div class="panel glass">
+        <h3 data-t="about"></h3>
+        <div id="about" class="kv"></div>
+      </div>
+    </section>
+  </main>
+  <p class="copy">VPN Frost SE · © compact</p>
+</div>
+
+<!-- ダイアログ -->
+<div id="dlg" class="center hidden">
+  <form id="dlg-form" class="card glass">
+    <h2 id="dlg-title"></h2>
+    <div id="dlg-body" class="form"></div>
+    <p class="error" id="dlg-err"></p>
+    <div class="row">
+      <button type="button" class="ghost" id="dlg-cancel" data-t="cancel"></button>
+      <button type="submit" class="primary" id="dlg-ok" data-t="ok"></button>
+    </div>
+  </form>
+</div>
+<div id="toast" class="toast hidden"></div>
+</body>
+</html>

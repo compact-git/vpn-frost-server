@@ -1,0 +1,12 @@
+[Unit]
+Description=VPN Frost SE network (forwarding, NAT, tap address)
+After=network-online.target vpnserver.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/vfse net-up
+
+[Install]
+WantedBy=multi-user.target

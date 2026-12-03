@@ -1,0 +1,235 @@
+#!/bin/bash
+# VPN Frost SE(VPN Frost Server)インストーラー
+#   curl -fsSL https://raw.githubusercontent.com/compact-git/vpn-frost-server/main/install.sh | sudo bash
+#
+# - SoftEther がなければ新しく入れる(新規モード)、あれば IKEv2 を追加する(追加モード)
+# - すでに VPN Frost SE が入っていれば、プログラムだけ新しくする(設定はそのまま)
+#
+# Copyright (c) compact / MIT License
+set -euo pipefail
+
+REPO="compact-git/vpn-frost-server"
+KIT_REF="${VFSE_REF:-main}"
+APP=/opt/vpn-frost-se
+ETC=/etc/vpn-frost-se
+SRC_DIR=/usr/local/src/vpn-frost-se
+SE_DIR_DEFAULT=/usr/local/vpnserver
+
+# 動作を確認した SoftEther VPN(安定版)
+SE_REPO="https://github.com/SoftEtherVPN/SoftEtherVPN_Stable"
+SE_TAG="v4.44-9807-rtm"
+SE_COMMIT="ed17437af9719ac66acab30faa29e375d613c35f"
+SE_MIRROR="softether-src-v4.44-9807-rtm.tar.xz"
+
+c_ok=$'\e[32m'; c_ng=$'\e[31m'; c_dim=$'\e[2m'; c_end=$'\e[0m'
+msg()  { echo "${c_ok}==>${c_end} $*"; }
+warn() { echo "${c_ng}!!${c_end} $*" >&2; }
+die()  { warn "$*"; exit 1; }
+ask()  { local a; read -r -p "$1 " a </dev/tty || true; echo "$a"; }
+confirm() { local a; a=$(ask "$1 (Y/n)"); [[ -z "$a" || "$a" =~ ^[Yy] ]]; }
+
+[[ $(id -u) -eq 0 ]] || die "root で実行してください(sudo を付けてください)/ Run as root."
+
+# ---------- 環境の確認 ----------
+. /etc/os-release
+if [[ "$ID" != debian && "$ID" != ubuntu && "$ID" != raspbian && " ${ID_LIKE:-} " != *" debian "* ]]; then
+  die "対応していない OS です: $PRETTY_NAME(Debian / Ubuntu / Raspberry Pi OS が対象)"
+fi
+ARCH=$(uname -m)
+case "$ARCH" in
+  x86_64|aarch64) ;;
+  armv7l|armv6l) warn "32bit の OS です。動作は確認していません / 32-bit OS is untested." ;;
+  *) die "対応していない CPU です: $ARCH" ;;
+esac
+VIRT=$(systemd-detect-virt -c 2>/dev/null || true)
+if [[ -n "$VIRT" && "$VIRT" != none && "${VFSE_FORCE:-}" != 1 ]]; then
+  die "コンテナ($VIRT)では動きません。KVM 型の VPS か実機を使ってください / Containers are not supported."
+fi
+modprobe tun 2>/dev/null || true
+[[ -e /dev/net/tun ]] || die "/dev/net/tun がありません(tap が使えません)"
+msg "$PRETTY_NAME / $ARCH"
+
+# ---------- 必要なパッケージ ----------
+msg "パッケージを入れています / Installing packages ..."
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -qq
+PKGS=(python3 git curl ca-certificates openssl iproute2 nftables dnsmasq-base certbot
+      charon-systemd strongswan-swanctl strongswan-pki libcharon-extra-plugins libstrongswan-extra-plugins)
+apt-get install -y -qq "${PKGS[@]}" >/dev/null
+# 古い形式の strongSwan(ipsec.conf)が動いていると UDP 500/4500 が重なるので止める
+if systemctl list-unit-files strongswan-starter.service >/dev/null 2>&1; then
+  systemctl disable --now strongswan-starter.service >/dev/null 2>&1 || true
+fi
+ip xfrm state >/dev/null 2>&1 || die "カーネルの IPsec(xfrm)が使えません / Kernel IPsec (xfrm) is not available."
+
+# ---------- キット本体を取得 ----------
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || true)
+if [[ -n "$HERE" && -f "$HERE/lib/vfse/cli.py" ]]; then
+  KIT="$HERE"
+else
+  KIT=$(mktemp -d)
+  trap 'rm -rf "$KIT"' EXIT
+  msg "キットを取得しています / Fetching kit ($KIT_REF) ..."
+  git clone -q --depth 1 --branch "$KIT_REF" --filter=blob:none --sparse "https://github.com/$REPO" "$KIT"
+  git -C "$KIT" sparse-checkout set lib web systemd
+fi
+VERSION=$(cat "$KIT/VERSION")
+
+# 控え(mirror)から取り出す。公式から取れないときだけ使う
+mirror_get() {  # $1 = ファイル名, $2 = 置き場所
+  if [[ ! -f "$KIT/mirror/$1" ]]; then
+    if [[ -d "$KIT/.git" ]]; then
+      git -C "$KIT" sparse-checkout add mirror >/dev/null 2>&1 || true
+    fi
+  fi
+  [[ -f "$KIT/mirror/$1" ]] || return 1
+  local want got
+  want=$(awk -v f="$1" '$2==f{print $1}' "$KIT/mirror/SHA256SUMS")
+  got=$(sha256sum "$KIT/mirror/$1" | awk '{print $1}')
+  [[ -n "$want" && "$want" == "$got" ]] || die "控えのファイルが壊れています(SHA-256 不一致)/ Mirror checksum mismatch: $1"
+  cp "$KIT/mirror/$1" "$2"
+}
+
+# ---------- 既存の SoftEther を探す ----------
+SE_DIR=""; SE_SVC=""
+for pid in $(pgrep -x vpnserver 2>/dev/null || true); do
+  exe=$(readlink -f "/proc/$pid/exe" 2>/dev/null || true)
+  [[ -n "$exe" ]] && SE_DIR=$(dirname "$exe") && break
+done
+if [[ -z "$SE_DIR" ]]; then
+  for d in /usr/local/vpnserver /opt/vpnserver /usr/vpnserver /usr/local/softether/vpnserver /opt/softether/vpnserver; do
+    [[ -x "$d/vpnserver" ]] && SE_DIR="$d" && break
+  done
+fi
+if [[ -n "$SE_DIR" ]]; then
+  for f in /etc/systemd/system/*.service /lib/systemd/system/*.service /usr/lib/systemd/system/*.service; do
+    [[ -f "$f" ]] && grep -q "$SE_DIR/vpnserver" "$f" && SE_SVC=$(basename "$f" .service) && break
+  done
+fi
+
+UPGRADE=0
+[[ -f "$ETC/config.json" ]] && UPGRADE=1
+
+if [[ $UPGRADE == 1 ]]; then
+  MODE=$(python3 -c 'import json;print(json.load(open("/etc/vpn-frost-se/config.json")).get("mode","new"))')
+  msg "VPN Frost SE を v$VERSION に更新します(設定はそのまま)/ Upgrading to v$VERSION"
+elif [[ -n "$SE_DIR" ]]; then
+  MODE=add
+  msg "既存の SoftEther が見つかりました / Found SoftEther: $SE_DIR ${SE_SVC:+(service: $SE_SVC)}"
+  echo "   この SoftEther に IKEv2 を追加します(SoftEther の設定・ユーザーはそのまま使います)。"
+  confirm "続けますか / Continue?" || exit 1
+else
+  MODE=new
+  msg "SoftEther VPN を新しく入れます / Installing SoftEther VPN ($SE_TAG)"
+fi
+
+# ---------- 新規: SoftEther をソースから入れる ----------
+build_softether() {
+  apt-get install -y -qq build-essential libreadline-dev libssl-dev libncurses-dev zlib1g-dev >/dev/null
+  rm -rf "$SRC_DIR/softether"; mkdir -p "$SRC_DIR"
+  local ok=0
+  if git clone -q --depth 1 --branch "$SE_TAG" "$SE_REPO" "$SRC_DIR/softether" 2>/dev/null; then
+    if [[ "$(git -C "$SRC_DIR/softether" rev-parse HEAD)" == "$SE_COMMIT" ]]; then ok=1
+    else warn "公式の $SE_TAG の中身が変わっています。控えを使います / Upstream tag changed, using mirror."; fi
+  else
+    warn "公式から取得できません。控えを使います / Upstream unavailable, using mirror."
+  fi
+  if [[ $ok == 0 ]]; then
+    rm -rf "$SRC_DIR/softether"; mkdir -p "$SRC_DIR/softether"
+    mirror_get "$SE_MIRROR" "$SRC_DIR/$SE_MIRROR" || die "控えも取得できません / Mirror unavailable."
+    tar -xJf "$SRC_DIR/$SE_MIRROR" -C "$SRC_DIR/softether" --strip-components=1
+  fi
+  msg "SoftEther をビルドしています(Raspberry Pi では 10 分ほどかかります)/ Building SoftEther ..."
+  (cd "$SRC_DIR/softether" && ./configure </dev/null >/dev/null && make -j"$(nproc)" >"$SRC_DIR/build.log" 2>&1) \
+    || die "ビルドに失敗しました / Build failed. See $SRC_DIR/build.log"
+  mkdir -p "$SE_DIR_DEFAULT"
+  local b="$SRC_DIR/softether/bin"
+  install -m 700 "$b/vpnserver/vpnserver" "$SE_DIR_DEFAULT/vpnserver"
+  install -m 600 "$b/vpnserver/hamcore.se2" "$SE_DIR_DEFAULT/hamcore.se2"
+  install -m 700 "$b/vpncmd/vpncmd" "$SE_DIR_DEFAULT/vpncmd"
+  cat >/etc/systemd/system/vpnserver.service <<EOF
+[Unit]
+Description=SoftEther VPN Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=forking
+ExecStart=$SE_DIR_DEFAULT/vpnserver start
+ExecStop=$SE_DIR_DEFAULT/vpnserver stop
+Restart=on-failure
+RestartSec=5
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target
+EOF
+  systemctl daemon-reload
+  systemctl enable --now vpnserver.service >/dev/null
+  SE_DIR="$SE_DIR_DEFAULT"; SE_SVC=vpnserver
+  for _ in $(seq 30); do
+    curl -sk -o /dev/null https://127.0.0.1:5555/ && break; sleep 1
+  done
+}
+
+if [[ $UPGRADE == 0 && $MODE == new ]]; then
+  build_softether
+fi
+
+# ---------- 追加: JSON-RPC が止められていたら有効にする ----------
+if [[ $UPGRADE == 0 && $MODE == add ]]; then
+  CONF="$SE_DIR/vpn_server.config"
+  if grep -q "bool DisableJsonRpcWebApi true" "$CONF" 2>/dev/null; then
+    warn "SoftEther の JSON-RPC API が無効になっています。VPN Frost SE はこれを使って SoftEther を操作します。"
+    confirm "有効にしますか(SoftEther を一度止めます)/ Enable it (restarts SoftEther)?" || exit 1
+    if [[ -n "$SE_SVC" ]]; then systemctl stop "$SE_SVC"; else "$SE_DIR/vpnserver" stop; fi
+    sleep 2
+    cp -a "$CONF" "$CONF.vfse-backup"
+    sed -i 's/bool DisableJsonRpcWebApi true/bool DisableJsonRpcWebApi false/' "$CONF"
+    if [[ -n "$SE_SVC" ]]; then systemctl start "$SE_SVC"; else "$SE_DIR/vpnserver" start; fi
+    sleep 3
+  fi
+  if [[ -z "$SE_SVC" ]]; then
+    warn "SoftEther のサービス名が分かりませんでした。死活監視では SoftEther を再起動しません。"
+    SE_SVC=""
+  fi
+fi
+
+# ---------- キット本体を配置 ----------
+msg "VPN Frost SE v$VERSION を配置しています / Installing files ..."
+mkdir -p "$APP" "$ETC" /var/lib/vpn-frost-se
+chmod 700 "$ETC" /var/lib/vpn-frost-se
+rm -rf "$APP/lib" "$APP/web"
+cp -r "$KIT/lib" "$KIT/web" "$APP/"
+cp "$KIT/VERSION" "$APP/VERSION"
+[[ -f "$KIT/uninstall.sh" ]] && install -m 755 "$KIT/uninstall.sh" "$APP/uninstall.sh"
+cat >/usr/local/sbin/vfse <<'EOF'
+#!/bin/sh
+exec /usr/bin/python3 -c 'import sys; sys.path.insert(0, "/opt/vpn-frost-se/lib"); from vfse.cli import main; main()' "$@"
+EOF
+chmod 755 /usr/local/sbin/vfse
+install -m 644 "$KIT"/systemd/*.service "$KIT"/systemd/*.timer /etc/systemd/system/
+mkdir -p /etc/swanctl/conf.d /etc/swanctl/x509 /etc/swanctl/x509ca /etc/swanctl/private
+systemctl daemon-reload
+SW_SVC=strongswan
+systemctl enable --now "$SW_SVC.service" >/dev/null 2>&1 || true
+
+# ファイアウォール(ufw)が有効なら穴を開ける
+if command -v ufw >/dev/null && ufw status 2>/dev/null | grep -q "Status: active"; then
+  msg "ufw に IKEv2 と Web UI の許可を追加します / Adding ufw rules"
+  ufw allow 500/udp >/dev/null; ufw allow 4500/udp >/dev/null; ufw allow 9443/tcp >/dev/null
+  ufw route allow from 10.211.0.0/24 >/dev/null 2>&1 || true
+  ufw route allow from 10.210.0.0/24 >/dev/null 2>&1 || true
+fi
+if command -v firewall-cmd >/dev/null && firewall-cmd --state >/dev/null 2>&1; then
+  warn "firewalld が動いています。UDP 500/4500 と TCP 9443 を許可してください / Allow UDP 500, 4500 and TCP 9443 in firewalld."
+fi
+
+if [[ $UPGRADE == 1 ]]; then
+  systemctl restart vfse-web.service >/dev/null 2>&1 || true
+  /usr/local/sbin/vfse apply || true
+  msg "更新しました / Upgraded to v$VERSION"
+  exit 0
+fi
+
+/usr/local/sbin/vfse setup --mode "$MODE" --softether-dir "$SE_DIR" --service "${SE_SVC:-}"

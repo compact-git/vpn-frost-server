@@ -1,0 +1,7 @@
+[Unit]
+Description=VPN Frost SE MyDNS IP notification
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/vfse mydns notify
