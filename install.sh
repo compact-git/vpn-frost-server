@@ -140,7 +140,9 @@ build_softether() {
     tar -xJf "$SRC_DIR/$SE_MIRROR" -C "$SRC_DIR/softether" --strip-components=1
   fi
   msg "SoftEther をビルドしています(Raspberry Pi では 10 分ほどかかります)/ Building SoftEther ..."
-  (cd "$SRC_DIR/softether" && ./configure </dev/null >/dev/null && make -j"$(nproc)" >"$SRC_DIR/build.log" 2>&1) \
+  # GCC 14 以降(Debian 13 / Ubuntu 24.10 など)は、古い C のコードの型の食い違いをエラーにするので、警告に戻す
+  local relax="-Wno-error=incompatible-pointer-types -Wno-error=implicit-function-declaration -Wno-error=int-conversion"
+  (cd "$SRC_DIR/softether" && ./configure </dev/null >/dev/null && make CC="gcc $relax" -j"$(nproc)" >"$SRC_DIR/build.log" 2>&1) \
     || die "ビルドに失敗しました / Build failed. See $SRC_DIR/build.log"
   mkdir -p "$SE_DIR_DEFAULT"
   local b="$SRC_DIR/softether/bin"
