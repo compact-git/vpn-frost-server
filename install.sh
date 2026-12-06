@@ -73,6 +73,15 @@ else
   git clone -q --depth 1 --branch "$KIT_REF" --filter=blob:none --sparse "https://github.com/$REPO" "$KIT"
   git -C "$KIT" sparse-checkout set lib web systemd system
 fi
+# 最初に取得したこのスクリプトが古い(GitHub の raw はしばらくキャッシュされる)ときは、
+# 取得したキットの中の install.sh に切り替えて、最初からやり直す
+if [[ -z "${VFSE_REEXEC:-}" && -f "$KIT/install.sh" && "$KIT" != "$HERE" ]]; then
+  trap - EXIT
+  VFSE_REEXEC=1 VFSE_KIT_TMP="$KIT" exec bash "$KIT/install.sh" "$@"
+fi
+if [[ -n "${VFSE_KIT_TMP:-}" ]]; then
+  trap 'rm -rf "$VFSE_KIT_TMP"' EXIT
+fi
 VERSION=$(cat "$KIT/VERSION")
 
 # 控え(mirror)から取り出す。公式から取れないときだけ使う
