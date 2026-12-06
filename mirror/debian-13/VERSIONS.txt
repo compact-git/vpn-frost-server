@@ -1,0 +1,23 @@
+# Debian 13 (trixie) の控え。取得日: 2026-12-06
+# 形式: アーキテクチャ パッケージ 版
+arm64 charon-systemd 6.0.1-6+deb13u7
+arm64 dnsmasq-base 2.91-1+deb13u2
+arm64 libcharon-extauth-plugins 6.0.1-6+deb13u7
+arm64 libcharon-extra-plugins 6.0.1-6+deb13u7
+arm64 libstrongswan-extra-plugins 6.0.1-6+deb13u7
+arm64 libstrongswan-standard-plugins 6.0.1-6+deb13u7
+arm64 libstrongswan 6.0.1-6+deb13u7
+arm64 strongswan-libcharon 6.0.1-6+deb13u7
+arm64 strongswan-pki 6.0.1-6+deb13u7
+arm64 strongswan-swanctl 6.0.1-6+deb13u7
+amd64 charon-systemd 6.0.1-6+deb13u7
+amd64 dnsmasq-base 2.91-1+deb13u2
+amd64 libcharon-extauth-plugins 6.0.1-6+deb13u7
+amd64 libcharon-extra-plugins 6.0.1-6+deb13u7
+amd64 libstrongswan-extra-plugins 6.0.1-6+deb13u7
+amd64 libstrongswan-standard-plugins 6.0.1-6+deb13u7
+amd64 libstrongswan 6.0.1-6+deb13u7
+amd64 strongswan-libcharon 6.0.1-6+deb13u7
+amd64 strongswan-pki 6.0.1-6+deb13u7
+amd64 strongswan-swanctl 6.0.1-6+deb13u7
+source dnsmasq_2.91-1+deb13u2.debian.tar.xz dnsmasq_2.91-1+deb13u2.dsc dnsmasq_2.91.orig.tar.gz strongswan_6.0.1-6+deb13u7.debian.tar.xz strongswan_6.0.1-6+deb13u7.dsc strongswan_6.0.1.orig.tar.bz2 strongswan_6.0.1.orig.tar.bz2.asc 
