@@ -119,15 +119,23 @@ SoftEther VPN 本体とユーザーは残ります。`--purge` のときは、Wi
 
 ## 控え(mirror)について
 
-SoftEther VPN と strongSwan が将来入手できなくなったときのために、ソースの控えを [`mirror/`](mirror/) に置いています。内容は本家と同一です(無改変)。SHA-256 は [`mirror/SHA256SUMS`](mirror/SHA256SUMS) にあります。
+SoftEther VPN・strongSwan などが将来入手できなくなったときや、動作を確認した版が配布されなくなったときのために、[`mirror/`](mirror/) に控えを置いています。内容は配布元と同一です(無改変)。
 
-| ファイル | 元 |
-|---|---|
-| `softether-src-v4.44-9807-rtm.tar.xz` | https://github.com/SoftEtherVPN/SoftEtherVPN_Stable のタグ `v4.44-9807-rtm`(コミット `ed17437af9719ac66acab30faa29e375d613c35f`)を `git archive` で固めたもの |
-| `strongswan-src-6.0.7.tar.xz` | https://github.com/strongswan/strongswan のタグ `6.0.7`(コミット `5973ff8e41deef4e015e1138a2de688acedf6f75`)を `git archive` で固めたもの(ビルドには `./autogen.sh` が必要です) |
+| 置き場所 | 中身 | 使われるとき |
+|---|---|---|
+| `mirror/softether-src-v4.44-9807-rtm.tar.xz` | SoftEther VPN 安定版のソース(https://github.com/SoftEtherVPN/SoftEtherVPN_Stable のタグ `v4.44-9807-rtm`、コミット `ed17437af9719ac66acab30faa29e375d613c35f` を `git archive` で固めたもの) | 本家から取得できないとき、本家のタグの中身が変わっていたとき |
+| `mirror/strongswan-src-6.0.7.tar.xz` | strongSwan 本家のソース(https://github.com/strongswan/strongswan のタグ `6.0.7`、コミット `5973ff8e41deef4e015e1138a2de688acedf6f75`。ビルドには `./autogen.sh` が必要) | 保存用 |
+| `mirror/debian-13/arm64/`・`amd64/` | Debian 13(trixie。Raspberry Pi OS を含む)の strongSwan と dnsmasq の `.deb`(動作を確認した版) | OS のパッケージから入れられないとき、または `VFSE_PINNED=1` を付けて実行したとき |
+| `mirror/debian-13/source/` | 上の `.deb` のソースパッケージ(`.dsc`・元のソース・Debian の変更分) | 保存用(GPL のソースの提供) |
 
-- インストーラーは SoftEther を **本家 → 控え** の順に取得します。本家のタグの中身が変わっていた場合や、控えの SHA-256 が一致しない場合は導入を中止します
-- strongSwan は OS のパッケージを使います。控えは保存用です
+- SHA-256 は各フォルダの `SHA256SUMS` にあります。インストーラーは控えを使う前に照合し、一致しなければ導入を中止します
+- `mirror/debian-13/VERSIONS.txt` に、控えのパッケージの版を記録しています。導入したサーバーで実際に入った版は `/var/lib/vpn-frost-se/packages.txt` に記録されます
+- `mirror/debian-13/` は、GitHub の「Actions」→「Mirror packages」→「Run workflow」で、その時点の Debian 13 の版に取り直せます。動作を確認したあとに取り直してください
+- 動作を確認した版の控えを必ず使うとき(例):
+  ```
+  curl -fsSL https://raw.githubusercontent.com/compact-git/vpn-frost-server/main/install.sh | sudo VFSE_PINNED=1 bash
+  ```
+- Python・nftables・OpenSSL・Certbot などの OS の基本的な部品は、OS の版ごとに提供が続くため控えを置いていません
 
 ## ライセンス
 

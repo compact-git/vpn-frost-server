@@ -1,13 +1,13 @@
 # 第三者のソフトウェア / Third-party software
 
 VPN Frost SE 本体(このリポジトリのスクリプト・Python・Web UI)は MIT ライセンスです。
-次のソフトウェアは VPN Frost SE に含まれず、導入時に本家または OS のパッケージから取得します(`mirror/` の控えは本家と同一の無改変のソースです)。
+次のソフトウェアは VPN Frost SE 本体には含まれず、導入時に本家または OS のパッケージから取得します。`mirror/` の控えは配布元と同一の無改変のもので、バイナリ(.deb)にはソースパッケージを並べて置いています。
 
 | ソフトウェア | 取得元 | ライセンス |
 |---|---|---|
 | SoftEther VPN(安定版 v4.44-9807-rtm) | https://github.com/SoftEtherVPN/SoftEtherVPN_Stable(ソースからビルド。控え: `mirror/softether-src-v4.44-9807-rtm.tar.xz`) | Apache License 2.0(同梱の LICENSE / THIRD_PARTY.TXT を参照) |
-| strongSwan(charon-systemd / swanctl / pki とプラグイン) | OS のパッケージ(Debian / Ubuntu / Raspberry Pi OS)。控え: `mirror/strongswan-src-6.0.7.tar.xz` | GNU GPL v2 以降(一部 MIT ほか。ソースは https://github.com/strongswan/strongswan) |
-| dnsmasq | OS のパッケージ | GNU GPL v2 / v3 |
+| strongSwan(charon-systemd / swanctl / pki とプラグイン) | OS のパッケージ。控え: `mirror/strongswan-src-6.0.7.tar.xz`(本家のソース)、`mirror/debian-13/`(Debian 13 の .deb と、そのソースパッケージ) | GNU GPL v2 以降(一部 MIT ほか。ソースは https://github.com/strongswan/strongswan) |
+| dnsmasq | OS のパッケージ。控え: `mirror/debian-13/`(Debian 13 の .deb と、そのソースパッケージ) | GNU GPL v2 / v3 |
 | nftables | OS のパッケージ | GNU GPL v2 |
 | Certbot(Let's Encrypt を選んだ場合に使用) | OS のパッケージ | Apache License 2.0 |
 | Python 3 | OS のパッケージ | PSF License |

@@ -53,14 +53,7 @@ msg "$PRETTY_NAME / $ARCH"
 msg "パッケージを入れています / Installing packages ..."
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-PKGS=(python3 git curl ca-certificates openssl iproute2 nftables dnsmasq-base certbot
-      charon-systemd strongswan-swanctl strongswan-pki libcharon-extauth-plugins libcharon-extra-plugins libstrongswan-extra-plugins)
-apt-get install -y -qq "${PKGS[@]}" >/dev/null
-# 古い形式の strongSwan(ipsec.conf)が動いていると UDP 500/4500 が重なるので止める
-if systemctl list-unit-files strongswan-starter.service >/dev/null 2>&1; then
-  systemctl disable --now strongswan-starter.service >/dev/null 2>&1 || true
-fi
-ip xfrm state >/dev/null 2>&1 || die "カーネルの IPsec(xfrm)が使えません / Kernel IPsec (xfrm) is not available."
+apt-get install -y -qq python3 git curl ca-certificates openssl iproute2 nftables certbot >/dev/null
 
 # ---------- キット本体を取得 ----------
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || true)
@@ -83,6 +76,40 @@ if [[ -n "${VFSE_KIT_TMP:-}" ]]; then
   trap 'rm -rf "$VFSE_KIT_TMP"' EXIT
 fi
 VERSION=$(cat "$KIT/VERSION")
+
+# ---------- strongSwan と dnsmasq ----------
+# まず OS のパッケージから入れる。取れないとき(公開が終わった・版が消えた)や、VFSE_PINNED=1 のときは、
+# 動作を確認した版の控え(mirror/debian-13)から入れる(Debian 13 の arm64 / amd64 のみ)
+VPN_PKGS=(charon-systemd strongswan-swanctl strongswan-pki strongswan-libcharon libstrongswan libstrongswan-standard-plugins
+          libcharon-extauth-plugins libcharon-extra-plugins libstrongswan-extra-plugins dnsmasq-base)
+install_from_mirror() {
+  local dist="" arch
+  [[ "${ID:-}" == debian || "${ID:-}" == raspbian || " ${ID_LIKE:-} " == *" debian "* ]] && [[ "${VERSION_ID:-}" == 13 ]] && dist=debian-13
+  arch=$(dpkg --print-architecture 2>/dev/null || true)
+  [[ -n "$dist" && ( "$arch" == arm64 || "$arch" == amd64 ) ]] || return 1
+  if [[ ! -d "$KIT/mirror/$dist/$arch" && -d "$KIT/.git" ]]; then
+    git -C "$KIT" sparse-checkout add mirror >/dev/null 2>&1 || true
+  fi
+  [[ -d "$KIT/mirror/$dist/$arch" ]] || return 1
+  (cd "$KIT/mirror/$dist" && sha256sum --quiet -c SHA256SUMS) \
+    || die "控えのファイルが壊れています(SHA-256 不一致)/ Mirror checksum mismatch: mirror/$dist"
+  msg "動作を確認した版の控えから入れます / Installing verified packages from mirror/$dist/$arch"
+  apt-get install -y -qq --allow-downgrades "$KIT/mirror/$dist/$arch"/*.deb >/dev/null
+}
+if [[ "${VFSE_PINNED:-}" == 1 ]]; then
+  install_from_mirror || die "控えがこの OS に対応していません / No mirror for this OS."
+elif ! apt-get install -y -qq "${VPN_PKGS[@]}" >/dev/null 2>&1; then
+  warn "OS のパッケージから strongSwan を入れられませんでした / Could not install strongSwan from the OS."
+  install_from_mirror || die "控えもこの OS に対応していません / No mirror for this OS."
+fi
+# 古い形式の strongSwan(ipsec.conf)が動いていると UDP 500/4500 が重なるので止める
+if systemctl list-unit-files strongswan-starter.service >/dev/null 2>&1; then
+  systemctl disable --now strongswan-starter.service >/dev/null 2>&1 || true
+fi
+ip xfrm state >/dev/null 2>&1 || die "カーネルの IPsec(xfrm)が使えません / Kernel IPsec (xfrm) is not available."
+# 入った版を記録(動作確認の記録と、控えの版との照合に使う)
+mkdir -p /var/lib/vpn-frost-se
+dpkg-query -W -f '${Package} ${Version} ${Architecture}\n' "${VPN_PKGS[@]}" >/var/lib/vpn-frost-se/packages.txt 2>/dev/null || true
 
 # 控え(mirror)から取り出す。公式から取れないときだけ使う
 mirror_get() {  # $1 = ファイル名, $2 = 置き場所

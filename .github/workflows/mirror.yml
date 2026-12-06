@@ -1,0 +1,57 @@
+# 控え(mirror)の取得: Debian 13 の strongSwan と dnsmasq の .deb(arm64 / amd64)とソースパッケージを
+# mirror/debian-13/ に保存する。GitHub の「Actions」→「Mirror packages」→「Run workflow」で実行する
+name: Mirror packages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  debian-13:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - name: Prepare
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq git ca-certificates dpkg-dev >/dev/null
+          dpkg --add-architecture arm64
+          sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.sources
+          apt-get update -qq
+
+      - uses: actions/checkout@v4
+
+      - name: Download packages
+        run: |
+          set -eu
+          PKGS="charon-systemd strongswan-swanctl strongswan-pki strongswan-libcharon libstrongswan libstrongswan-standard-plugins libcharon-extauth-plugins libcharon-extra-plugins libstrongswan-extra-plugins dnsmasq-base"
+          OUT=mirror/debian-13
+          rm -rf "$OUT"; mkdir -p "$OUT/arm64" "$OUT/amd64" "$OUT/source"
+          for arch in arm64 amd64; do
+            (cd "$OUT/$arch" && for p in $PKGS; do apt-get download -qq "$p:$arch"; done)
+          done
+          (cd "$OUT/source" && apt-get source --download-only -qq strongswan dnsmasq)
+          {
+            echo "# Debian 13 (trixie) の控え。取得日: $(date -u +%F)"
+            echo "# 形式: アーキテクチャ パッケージ 版"
+            for arch in arm64 amd64; do
+              for f in "$OUT/$arch"/*.deb; do echo "$arch $(dpkg-deb -f "$f" Package) $(dpkg-deb -f "$f" Version)"; done
+            done
+            echo "source $(ls "$OUT/source" | tr '\n' ' ')"
+          } > "$OUT/VERSIONS.txt"
+          (cd "$OUT" && find . -type f ! -name SHA256SUMS ! -name VERSIONS.txt | sort | xargs sha256sum > SHA256SUMS)
+          cat "$OUT/VERSIONS.txt"
+          du -sh "$OUT"
+
+      - name: Commit
+        run: |
+          set -eu
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config user.name compact-git
+          git config user.email 42964814+compact-git@users.noreply.github.com
+          git add mirror/debian-13
+          if git diff --cached --quiet; then echo "変更なし"; exit 0; fi
+          git commit -q -m "控えを更新: Debian 13 の strongSwan と dnsmasq(arm64 / amd64 とソース)"
+          git push
