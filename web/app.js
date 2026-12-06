@@ -381,6 +381,29 @@ async function loadSessions() {
 }
 $('#sess-reload').addEventListener('click', loadSessions);
 
+// ---------- ダウンロード ----------
+// 自前CA の証明書をまだ信頼していないブラウザでは、リンクから直接ダウンロードすると
+// 「ネットワークエラー」になることがある(ダウンロードは別の仕組みで行われ、証明書の例外が効かないため)。
+// ページの中で受け取ってから保存する
+document.addEventListener('click', async ev => {
+  const a = ev.target.closest('a[download]');
+  if (!a || !a.getAttribute('href') || !a.getAttribute('href').startsWith('api/')) return;
+  ev.preventDefault();
+  try {
+    const r = await fetch(a.getAttribute('href'), { credentials: 'same-origin' });
+    if (r.status === 401) { showLogin(t('login_again')); return; }
+    if (!r.ok) { let j = null; try { j = await r.json(); } catch (e) { /* */ } throw new Error(errText(j)); }
+    const cd = r.headers.get('Content-Disposition') || '';
+    const m = cd.match(/filename="([^"]+)"/);
+    const blob = await r.blob();
+    const url = URL.createObjectURL(blob);
+    const tmp = document.createElement('a');
+    tmp.href = url; tmp.download = m ? m[1] : 'download';
+    document.body.append(tmp); tmp.click(); tmp.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  } catch (e) { toast(e.message, true); }
+});
+
 // ---------- 証明書 ----------
 let certSel = null;
 function renderCert() {
