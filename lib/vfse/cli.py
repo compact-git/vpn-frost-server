@@ -22,22 +22,26 @@ from . import watchdog
 
 
 def _tty_input(prompt, default=""):
+    """端末から1行読む。curl | bash で動かすと標準入力はスクリプトなので、必ず /dev/tty を使う。"""
+    text = prompt + (" [%s]" % default if default else "") + ": "
     try:
-        with open("/dev/tty", "r+") as tty:
-            tty.write(prompt + (" [%s]" % default if default else "") + ": ")
-            tty.flush()
-            v = tty.readline().strip()
+        with open("/dev/tty", "w", encoding="utf-8") as w, open("/dev/tty", "r", encoding="utf-8") as r:
+            w.write(text)
+            w.flush()
+            v = r.readline()
+            if not v:
+                raise EOFError
+            v = v.strip()
     except OSError:
-        v = input(prompt + ": ").strip()
+        if not sys.stdin.isatty():
+            sys.exit("端末から入力できません / No terminal for input.")
+        v = input(text).strip()
     return v or default
 
 
 def _tty_pass(prompt):
-    try:
-        with open("/dev/tty", "r+") as tty:
-            return getpass.getpass(prompt + ": ", stream=tty)
-    except OSError:
-        return getpass.getpass(prompt + ": ")
+    # getpass は自分で /dev/tty を開く(開けないときだけ標準入力)
+    return getpass.getpass(prompt + ": ")
 
 
 def _yes(prompt, default=True):

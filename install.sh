@@ -70,6 +70,10 @@ fi
 # 取得したキットの中の install.sh に切り替えて、最初からやり直す
 if [[ -z "${VFSE_REEXEC:-}" && -f "$KIT/install.sh" && "$KIT" != "$HERE" ]]; then
   trap - EXIT
+  # 標準入力は curl から届いたスクリプトの残りなので、端末につなぎ直す
+  if [[ -r /dev/tty ]]; then
+    VFSE_REEXEC=1 VFSE_KIT_TMP="$KIT" exec bash "$KIT/install.sh" "$@" </dev/tty
+  fi
   VFSE_REEXEC=1 VFSE_KIT_TMP="$KIT" exec bash "$KIT/install.sh" "$@"
 fi
 if [[ -n "${VFSE_KIT_TMP:-}" ]]; then
@@ -145,10 +149,18 @@ fi
 
 UPGRADE=0
 [[ -f "$ETC/config.json" ]] && UPGRADE=1
+# このキットが入れた SoftEther か(セットアップの途中で止まったあとのやり直しを「追加」と間違えないため)
+KIT_SE=0
+[[ -f "$ETC/softether.kit" ]] && KIT_SE=1
+# v0.1.5 までの途中で止まった場合(印がない): キットのビルド場所が残っていて、同じ場所に入っていれば、このキットが入れたもの
+[[ $KIT_SE == 0 && -d "$SRC_DIR/softether" && "$SE_DIR" == "$SE_DIR_DEFAULT" ]] && KIT_SE=1
 
 if [[ $UPGRADE == 1 ]]; then
   MODE=$(python3 -c 'import json;print(json.load(open("/etc/vpn-frost-se/config.json")).get("mode","new"))')
   msg "VPN Frost SE を v$VERSION に更新します(設定はそのまま)/ Upgrading to v$VERSION"
+elif [[ $KIT_SE == 1 ]]; then
+  MODE=new
+  msg "前回の続きからセットアップします(SoftEther はこのキットで導入済み)/ Resuming setup"
 elif [[ -n "$SE_DIR" ]]; then
   MODE=add
   msg "既存の SoftEther が見つかりました / Found SoftEther: $SE_DIR ${SE_SVC:+(service: $SE_SVC)}"
@@ -210,8 +222,13 @@ EOF
   done
 }
 
-if [[ $UPGRADE == 0 && $MODE == new ]]; then
+if [[ $UPGRADE == 0 && $MODE == new && ( $KIT_SE == 0 || ! -x "$SE_DIR_DEFAULT/vpnserver" ) ]]; then
   build_softether
+  mkdir -p "$ETC"; chmod 700 "$ETC"
+  echo "$SE_TAG" >"$ETC/softether.kit"
+elif [[ $UPGRADE == 0 && $MODE == new ]]; then
+  SE_DIR="$SE_DIR_DEFAULT"; SE_SVC=vpnserver
+  systemctl start vpnserver.service >/dev/null 2>&1 || true
 fi
 
 # ---------- 追加: JSON-RPC が止められていたら有効にする ----------
