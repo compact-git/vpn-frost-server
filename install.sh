@@ -54,7 +54,7 @@ msg "パッケージを入れています / Installing packages ..."
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 PKGS=(python3 git curl ca-certificates openssl iproute2 nftables dnsmasq-base certbot
-      charon-systemd strongswan-swanctl strongswan-pki libcharon-extra-plugins libstrongswan-extra-plugins)
+      charon-systemd strongswan-swanctl strongswan-pki libcharon-extauth-plugins libcharon-extra-plugins libstrongswan-extra-plugins)
 apt-get install -y -qq "${PKGS[@]}" >/dev/null
 # 古い形式の strongSwan(ipsec.conf)が動いていると UDP 500/4500 が重なるので止める
 if systemctl list-unit-files strongswan-starter.service >/dev/null 2>&1; then
