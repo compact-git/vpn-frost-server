@@ -279,6 +279,7 @@ class Handler(BaseHTTPRequestHandler):
             "watchdog": st.get("watchdog"),
             "events": st.get("events", [])[:20],
             "ikev2": W.list_sas(),
+            "wifi": watchdog.wifi_status(),
             "web_allow": cfg.get("web_allow", "private"),
             "le_challenge": cfg.get("le_challenge"),
             "le_email": cfg.get("le_email", ""),

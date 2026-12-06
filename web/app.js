@@ -15,7 +15,9 @@ const T = {
     l2tp_on: 'SoftEther の L2TP/IPsec(または EtherIP)がオンです。IKEv2 と同じポートを使うため、IKEv2 がつながらなくなります。',
     l2tp_off: 'オフにする',
     update_avail: '新しい版 v{v} があります。サーバーで次のコマンドを実行すると更新できます:',
-    s_ikev2: 'IKEv2(strongSwan)', s_softether: 'SoftEther VPN', s_web: 'Web UI', s_dhcp: 'DHCP(SoftEther の端末用)',
+    s_ikev2: 'IKEv2(strongSwan)', s_softether: 'SoftEther VPN', s_web: 'Web UI', s_dhcp: 'DHCP(SoftEther の端末用)', s_wifiwatch: 'Wi-Fi の見張り',
+    wifi: 'Wi-Fi', wifi_ok: 'つながっています', wifi_ng: 'つながっていません',
+    wifi_rej: 'この起動での部品の時間切れ: {n} 回', wifi_fix: '部品の設定: WPA3 と認証の代行を止めています', wifi_by_wx: '見張りは WIRES-X Pi キットに任せています',
     running: '動作中', stopped: '停止', restart: '再起動',
     ikev2_now: 'IKEv2 で接続中', devices: '台',
     cert: '証明書', days_left: 'あと {d} 日', expires: '期限',
@@ -69,7 +71,9 @@ const T = {
     l2tp_on: 'SoftEther L2TP/IPsec (or EtherIP) is on. It uses the same ports as IKEv2, so IKEv2 cannot connect.',
     l2tp_off: 'Turn off',
     update_avail: 'Version v{v} is available. Run this on the server to update:',
-    s_ikev2: 'IKEv2 (strongSwan)', s_softether: 'SoftEther VPN', s_web: 'Web UI', s_dhcp: 'DHCP (SoftEther clients)',
+    s_ikev2: 'IKEv2 (strongSwan)', s_softether: 'SoftEther VPN', s_web: 'Web UI', s_dhcp: 'DHCP (SoftEther clients)', s_wifiwatch: 'Wi-Fi watch',
+    wifi: 'Wi-Fi', wifi_ok: 'Connected', wifi_ng: 'Not connected',
+    wifi_rej: 'Firmware auth timeouts this boot: {n}', wifi_fix: 'Driver option: WPA3 and firmware auth offload disabled', wifi_by_wx: 'Watched by the WIRES-X Pi kit',
     running: 'Running', stopped: 'Stopped', restart: 'Restart',
     ikev2_now: 'IKEv2 connected', devices: 'devices',
     cert: 'Certificate', days_left: '{d} days left', expires: 'Expires',
@@ -271,6 +275,12 @@ function renderStatus() {
   if (se) g.append(svcTile(t('s_softether'), se));
   else g.append(tile(t('s_softether'), s.softether.ok ? t('running') : t('stopped'), 'build ' + (s.softether.build || '-'), s.softether.ok ? 'ok' : 'ng'));
   if (units.includes('vfse-dnsmasq')) g.append(svcTile(t('s_dhcp'), 'vfse-dnsmasq'));
+  if (s.wifi && s.wifi.wlan) {
+    const w = s.wifi;
+    const sub = [w.ssid, t('wifi_rej', { n: w.rejects_boot }), w.fix ? t('wifi_fix') : '', w.watch === 'wiresx' ? t('wifi_by_wx') : ''].filter(Boolean).join(' / ');
+    g.append(tile(t('wifi'), w.connected ? t('wifi_ok') : t('wifi_ng'), sub, w.connected ? (w.rejects_boot >= 3 && !w.fix ? 'wn' : 'ok') : 'ng'));
+  }
+  if (units.includes('vfse-wifi-watch')) g.append(svcTile(t('s_wifiwatch'), 'vfse-wifi-watch'));
   g.append(tile(t('ikev2_now'), String((s.ikev2 || []).length) + ' ' + t('devices'), s.fqdn, (s.ikev2 || []).length ? 'ok' : ''));
   const c = s.cert, warn = c.days_left !== null && c.days_left < 30;
   g.append(tile(t('cert'), c.mode === 'ownca' ? t('ownca') : "Let's Encrypt",

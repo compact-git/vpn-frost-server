@@ -1,0 +1,13 @@
+[Unit]
+Description=VPN Frost SE: reconnect Wi-Fi when it stays disconnected
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/vfse-wifi-watch run
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

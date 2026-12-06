@@ -8,7 +8,7 @@
 set -u
 [[ $(id -u) -eq 0 ]] || { echo "root で実行してください / Run as root." >&2; exit 1; }
 
-for u in vfse-web.service vfse-net.service vfse-dnsmasq.service vfse-sync.timer vfse-watchdog.timer vfse-mydns.timer \
+for u in vfse-wifi-watch.service vfse-web.service vfse-net.service vfse-dnsmasq.service vfse-sync.timer vfse-watchdog.timer vfse-mydns.timer \
          vfse-sync.service vfse-watchdog.service vfse-mydns.service; do
   systemctl disable --now "$u" >/dev/null 2>&1 || true
   rm -f "/etc/systemd/system/$u"
@@ -21,10 +21,13 @@ rm -f /etc/swanctl/conf.d/vfse.conf /etc/swanctl/conf.d/vfse-secrets.conf \
 swanctl --load-all --clear --noprompt >/dev/null 2>&1 || true
 nft delete table inet vfse >/dev/null 2>&1 || true
 
-rm -rf /opt/vpn-frost-se /usr/local/sbin/vfse
+rm -rf /opt/vpn-frost-se /usr/local/sbin/vfse /usr/local/sbin/vfse-wifi-watch
 if [[ "${1:-}" == "--purge" ]]; then
   rm -rf /etc/vpn-frost-se /var/lib/vpn-frost-se
   certbot delete --cert-name vfse --non-interactive >/dev/null 2>&1 || true
+  # Wi-Fi の対策(部品の設定と省電力オフ)も外す。部品の設定は次の起動から元に戻る
+  rm -f /etc/modprobe.d/vfse-brcmfmac.conf /etc/NetworkManager/conf.d/50-vfse-wifi-powersave.conf
+  rm -rf /var/log/vpn-frost-se
   echo "設定と証明書も削除しました / Settings and certificates removed."
 else
   echo "設定と証明書は /etc/vpn-frost-se と /var/lib/vpn-frost-se に残しています / Settings kept."

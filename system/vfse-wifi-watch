@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# Wi-Fi の見張り(VPN Frost SE。Raspberry Pi で無線 LAN を使うときだけ入る)。管理者の権限で動く
+#   vfse-wifi-watch run    … 常駐(vfse-wifi-watch.service)。1分ごとに check
+#   vfse-wifi-watch check  … 1回だけ確かめる
+#   vfse-wifi-watch status … 部品の設定の有無と、最近の時間切れの回数(JSON は --json)
+#
+# 1) Wi-Fi の設定があるのに wlan0 がつながっていなければ、つなぎ直す。
+#    NetworkManager は失敗が続くと「パスワードが無い」と判断して自動の接続をやめ、手でつなぐまで再試行しないため
+# 2) Raspberry Pi の Wi-Fi の部品(brcmfmac)が、認証の途中で自分から時間切れにする症状
+#    (wpa_supplicant の「CTRL-EVENT-ASSOC-REJECT bssid=00:00:00:00:00:00 status_code=16」)が
+#    10 分間に 2 回以上出たら、そのときだけ部品の WPA3(SAE)と認証の代行(FWSUP)を止める設定
+#    (options brcmfmac feature_disable=0x82000)を書いて、部品を読み込み直す。症状が出ない環境では何もしない
+# 3) つながっていても、この起動で時間切れが 3 回以上あったら、部品の設定ファイルだけ先に書いておく
+#    (今の接続は切らない。次の起動から有効。起動のたびに最初の接続で失敗をくり返す環境向け)
+#    元に戻す: sudo rm /etc/modprobe.d/vfse-brcmfmac.conf のあと再起動
+#
+# WIRES-X Pi キット(wiresx-pi-setup)の wx-wifi-watch と同じ判定・同じ処理です。
+# 同じ Pi に両方のキットが入っているときは、WIRES-X 側の見張りに任せて、こちらは何もしません。
+#
+# Copyright (c) compact / MIT License
+set -uo pipefail
+CONF=/etc/modprobe.d/vfse-brcmfmac.conf
+LOGDIR=/var/log/vpn-frost-se; LOG="$LOGDIR/wifi-watch.log"
+DOWN=/run/vfse-wifi-watch.down
+mkdir -p "$LOGDIR" 2>/dev/null
+log() { echo "$(date '+%F %T') $*" >>"$LOG" 2>/dev/null; }
+wifi_con() { nmcli -t -f NAME,TYPE con show 2>/dev/null | awk -F: '$2 ~ /wireless/ {print $1; exit}'; }
+connected() { nmcli -t -f DEVICE,STATE dev 2>/dev/null | grep -q '^wlan0:connected'; }
+rejects() { journalctl -u wpa_supplicant --since "${1:--10min}" --no-pager 2>/dev/null | grep -c 'ASSOC-REJECT bssid=00:00:00:00:00:00 status_code=16'; }
+rejects_boot() { journalctl -b -u wpa_supplicant --no-pager 2>/dev/null | grep -c 'ASSOC-REJECT bssid=00:00:00:00:00:00 status_code=16'; }
+brcm() { lsmod 2>/dev/null | grep -q '^brcmfmac'; }
+# どのキットが書いたものでも、同じ設定がすでにあれば「設定済み」とみなす
+conf_present() { grep -qs 'feature_disable=0x82000' /etc/modprobe.d/*.conf; }
+conf_file() { grep -ls 'feature_disable=0x82000' /etc/modprobe.d/*.conf 2>/dev/null | head -1; }
+wiresx_watch() { systemctl is-enabled --quiet wx-wifi-watch.service 2>/dev/null; }
+
+write_conf() {
+  printf '# vpn-frost-se: Wi-Fi の部品が認証の途中で時間切れになる症状(status_code=16)が出たため、自動で設定しました\n#   WPA3(SAE)と、部品の中での認証の代行(FWSUP)を止めます。元に戻すときはこのファイルを消して再起動\noptions brcmfmac feature_disable=0x82000\n' >"$CONF"
+}
+fix_driver() {
+  conf_present && return 1
+  brcm || return 1
+  write_conf
+  log "部品の時間切れ(status_code=16)が続いたので、brcmfmac の設定を入れて読み込み直します"
+  # 新しいカーネルでは brcmfmac の上に会社別の部品(brcmfmac_cyw / brcmfmac_bca / brcmfmac_wcc)が載っているので、
+  # それも一緒に外さないと brcmfmac を外せない。外せたかを確かめて記録する
+  local vend; vend=$(lsmod 2>/dev/null | awk '$1 ~ /^brcmfmac_(cyw|bca|wcc)$/ {print $1}')
+  # shellcheck disable=SC2086
+  if modprobe -r $vend brcmfmac 2>>"$LOG"; then
+    sleep 2
+    modprobe brcmfmac 2>>"$LOG" && log "部品を読み込み直しました" || log "部品を読み込み直せませんでした(次の起動から有効)"
+  else
+    log "部品を外せませんでした(次の起動から有効)"
+  fi
+  sleep 15
+  return 0
+}
+
+check() {
+  [ -d /sys/class/net/wlan0 ] || return 0
+  wiresx_watch && return 0
+  local c; c=$(wifi_con); [ -n "$c" ] || return 0
+  if connected; then
+    # 前回の確認でつながっていなかったら、そのあとつながったことを記録する
+    if [ -f "$DOWN" ]; then
+      rm -f "$DOWN"
+      log "つながりました(前回の確認のあと。この起動での部品の時間切れ: $(rejects_boot) 回)"
+    fi
+    # つながっていても、この起動で時間切れが 3 回以上あれば、設定ファイルだけ先に書く(次の起動から有効。今の接続は切らない)
+    if ! conf_present && brcm && [ "$(rejects_boot)" -ge 3 ]; then
+      write_conf
+      log "この起動で部品の時間切れが $(rejects_boot) 回あったので、brcmfmac の設定ファイルを書きました(次の起動から有効。今の接続はそのまま)"
+    fi
+    return 0
+  fi
+  local n; n=$(rejects -10min)
+  if [ "${n:-0}" -ge 2 ] && fix_driver; then :; fi
+  connected && { rm -f "$DOWN"; log "つながりました"; return 0; }
+  touch "$DOWN"
+  log "wlan0 がつながっていないので、つなぎ直します($c。最近 10 分の部品の時間切れ: ${n:-0} 回)"
+  nmcli con reload >/dev/null 2>&1 || true
+  if timeout 60 nmcli con up "$c" >/dev/null 2>&1; then rm -f "$DOWN"; log "つながりました"
+  else log "まだつながりません(1分後にもう一度)"; fi
+}
+
+status_json() {
+  local present=false file="" conn=false ssid="" by=vfse
+  conf_present && present=true && file=$(conf_file)
+  connected && conn=true
+  ssid=$(nmcli -t -f ACTIVE,SSID dev wifi 2>/dev/null | awk -F: '$1=="yes"{print $2; exit}')
+  wiresx_watch && by=wiresx
+  printf '{"wlan":%s,"connected":%s,"ssid":"%s","rejects_boot":%d,"fix":%s,"fix_file":"%s","watch":"%s"}\n' \
+    "$([ -d /sys/class/net/wlan0 ] && echo true || echo false)" "$conn" "${ssid//\"/}" "$(rejects_boot)" "$present" "$file" "$by"
+}
+
+case "${1:-}" in
+  run) sleep 30; while :; do check; sleep 60; done ;;
+  check) check ;;
+  status)
+    if [ "${2:-}" = "--json" ]; then status_json; exit 0; fi
+    echo "部品の設定: $(conf_present && echo "あり($(conf_file))" || echo なし)"
+    echo "今回の起動での部品の時間切れ: $(rejects_boot) 回"
+    echo "Wi-Fi: $(connected && echo つながっています || echo つながっていません)"
+    wiresx_watch && echo "見張り: WIRES-X Pi キットの wx-wifi-watch に任せています" ;;
+  *) sed -n '2,5p' "$0"; exit 2 ;;
+esac

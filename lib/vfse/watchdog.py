@@ -1,6 +1,8 @@
 """死活監視。1 分ごとに動き、止まっているものを起こし、状態を記録する。"""
 import datetime
+import json
 import logging
+import os
 import subprocess
 
 from . import certs
@@ -10,6 +12,7 @@ from . import softether as S
 from . import strongswan as W
 
 log = logging.getLogger("vfse.watchdog")
+WIFI_WATCH = "/usr/local/sbin/vfse-wifi-watch"
 
 
 def active(unit):
@@ -24,7 +27,20 @@ def services(cfg):
     units = [u for u in (cfg.get("softether_service"), W.service_name(), "vfse-web") if u]
     if cfg["mode"] == "new" and cfg.get("tap"):
         units.append("vfse-dnsmasq")
+    if os.path.exists("/etc/systemd/system/vfse-wifi-watch.service"):
+        units.append("vfse-wifi-watch")
     return units
+
+
+def wifi_status():
+    """Raspberry Pi の Wi-Fi の見張りの状態(入っていなければ None)。"""
+    if not os.path.exists(WIFI_WATCH):
+        return None
+    try:
+        r = subprocess.run([WIFI_WATCH, "status", "--json"], capture_output=True, text=True, timeout=15)
+        return json.loads(r.stdout or "null")
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return None
 
 
 def run(cfg=None):

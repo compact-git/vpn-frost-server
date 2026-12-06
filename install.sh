@@ -71,7 +71,7 @@ else
   trap 'rm -rf "$KIT"' EXIT
   msg "キットを取得しています / Fetching kit ($KIT_REF) ..."
   git clone -q --depth 1 --branch "$KIT_REF" --filter=blob:none --sparse "https://github.com/$REPO" "$KIT"
-  git -C "$KIT" sparse-checkout set lib web systemd
+  git -C "$KIT" sparse-checkout set lib web systemd system
 fi
 VERSION=$(cat "$KIT/VERSION")
 
@@ -213,6 +213,21 @@ mkdir -p /etc/swanctl/conf.d /etc/swanctl/x509 /etc/swanctl/x509ca /etc/swanctl/
 systemctl daemon-reload
 SW_SVC=strongswan
 systemctl enable --now "$SW_SVC.service" >/dev/null 2>&1 || true
+
+# Raspberry Pi で無線 LAN を使うとき: Wi-Fi の見張りと、Wi-Fi の省電力オフ(WIRES-X Pi キットと同じ対策)
+if grep -qs "Raspberry Pi" /proc/device-tree/model && [[ -d /sys/class/net/wlan0 ]] && command -v nmcli >/dev/null; then
+  install -m 755 "$KIT/system/vfse-wifi-watch" /usr/local/sbin/vfse-wifi-watch
+  install -m 644 "$KIT/system/vfse-wifi-watch.service" /etc/systemd/system/vfse-wifi-watch.service
+  if ! grep -qs "wifi.powersave = 2" /etc/NetworkManager/conf.d/*.conf; then
+    mkdir -p /etc/NetworkManager/conf.d
+    printf '# vpn-frost-se: Wi-Fi の省電力をオフ(2 = 無効。常時稼働の VPN サーバー向け)\n[connection]\nwifi.powersave = 2\n' \
+      >/etc/NetworkManager/conf.d/50-vfse-wifi-powersave.conf
+    systemctl reload NetworkManager >/dev/null 2>&1 || true
+  fi
+  systemctl daemon-reload
+  systemctl enable --now vfse-wifi-watch.service >/dev/null 2>&1 || true
+  msg "Wi-Fi の見張りを入れました(切れたままなら1分ごとにつなぎ直す。Wi-Fi の省電力はオフ)"
+fi
 
 # ファイアウォール(ufw)が有効なら穴を開ける
 if command -v ufw >/dev/null && ufw status 2>/dev/null | grep -q "Status: active"; then

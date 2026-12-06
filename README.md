@@ -19,6 +19,7 @@ Android 12 以降のように、標準で選べる VPN の種類が限られる�
 | 証明書 | **自前CA** と **Let's Encrypt** から導入者ごとに選択。あとから Web UI で切り替え可能 |
 | MyDNS | IP の定期通知(IP が変わったらすぐ、変わらなくても 1 時間ごと)、Let's Encrypt の DNS 認証 |
 | 死活監視 | SoftEther・strongSwan などが止まったら自動で再起動。証明書(自前CA)の自動更新 |
+| Wi-Fi(Raspberry Pi) | 無線 LAN で動かすときだけ: 切れたままなら1分ごとにつなぎ直す見張りと、Wi-Fi の省電力オフ。Wi-Fi の部品(brcmfmac)が認証の途中で時間切れになる症状(`status_code=16`)が続くときだけ、部品の設定(`feature_disable=0x82000`)を自動で切り替えます(WIRES-X Pi キットと同じ対策) |
 | 配布ファイル | ユーザーごとに iPhone / iPad・Mac(.mobileconfig)、Windows(設定スクリプト)、Android、Linux 用を Web UI からダウンロード |
 
 ### 動作確認の状況
@@ -96,6 +97,17 @@ sudo vfse mydns notify --force       # MyDNS に今すぐ通知
 sudo vfse profile なまえ windows     # 配布ファイルを作る(ios / mac / windows / android / linux)
 ```
 
+## Wi-Fi の対策(Raspberry Pi)
+
+Raspberry Pi の無線 LAN で、起動のときなどに Wi-Fi が何分もつながらないことがあります。原因は2つあります。
+
+- NetworkManager が、失敗が続くと「パスワードが無い」と判断して自動の接続をやめてしまう → 見張り(`vfse-wifi-watch`)が1分ごとに確かめ、切れたままならつなぎ直します
+- Wi-Fi の部品(brcmfmac)が、認証の途中で自分から時間切れにする(`CTRL-EVENT-ASSOC-REJECT bssid=00:00:00:00:00:00 status_code=16`)→ 10 分間に 2 回以上出たときだけ、部品の WPA3(SAE)と認証の代行(FWSUP)を止める設定を書いて、部品を読み込み直します。症状が出ない環境では何もしません
+
+- WPA3 だけのルーター(WPA2 を使えない設定)では、この部品の設定でつながらなくなることがあります。元に戻すときは `/etc/modprobe.d/vfse-brcmfmac.conf` を消して再起動してください
+- 記録: `/var/log/vpn-frost-se/wifi-watch.log`。状態は Web UI の「状態」にも出ます
+- 同じ Pi に WIRES-X Pi キットが入っているときは、WIRES-X 側の見張りに任せます(二重には動きません)
+
 ## アンインストール
 
 ```
@@ -103,7 +115,7 @@ sudo /opt/vpn-frost-se/uninstall.sh            # 設定・証明書は残す
 sudo /opt/vpn-frost-se/uninstall.sh --purge    # 設定・証明書も消す
 ```
 
-SoftEther VPN 本体とユーザーは残ります。L2TP/IPsec を使っていた場合は、Server Manager などで有効に戻してください。
+SoftEther VPN 本体とユーザーは残ります。`--purge` のときは、Wi-Fi の対策(`/etc/modprobe.d/vfse-brcmfmac.conf` と Wi-Fi の省電力オフ)も外します(部品の設定は次の起動から元に戻ります)。L2TP/IPsec を使っていた場合は、Server Manager などで有効に戻してください。
 
 ## 控え(mirror)について
 
