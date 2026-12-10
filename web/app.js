@@ -56,7 +56,28 @@ const T = {
     os_ios: 'iPhone / iPad', os_mac: 'Mac', os_windows: 'Windows', os_android: 'Android', os_linux: 'Linux',
     dl_hint: '端末を選ぶと配布ファイルをダウンロードします。パスワードは含まれません(接続するときに入力します)。',
     ago_s: '{n} 秒前', ago_m: '{n} 分前', ago_h: '{n} 時間前', ago_d: '{n} 日前',
-    softether: 'SoftEther エラー', internal: 'サーバーのエラー', login_again: 'もう一度ログインしてください'
+    softether: 'SoftEther エラー', internal: 'サーバーのエラー', login_again: 'もう一度ログインしてください',
+    tab_net: 'ネットワーク', tab_term: 'ターミナル',
+    net_hint: 'LAN と Wi-Fi の使う/使わない、アドレスの決め方(DHCP / 固定 IP)を変えられます。変えると、画面とのつながりが一度切れることがあります。変更から {s} 秒以内に新しいアドレスで「確定」しないと、自動で元に戻ります。',
+    net_unavailable: 'このサーバーは NetworkManager を使っていないため、ここでは設定できません。',
+    dev_ethernet: '有線 LAN', dev_wifi: 'Wi-Fi', st_connected: 'つながっています', st_disconnected: 'つながっていません', st_unavailable: '使えません(ケーブルなど)', st_unmanaged: '管理外',
+    in_use_here: 'この画面はこのアダプター経由で開いています',
+    use_adapter: 'このアダプターを使う', addr_now: '今のアドレス', gw: 'ゲートウェイ', dns: 'DNS', mac: 'MAC アドレス', profile: '接続の設定', ssid_now: '接続先',
+    ip_method: 'アドレスの決め方', dhcp: 'DHCP(自動)', static: '固定 IP', ip_addr: 'IP アドレス', prefix: 'プレフィックス長(255.255.255.0 なら 24)', dns_opt: 'DNS(カンマ区切り。空ならゲートウェイ)',
+    net_apply: 'この設定にする', net_confirm: '確定する', net_revert: '今すぐ元に戻す',
+    net_pending: '変更を試しています。この画面が開けているなら「確定する」を押してください。押さないと {s} 秒後に元に戻ります。',
+    net_moved: '新しいアドレスに移ります: {u}(開けたら「確定する」を押してください。{s} 秒以内に押さないと元に戻ります)',
+    net_confirm_change: '{d} の設定を変えます。画面とのつながりが一度切れることがあります。続けますか?',
+    net_confirm_off: '{d} を使わないようにします。この画面がこのアダプター経由なら、つながりが切れます({s} 秒後に自動で元に戻ります)。続けますか?',
+    bad_ip: 'アドレス・プレフィックス長・ゲートウェイの組み合わせが正しくありません', no_connection: 'このアダプターの接続の設定が見つかりません',
+    wifi_choose: 'Wi-Fi の接続先', wifi_scan: '探す', wifi_scanning: '探しています…', wifi_none: '見つかりません', wifi_connect: 'つなぐ', wifi_pw: '{s} のパスワード',
+    bad_wifi_password: 'Wi-Fi のパスワードは 8〜63 文字です', wifi_open: '(パスワードなし)',
+    advanced: '上級者向け', term_enable: 'ターミナルを使う(SSH なしでサーバーにコマンドを送る)',
+    term_enable_hint: '管理者の権限でどんなコマンドも実行できます。使うときだけオンにしてください。LAN と VPN の中からだけ使えます。',
+    term_warn: '上級者向けの機能です。入力したコマンドは、サーバーの管理者の権限(root)でそのまま実行されます。操作を誤るとサーバーが動かなくなることがあります。',
+    term_unlock_title: '使い始める前に、管理パスワードをもう一度入力してください', term_unlock: '使い始める', term_lock: '終わる', term_clear: '画面を消す',
+    term_hint: '1 回ずつコマンドを実行して結果を表示します。画面を使い続けるコマンド(nano・top・less など)や、入力を待つコマンドは使えません。↑↓ で履歴。実行したコマンドは記録に残ります。',
+    term_disabled: 'ターミナルはオフになっています(設定でオンにできます)', term_locked: '管理パスワードをもう一度入力してください', running_cmd: '実行中…'
   },
   en: {
     tagline: 'SoftEther VPN + strongSwan (IKEv2) console',
@@ -112,7 +133,28 @@ const T = {
     os_ios: 'iPhone / iPad', os_mac: 'Mac', os_windows: 'Windows', os_android: 'Android', os_linux: 'Linux',
     dl_hint: 'Pick a device to download its profile. Passwords are not included (entered when connecting).',
     ago_s: '{n}s ago', ago_m: '{n} min ago', ago_h: '{n} h ago', ago_d: '{n} days ago',
-    softether: 'SoftEther error', internal: 'Server error', login_again: 'Please log in again'
+    softether: 'SoftEther error', internal: 'Server error', login_again: 'Please log in again',
+    tab_net: 'Network', tab_term: 'Terminal',
+    net_hint: 'Choose which adapters to use and how they get addresses (DHCP / static). The page may lose its connection for a moment. Unless you press "Keep" on the new address within {s} seconds, the change is rolled back automatically.',
+    net_unavailable: 'This server does not use NetworkManager, so it cannot be configured here.',
+    dev_ethernet: 'Wired LAN', dev_wifi: 'Wi-Fi', st_connected: 'Connected', st_disconnected: 'Not connected', st_unavailable: 'Unavailable (cable etc.)', st_unmanaged: 'Unmanaged',
+    in_use_here: 'This page is reached through this adapter',
+    use_adapter: 'Use this adapter', addr_now: 'Address now', gw: 'Gateway', dns: 'DNS', mac: 'MAC address', profile: 'Profile', ssid_now: 'Network',
+    ip_method: 'Addressing', dhcp: 'DHCP (automatic)', static: 'Static IP', ip_addr: 'IP address', prefix: 'Prefix length (24 for 255.255.255.0)', dns_opt: 'DNS (comma separated; empty = gateway)',
+    net_apply: 'Apply', net_confirm: 'Keep', net_revert: 'Revert now',
+    net_pending: 'A change is being tried. If you can see this page, press "Keep". Otherwise it reverts in {s} seconds.',
+    net_moved: 'Moving to the new address: {u} (press "Keep" there within {s} seconds, or it reverts)',
+    net_confirm_change: 'Change the settings of {d}? The page may lose its connection for a moment.',
+    net_confirm_off: 'Stop using {d}? If this page goes through it, the connection drops (it reverts after {s} seconds). Continue?',
+    bad_ip: 'Address, prefix length and gateway do not match', no_connection: 'No profile found for this adapter',
+    wifi_choose: 'Wi-Fi network', wifi_scan: 'Scan', wifi_scanning: 'Scanning…', wifi_none: 'Nothing found', wifi_connect: 'Connect', wifi_pw: 'Password for {s}',
+    bad_wifi_password: 'Wi-Fi passwords are 8 to 63 characters', wifi_open: '(open)',
+    advanced: 'Advanced', term_enable: 'Enable the terminal (send commands without SSH)',
+    term_enable_hint: 'Any command runs with administrator rights. Turn it on only while needed. Usable only from the LAN or over the VPN.',
+    term_warn: 'Advanced feature. Commands run as root on the server exactly as typed. A mistake can break the server.',
+    term_unlock_title: 'Enter the admin password again to start', term_unlock: 'Start', term_lock: 'Finish', term_clear: 'Clear',
+    term_hint: 'Runs one command at a time and shows the result. Full-screen or interactive commands (nano, top, less, prompts) do not work. Use ↑↓ for history. Commands are logged.',
+    term_disabled: 'The terminal is off (enable it in Settings)', term_locked: 'Enter the admin password again', running_cmd: 'Running…'
   }
 };
 
@@ -235,6 +277,7 @@ function showTab(name) {
   document.querySelectorAll('.tab').forEach(s => s.classList.toggle('hidden', s.id !== 'tab-' + name));
   if (name === 'users') loadUsers();
   if (name === 'sessions') loadSessions();
+  if (name === 'net') loadNet();
   if (name === 'status' || name === 'cert' || name === 'settings') loadState();
 }
 
@@ -458,6 +501,8 @@ function renderSettings() {
   $('#md-state').textContent = m.status ? t('mydns_last', { t: fmtDate(m.status.time), ip: m.status.ip || '-' }) + ' — ' + (m.status.ok ? 'OK' : 'NG') : '';
   if (document.activeElement !== $('#dns')) $('#dns').value = (s.dns || []).join(', ');
   $('#web-allow').value = s.web_allow || 'private';
+  $('#term-en').checked = !!s.term_enabled;
+  $('#tab-term-btn').classList.toggle('hidden', !s.term_enabled);
   const kv = $('#about'); kv.textContent = '';
   const add = (k, v) => kv.append(el('div', { class: 'k' }, k), el('div', { class: 'v' }, v));
   add(t('version'), 'v' + s.version);
@@ -477,13 +522,142 @@ $('#md-now').addEventListener('click', async () => {
   try { const r = await api('mydns', {}); toast(r.status && r.status.ok ? t('done') : t('mydns_ng'), !(r.status && r.status.ok)); loadState(); } catch (e) { toast(e.message, true); }
 });
 $('#set-save').addEventListener('click', async () => {
-  try { await api('settings', { dns: $('#dns').value, web_allow: $('#web-allow').value }); toast(t('saved')); loadState(); } catch (e) { toast(e.message, true); }
+  try { await api('settings', { dns: $('#dns').value, web_allow: $('#web-allow').value, term_enabled: $('#term-en').checked }); toast(t('saved')); loadState(); } catch (e) { toast(e.message, true); }
+});
+
+// ---------- ネットワーク ----------
+let NET = null;
+async function loadNet() {
+  try { NET = await api('net'); } catch (e) { if (e.message !== 'login') toast(e.message, true); return; }
+  renderNet();
+}
+function renderNet() {
+  const box = $('#net-devs'); box.textContent = '';
+  if (!NET.available) { box.append(el('p', { class: 'sub' }, t('net_unavailable'))); return; }
+  const sec = NET.rollback_sec || 120;
+  document.querySelector('[data-t="net_hint"]').textContent = t('net_hint', { s: sec });
+  $('#net-pending').classList.toggle('hidden', !NET.pending);
+  $('#net-pending-text').textContent = t('net_pending', { s: sec });
+  let hasWifi = false;
+  for (const d of NET.devices) {
+    if (d.type === 'wifi') hasWifi = true;
+    const c = d.config || {};
+    const st = d.state.startsWith('connected') ? 'connected' : d.state;
+    const p = el('div', { class: 'panel glass form' });
+    const on = el('input', { type: 'checkbox' }); on.checked = c.autoconnect !== false && d.managed_auto !== false;
+    on.addEventListener('change', async () => {
+      const msg = on.checked ? t('net_confirm_change', { d: d.device }) : t('net_confirm_off', { d: d.device, s: sec });
+      if (!await confirmBox(msg)) { on.checked = !on.checked; return; }
+      try { await api('net/enable', { device: d.device, on: on.checked }); toast(t('done')); setTimeout(loadNet, 4000); } catch (e) { toast(e.message, true); }
+    });
+    const stLabel = T.ja['st_' + st] ? t('st_' + st) : d.state;
+    p.append(el('div', { class: 'dev-h' },
+      el('h3', {}, (d.type === 'wifi' ? t('dev_wifi') : t('dev_ethernet')) + ' ', el('span', { class: 'pill' }, d.device), ' ',
+        el('span', { class: 'pill ' + (st === 'connected' ? 'ok' : 'ng') }, stLabel)),
+      el('label', { class: 'check' }, on, el('span', {}, t('use_adapter')))));
+    if (NET.client_device === d.device) p.append(el('p', { class: 'hint' }, t('in_use_here')));
+    const kv = el('div', { class: 'kv' });
+    const add = (k, v) => { if (v) kv.append(el('div', { class: 'k' }, k), el('div', { class: 'v' }, v)); };
+    add(t('addr_now'), (d.addresses || []).join(', ') || '-');
+    add(t('gw'), d.gateway); add(t('dns'), (d.dns_now || []).join(', '));
+    if (d.type === 'wifi') add(t('ssid_now'), c.ssid);
+    add(t('mac'), d.mac); add(t('profile'), d.connection);
+    p.append(kv);
+    // DHCP / 固定 IP
+    const seg = el('div', { class: 'seg small' });
+    const bD = el('button', { type: 'button' }, t('dhcp')), bS = el('button', { type: 'button' }, t('static'));
+    seg.append(bD, bS);
+    const cur = (c.addresses || '').split(',')[0] || (d.addresses || [])[0] || '';
+    const [ip0, pf0] = cur.split('/');
+    const fIp = el('input', { value: ip0 || '' }), fPf = el('input', { value: pf0 || '24', inputmode: 'numeric' });
+    const fGw = el('input', { value: c.gateway || d.gateway || '' }), fDns = el('input', { value: (c.dns || '').replace(/ /g, '') });
+    const stat = el('div', { class: 'grid2' },
+      el('label', {}, el('span', {}, t('ip_addr')), fIp), el('label', {}, el('span', {}, t('prefix')), fPf),
+      el('label', {}, el('span', {}, t('gw')), fGw), el('label', {}, el('span', {}, t('dns_opt')), fDns));
+    let mode = c.method === 'manual' ? 'manual' : 'auto';
+    const sync = () => { bD.classList.toggle('on', mode === 'auto'); bS.classList.toggle('on', mode === 'manual'); stat.classList.toggle('hidden', mode !== 'manual'); };
+    bD.onclick = () => { mode = 'auto'; sync(); }; bS.onclick = () => { mode = 'manual'; sync(); };
+    sync();
+    const apply = el('button', { class: 'primary small', type: 'button', onclick: async () => {
+      if (!await confirmBox(t('net_confirm_change', { d: d.device }))) return;
+      try {
+        const r = await api('net/ipv4', { device: d.device, method: mode, address: fIp.value, prefix: fPf.value, gateway: fGw.value, dns: fDns.value });
+        if (r.new_address && r.new_address !== location.hostname) {
+          const u = location.protocol + '//' + r.new_address + ':' + (location.port || 443) + '/';
+          toast(t('net_moved', { u, s: r.rollback_sec }));
+          setTimeout(() => { location.href = u + '#net'; }, 6000);
+        } else { toast(t('done')); setTimeout(loadNet, 6000); }
+      } catch (e) { toast(e.message, true); }
+    } }, t('net_apply'));
+    p.append(el('h3', { class: 'mt' }, t('ip_method')), seg, stat, el('div', { class: 'row left' }, apply));
+    box.append(p);
+  }
+  $('#wifi-panel').classList.toggle('hidden', !hasWifi);
+}
+$('#net-confirm').addEventListener('click', async () => { try { await api('net/confirm', {}); toast(t('done')); loadNet(); } catch (e) { toast(e.message, true); } });
+$('#net-revert').addEventListener('click', async () => { try { await api('net/rollback', {}); toast(t('done')); setTimeout(loadNet, 5000); } catch (e) { toast(e.message, true); } });
+$('#wifi-scan').addEventListener('click', async () => {
+  const box = $('#wifi-list'); box.textContent = ''; box.append(el('div', { class: 'item empty' }, t('wifi_scanning')));
+  let r;
+  try { r = await api('net/scan', {}); } catch (e) { toast(e.message, true); return; }
+  box.textContent = '';
+  if (!r.networks.length) box.append(el('div', { class: 'item empty' }, t('wifi_none')));
+  for (const n of r.networks) {
+    box.append(el('div', { class: 'item' },
+      el('b', {}, n.ssid + (n.in_use ? ' ✓' : '')), el('span', { class: 'sub' }, n.signal + '% / ch' + n.channel + ' / ' + (n.security || t('wifi_open'))),
+      el('button', { class: 'ghost small', onclick: async () => {
+        let pw = '';
+        if (n.security) {
+          const v = await dialog(n.ssid, [{ name: 'pw', label: t('wifi_pw', { s: n.ssid }), type: 'password', ac: 'off' }], t('wifi_connect'));
+          if (!v) return; pw = v.pw;
+        }
+        try { await api('net/wifi', { ssid: n.ssid, password: pw }); toast(t('done')); setTimeout(loadNet, 8000); } catch (e) { toast(e.message, true); }
+      } }, t('wifi_connect'))));
+  }
+});
+
+// ---------- ターミナル(上級者向け) ----------
+let TERM_CWD = '/root'; const TERM_HIST = []; let TERM_HI = 0;
+function termPrompt() { $('#term-prompt').textContent = 'root@' + ((STATE && STATE.fqdn) || 'server') + ':' + TERM_CWD + '#'; }
+function termWrite(text, cls) { const o = $('#term-out'); o.append(el('span', cls ? { class: cls } : {}, text)); o.scrollTop = o.scrollHeight; }
+$('#term-unlock').addEventListener('click', async () => {
+  try {
+    const r = await api('term/unlock', { password: $('#term-pw').value });
+    $('#term-pw').value = ''; TERM_CWD = r.cwd || '/root';
+    $('#term-lock').classList.add('hidden'); $('#term-box').classList.remove('hidden'); termPrompt(); $('#term-in').focus();
+  } catch (e) { toast(e.message, true); }
+});
+$('#term-lock-btn').addEventListener('click', async () => {
+  try { await api('term/lock', {}); } catch (e) { /* */ }
+  $('#term-box').classList.add('hidden'); $('#term-lock').classList.remove('hidden');
+});
+$('#term-clear').addEventListener('click', () => { $('#term-out').textContent = ''; });
+$('#term-in').addEventListener('keydown', ev => {
+  if (ev.key === 'ArrowUp' && TERM_HI > 0) { TERM_HI--; ev.target.value = TERM_HIST[TERM_HI]; ev.preventDefault(); }
+  if (ev.key === 'ArrowDown') { if (TERM_HI < TERM_HIST.length - 1) { TERM_HI++; ev.target.value = TERM_HIST[TERM_HI]; } else { TERM_HI = TERM_HIST.length; ev.target.value = ''; } ev.preventDefault(); }
+});
+$('#term-form').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const inp = $('#term-in'); const cmd = inp.value; if (!cmd.trim()) return;
+  inp.value = ''; TERM_HIST.push(cmd); TERM_HI = TERM_HIST.length;
+  termWrite($('#term-prompt').textContent + ' ' + cmd + '\n', 'cmd');
+  inp.disabled = true; $('#term-prompt').textContent = t('running_cmd');
+  try {
+    const r = await api('term/run', { cmd });
+    termWrite(r.output.endsWith('\n') || !r.output ? r.output : r.output + '\n');
+    if (r.rc) termWrite('[exit ' + r.rc + ']\n', 'err');
+    TERM_CWD = r.cwd;
+  } catch (e) {
+    termWrite(e.message + '\n', 'err');
+    if (e.data && e.data.error === 'term_locked') { $('#term-box').classList.add('hidden'); $('#term-lock').classList.remove('hidden'); }
+  } finally { inp.disabled = false; termPrompt(); inp.focus(); }
 });
 
 // ---------- 起動 ----------
 let timer;
 function start() {
   $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
+  if (location.hash === '#net') TAB = 'net';
   showTab(TAB);
   clearInterval(timer);
   timer = setInterval(() => { if (!document.hidden && TAB === 'status') loadState(); }, 15000);

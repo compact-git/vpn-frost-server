@@ -124,3 +124,19 @@ main { max-width: 1040px; margin: 0 auto; padding: 16px; display: block; }
 
 .toast { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 30; padding: 10px 18px; border-radius: 12px; background: rgba(12, 27, 44, .92); border: 1px solid var(--line); font-size: 14px; max-width: 90vw; }
 .toast.err { border-color: var(--danger); color: var(--danger); }
+
+/* ネットワーク */
+.dev-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.seg.small button { padding: 6px 12px; font-size: 13px; }
+.note code, .hint code { font-size: 12px; word-break: break-all; }
+
+/* ターミナル */
+.term-out { margin: 0; min-height: 260px; max-height: 60vh; overflow: auto; padding: 12px; border-radius: 12px;
+  background: rgba(0, 0, 0, .55); border: 1px solid var(--line); font: 13px/1.45 ui-monospace, "SFMono-Regular", Consolas, "Noto Sans Mono", monospace;
+  white-space: pre-wrap; word-break: break-all; color: #d8f3ff; }
+.term-out .cmd { color: var(--ice); }
+.term-out .err { color: var(--warn); }
+.term-line { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.term-prompt { font: 13px ui-monospace, Consolas, monospace; color: var(--ok); white-space: nowrap; }
+.term-line input { font: 14px ui-monospace, Consolas, monospace; }

@@ -21,6 +21,38 @@ from . import sync
 from . import watchdog
 
 
+# 答えファイル(Pi キットの初回起動など、端末がないとき)。キーがあれば質問せずにその値を使う
+ANSWERS = {}
+
+
+def _ans(key):
+    v = ANSWERS.get(key)
+    return None if v is None else (v if isinstance(v, (bool, list)) else str(v))
+
+
+def _ask(key, prompt, default=""):
+    v = _ans(key)
+    if v is not None:
+        return v if not isinstance(v, list) else ",".join(v)
+    return _tty_input(prompt, default)
+
+
+def _ask_yes(key, prompt, default=True):
+    v = _ans(key)
+    if v is not None:
+        return v if isinstance(v, bool) else str(v).lower() in ("1", "y", "yes", "true")
+    return _yes(prompt, default)
+
+
+def _ask_new_password(key, prompt):
+    v = _ans(key)
+    if v is not None:
+        if len(v) < 8:
+            sys.exit("%s は 8 文字以上にしてください / %s: use 8 or more characters" % (key, key))
+        return v
+    return _new_password(prompt)
+
+
 def _tty_input(prompt, default=""):
     """端末から1行読む。curl | bash で動かすと標準入力はスクリプトなので、必ず /dev/tty を使う。"""
     text = prompt + (" [%s]" % default if default else "") + ": "
@@ -117,10 +149,14 @@ def setup(args):
         except S.SoftEtherError:
             fresh = False
         if fresh:
-            pw = _new_password("SoftEther と Web UI の管理パスワードを決めてください / New admin password")
+            pw = _ask_new_password("admin_password", "SoftEther と Web UI の管理パスワードを決めてください / New admin password")
             S.SoftEther("", port).call("SetServerPassword", {"PlainTextPassword_str": pw})
             cfg["admin_password"] = pw
+    if _ans("admin_password") and not cfg.get("admin_password"):
+        cfg["admin_password"] = _ans("admin_password")
     while not cfg.get("admin_password") or not _check_admin(cfg):
+        if ANSWERS:
+            sys.exit("管理パスワードが違います / Wrong admin password (answers file)")
         cfg["admin_password"] = _tty_pass("SoftEther のサーバー管理パスワード / SoftEther admin password")
         if _check_admin(cfg):
             break
@@ -130,13 +166,13 @@ def setup(args):
     # 仮想 HUB
     hubs = se.hubs()
     if cfg["mode"] == "new":
-        hub = _tty_input("仮想 HUB の名前 / Virtual HUB name", cfg.get("hub") or "VPN")
+        hub = _ask("hub", "仮想 HUB の名前 / Virtual HUB name", cfg.get("hub") or "VPN")
         if hub not in hubs:
             se.create_hub(hub, secrets.token_urlsafe(18))
     else:
         print("仮想 HUB / Virtual HUBs: " + ", ".join(hubs))
         default = cfg.get("hub") if cfg.get("hub") in hubs else (hubs[0] if hubs else "")
-        hub = _tty_input("IKEv2 をつなぐ仮想 HUB / HUB for IKEv2", default)
+        hub = _ask("hub", "IKEv2 をつなぐ仮想 HUB / HUB for IKEv2", default)
         if hub not in hubs:
             sys.exit("その仮想 HUB はありません / No such HUB: " + hub)
     cfg["hub"] = hub
@@ -160,19 +196,20 @@ def setup(args):
         print("\n注意: SoftEther の L2TP/IPsec がオンです。IKEv2 と同じポート(UDP 500/4500)を使うため、オフにします。")
         print("      L2TP/IPsec で接続している端末は使えなくなります(SoftEther / OpenVPN / SSTP はそのまま使えます)。")
         print("Note: SoftEther L2TP/IPsec is on. It uses the same UDP ports as IKEv2 and will be turned off.")
-        if not _yes("オフにして続けますか / Turn it off and continue?"):
+        if not _ask_yes("l2tp_off", "オフにして続けますか / Turn it off and continue?"):
             sys.exit(1)
     se.set_ipsec(l2tp_ipsec=False, etherip=False)
 
     # 名前と MyDNS
-    cfg["fqdn"] = _tty_input("\nVPN サーバーの名前(例: myvpn.mydns.jp)/ Server host name", cfg.get("fqdn", "")).lower()
+    cfg["fqdn"] = _ask("fqdn", "\nVPN サーバーの名前(例: myvpn.mydns.jp)/ Server host name", cfg.get("fqdn", "")).strip().lower()
     if not re.match(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$", cfg["fqdn"]):
         sys.exit("名前が正しくありません / Invalid host name")
     m = cfg["mydns"]
-    if _yes("MyDNS で IP を通知しますか / Use MyDNS IP notification?", cfg["fqdn"].endswith("mydns.jp") or m.get("enabled")):
+    if _ask_yes("mydns", "MyDNS で IP を通知しますか / Use MyDNS IP notification?", cfg["fqdn"].endswith("mydns.jp") or m.get("enabled")):
         m["enabled"] = True
-        m["master_id"] = _tty_input("MyDNS のマスターID / MyDNS master ID", m.get("master_id", ""))
-        m["password"] = _tty_pass("MyDNS のパスワード / MyDNS password") or m.get("password", "")
+        m["master_id"] = _ask("mydns_id", "MyDNS のマスターID / MyDNS master ID", m.get("master_id", ""))
+        m["password"] = (_ans("mydns_password") if _ans("mydns_password") is not None
+                         else _tty_pass("MyDNS のパスワード / MyDNS password")) or m.get("password", "")
     else:
         m["enabled"] = False
 
@@ -180,13 +217,13 @@ def setup(args):
     print("\n証明書 / Certificate:")
     print("  1) 自前CA(おすすめ。端末に CA 証明書を一度入れる)/ Own CA (recommended)")
     print("  2) Let's Encrypt(端末側の作業なし。発行数の制限あり)/ Let's Encrypt")
-    c = _tty_input("番号 / Number", "2" if cfg["cert_mode"] == "letsencrypt" else "1")
-    cfg["cert_mode"] = "letsencrypt" if c == "2" else "ownca"
+    c = _ask("cert", "番号 / Number", "2" if cfg["cert_mode"] == "letsencrypt" else "1")
+    cfg["cert_mode"] = "letsencrypt" if c in ("2", "letsencrypt") else "ownca"
     if cfg["cert_mode"] == "letsencrypt":
-        cfg["le_challenge"] = "mydns" if m["enabled"] and _yes("MyDNS の DNS 認証を使いますか / Use MyDNS DNS-01?") else "http"
-        cfg["le_email"] = _tty_input("メールアドレス(任意)/ E-mail (optional)", cfg.get("le_email", ""))
+        cfg["le_challenge"] = "mydns" if m["enabled"] and _ask_yes("le_mydns", "MyDNS の DNS 認証を使いますか / Use MyDNS DNS-01?") else "http"
+        cfg["le_email"] = _ask("le_email", "メールアドレス(任意)/ E-mail (optional)", cfg.get("le_email", ""))
 
-    dns = _tty_input("端末に配る DNS / DNS for clients", ",".join(cfg.get("dns") or []))
+    dns = _ask("dns", "端末に配る DNS / DNS for clients", ",".join(cfg.get("dns") or []))
     cfg["dns"] = [d.strip() for d in dns.split(",") if d.strip()]
     C.save(cfg)
 
@@ -199,21 +236,26 @@ def setup(args):
         certs.setup(cfg)
     except Exception as e:
         print("証明書の用意に失敗しました / Certificate failed: %s" % e)
-        if cfg["cert_mode"] == "letsencrypt" and _yes("自前CA に切り替えて続けますか / Fall back to own CA?"):
+        if cfg["cert_mode"] == "letsencrypt" and _ask_yes("cert_fallback", "自前CA に切り替えて続けますか / Fall back to own CA?"):
             certs.setup(cfg, "ownca")
         else:
             sys.exit(1)
     cfg = C.load()
 
-    if not se.users(hub) and _yes("\n最初のユーザーを作りますか / Create the first user?"):
+    if ANSWERS:
+        if _ans("first_user") and not any(u.get("Name_str", "").lower() == _ans("first_user").lower() for u in se.users(hub)):
+            se.create_user(hub, _ans("first_user"), _ask_new_password("first_password", ""))
+    elif not se.users(hub) and _yes("\n最初のユーザーを作りますか / Create the first user?"):
         name = _tty_input("ユーザー名 / User name")
         se.create_user(hub, name, _new_password("パスワード / Password"))
 
     apply(cfg)
-    for unit in ("vfse-net.service", "vfse-web.service", "vfse-sync.timer", "vfse-watchdog.timer", "vfse-mydns.timer"):
-        subprocess.run(["systemctl", "enable", "--now", unit], capture_output=True)
+    units = ["vfse-net.service"]
     if cfg["mode"] == "new" and cfg.get("tap"):
-        subprocess.run(["systemctl", "enable", "--now", "vfse-dnsmasq.service"], capture_output=True)
+        units.append("vfse-dnsmasq.service")
+    units += ["vfse-web.service", "vfse-sync.timer", "vfse-mydns.timer", "vfse-watchdog.timer"]
+    for unit in units:
+        subprocess.run(["systemctl", "enable", "--now", unit], capture_output=True)
     subprocess.run(["systemctl", "restart", W.service_name()], capture_output=True)
     W.reload_all()
     sync.run(cfg, force=True)
@@ -323,12 +365,14 @@ def main(argv=None):
     s.add_argument("--mode", choices=["new", "add"], default="new")
     s.add_argument("--softether-dir")
     s.add_argument("--service")
+    s.add_argument("--answers", help="答えファイル(JSON)。端末なしで最後まで進める")
     sub.add_parser("status")
     sub.add_parser("version")
     sub.add_parser("sync")
     sub.add_parser("watchdog")
     sub.add_parser("net-up")
     sub.add_parser("apply")
+    sub.add_parser("net-rollback")
     w = sub.add_parser("web")
     w.add_argument("--port", type=int)
     u = sub.add_parser("user")
@@ -353,6 +397,9 @@ def main(argv=None):
     if a.cmd == "version":
         print(__version__)
     elif a.cmd == "setup":
+        if a.answers:
+            with open(a.answers, encoding="utf-8-sig") as f:
+                ANSWERS.update(json.load(f))
         setup(a)
     elif a.cmd == "status":
         cmd_status(a)
@@ -365,6 +412,9 @@ def main(argv=None):
         sys.exit(0 if net.up(C.load()) else 1)
     elif a.cmd == "apply":
         apply(C.load())
+    elif a.cmd == "net-rollback":
+        from . import netui
+        print("rolled back" if netui.rollback() else "nothing to roll back")
     elif a.cmd == "web":
         from . import web
         web.serve(a.port)

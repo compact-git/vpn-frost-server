@@ -26,7 +26,8 @@ msg()  { echo "${c_ok}==>${c_end} $*"; }
 warn() { echo "${c_ng}!!${c_end} $*" >&2; }
 die()  { warn "$*"; exit 1; }
 ask()  { local a; read -r -p "$1 " a </dev/tty || true; echo "$a"; }
-confirm() { local a; a=$(ask "$1 (Y/n)"); [[ -z "$a" || "$a" =~ ^[Yy] ]]; }
+# 答えファイル(VFSE_ANSWERS)があるときは質問しない(Pi キットの初回起動など、端末がないとき)
+confirm() { [[ -n "${VFSE_ANSWERS:-}" ]] && return 0; local a; a=$(ask "$1 (Y/n)"); [[ -z "$a" || "$a" =~ ^[Yy] ]]; }
 
 [[ $(id -u) -eq 0 ]] || die "root で実行してください(sudo を付けてください)/ Run as root."
 
@@ -70,8 +71,8 @@ fi
 # 取得したキットの中の install.sh に切り替えて、最初からやり直す
 if [[ -z "${VFSE_REEXEC:-}" && -f "$KIT/install.sh" && "$KIT" != "$HERE" ]]; then
   trap - EXIT
-  # 標準入力は curl から届いたスクリプトの残りなので、端末につなぎ直す
-  if [[ -r /dev/tty ]]; then
+  # 標準入力は curl から届いたスクリプトの残りなので、端末につなぎ直す(端末があるときだけ)
+  if [[ -z "${VFSE_ANSWERS:-}" ]] && ( : </dev/tty ) 2>/dev/null; then
     VFSE_REEXEC=1 VFSE_KIT_TMP="$KIT" exec bash "$KIT/install.sh" "$@" </dev/tty
   fi
   VFSE_REEXEC=1 VFSE_KIT_TMP="$KIT" exec bash "$KIT/install.sh" "$@"
@@ -302,4 +303,4 @@ if [[ $UPGRADE == 1 ]]; then
   exit 0
 fi
 
-/usr/local/sbin/vfse setup --mode "$MODE" --softether-dir "$SE_DIR" --service "${SE_SVC:-}"
+/usr/local/sbin/vfse setup --mode "$MODE" --softether-dir "$SE_DIR" --service "${SE_SVC:-}" ${VFSE_ANSWERS:+--answers "$VFSE_ANSWERS"}

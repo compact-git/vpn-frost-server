@@ -29,7 +29,8 @@ DEFAULTS = {
     "wan_if": "",                     # 空なら既定の経路から自動で決める
     "web_port": 9443,
     "web_allow": "private",           # private = LAN と VPN からのみ / any = どこからでも
-    "auto_disable_l2tp": True,        # SoftEther の L2TP/IPsec がオンになったら自動で切る(ポートが重なるため)
+    "auto_disable_l2tp": True,
+    "term_enabled": False,            # 上級者向けのターミナル(初期はオフ)        # SoftEther の L2TP/IPsec がオンになったら自動で切る(ポートが重なるため)
 }
 
 

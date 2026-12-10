@@ -25,6 +25,8 @@ from . import certs
 from . import config as C
 from . import mydns
 from . import net
+from . import netui
+from . import term
 from . import profiles
 from . import softether as S
 from . import strongswan as W
@@ -37,7 +39,7 @@ WEB_DIR = os.environ.get("VFSE_WEB_DIR", os.path.join(C.APP_DIR, "web"))
 SESSION_TTL = 12 * 3600
 REPO = "compact-git/vpn-frost-server"
 
-_sessions = {}            # token -> 期限
+_sessions = {}            # token -> {"exp": 期限, "term": ターミナルの解錠, "cwd": 作業フォルダー}
 _fails = {}               # ip -> [回数, 最後の時刻]
 _lock = threading.Lock()
 _update_cache = {"time": 0, "latest": None}
@@ -122,12 +124,16 @@ class Handler(BaseHTTPRequestHandler):
     def _authed(self):
         t = self._token()
         with _lock:
-            exp = _sessions.get(t)
-            if exp and exp > time.time():
-                _sessions[t] = time.time() + SESSION_TTL
+            st = _sessions.get(t)
+            if st and st["exp"] > time.time():
+                st["exp"] = time.time() + SESSION_TTL
                 return True
             _sessions.pop(t, None)
         return False
+
+    def _sess(self):
+        with _lock:
+            return _sessions.get(self._token()) or {}
 
     def _json(self):
         n = int(self.headers.get("Content-Length") or 0)
@@ -237,7 +243,7 @@ class Handler(BaseHTTPRequestHandler):
         with _lock:
             _fails.pop(ip, None)
             tok = secrets.token_urlsafe(32)
-            _sessions[tok] = time.time() + SESSION_TTL
+            _sessions[tok] = {"exp": time.time() + SESSION_TTL, "term": False, "cwd": "/root"}
         self._send(200, {"ok": True}, headers={
             "Set-Cookie": "vfse=%s; Path=/; HttpOnly; Secure; SameSite=Strict" % tok})
 
@@ -281,6 +287,8 @@ class Handler(BaseHTTPRequestHandler):
             "ikev2": W.list_sas(),
             "wifi": watchdog.wifi_status(),
             "web_allow": cfg.get("web_allow", "private"),
+            "term_enabled": bool(cfg.get("term_enabled")),
+            "net_pending": netui.pending(),
             "le_challenge": cfg.get("le_challenge"),
             "le_email": cfg.get("le_email", ""),
         }
@@ -377,6 +385,12 @@ class Handler(BaseHTTPRequestHandler):
             cfg["dns"] = dns
         if "web_allow" in body and body["web_allow"] in ("private", "any"):
             cfg["web_allow"] = body["web_allow"]
+        if "term_enabled" in body:
+            cfg["term_enabled"] = bool(body["term_enabled"])
+            if not cfg["term_enabled"]:
+                with _lock:
+                    for st in _sessions.values():
+                        st["term"] = False
         if "mydns" in body and isinstance(body["mydns"], dict):
             m = body["mydns"]
             cfg["mydns"]["enabled"] = bool(m.get("enabled"))
@@ -447,6 +461,82 @@ class Handler(BaseHTTPRequestHandler):
     def api_post_sync(self, cfg, parts):
         users, skipped, changed = sync.run(cfg, force=True)
         return {"ok": True, "users": len({n.lower() for n, _ in users}), "skipped": len(skipped)}
+
+    # ---- ネットワーク ----
+    def api_get_net(self, cfg, parts):
+        if not netui.available():
+            return {"available": False}
+        return {"available": True, "devices": netui.devices(), "pending": netui.pending(),
+                "client_device": netui.device_of_client(self.client_address[0].replace("::ffff:", "")),
+                "rollback_sec": netui.ROLLBACK_SEC}
+
+    def api_post_net(self, cfg, parts):
+        body = self._json()
+        action = parts[0] if parts else ""
+        try:
+            if action == "scan":
+                return {"ok": True, "networks": netui.wifi_scan()}
+            if action == "ipv4":
+                dns = [d.strip() for d in str(body.get("dns", "")).split(",") if d.strip()]
+                new = netui.set_ipv4(str(body.get("device", "")), "manual" if body.get("method") == "manual" else "auto",
+                                     str(body.get("address", "")).strip(), int(body.get("prefix") or 24),
+                                     str(body.get("gateway", "")).strip(), dns)
+                return {"ok": True, "new_address": new, "rollback_sec": netui.ROLLBACK_SEC}
+            if action == "enable":
+                netui.set_enabled(str(body.get("device", "")), bool(body.get("on")))
+                return {"ok": True, "rollback_sec": netui.ROLLBACK_SEC}
+            if action == "wifi":
+                ok, msg = netui.wifi_connect(str(body.get("ssid", "")), str(body.get("password", "")))
+                if not ok:
+                    raise ApiError(400, "wifi_failed: " + msg)
+                return {"ok": True, "rollback_sec": netui.ROLLBACK_SEC}
+            if action == "confirm":
+                netui.confirm()
+                return {"ok": True}
+            if action == "rollback":
+                return {"ok": netui.rollback()}
+        except ValueError as e:
+            raise ApiError(400, str(e))
+        raise ApiError(404, "not_found", 404)
+
+    # ---- ターミナル(上級者向け) ----
+    def _term_allowed(self, cfg):
+        if not cfg.get("term_enabled"):
+            raise ApiError(403, "term_disabled", 403)
+        c = dict(cfg)
+        c["web_allow"] = "private"        # どこからでも開ける設定でも、ターミナルは LAN と VPN の中だけ
+        if not _allowed(self.client_address[0], c):
+            raise ApiError(403, "forbidden_network", 403)
+
+    def api_post_term(self, cfg, parts):
+        self._term_allowed(cfg)
+        body = self._json()
+        action = parts[0] if parts else ""
+        st = self._sess()
+        if action == "unlock":
+            pw = str(body.get("password", ""))
+            if not hmac.compare_digest(pw.encode(), str(cfg.get("admin_password", "")).encode()):
+                time.sleep(1)
+                raise ApiError(403, "wrong_password", 403)   # 401 にすると画面がログアウト扱いになる
+            with _lock:
+                st["term"] = True
+            term.log(self.client_address[0], "-", "(unlock)")
+            return {"ok": True, "cwd": st.get("cwd", "/root")}
+        if not st.get("term"):
+            raise ApiError(403, "term_locked", 403)
+        if action == "run":
+            cmd = str(body.get("cmd", ""))
+            if len(cmd) > 4000:
+                raise ApiError(400, "too_long")
+            out, rc, cwd = term.run(cmd, st.get("cwd", "/root"), self.client_address[0])
+            with _lock:
+                st["cwd"] = cwd
+            return {"ok": True, "output": out, "rc": rc, "cwd": cwd}
+        if action == "lock":
+            with _lock:
+                st["term"] = False
+            return {"ok": True}
+        raise ApiError(404, "not_found", 404)
 
 
 class TLSServer(ThreadingHTTPServer):

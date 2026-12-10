@@ -41,8 +41,10 @@
       <button data-tab="status" data-t="tab_status"></button>
       <button data-tab="users" data-t="tab_users"></button>
       <button data-tab="sessions" data-t="tab_sessions"></button>
+      <button data-tab="net" data-t="tab_net"></button>
       <button data-tab="cert" data-t="tab_cert"></button>
       <button data-tab="settings" data-t="tab_settings"></button>
+      <button data-tab="term" data-t="tab_term" class="hidden" id="tab-term-btn"></button>
     </nav>
     <div class="top-r">
       <button class="ghost small lang-btn"></button>
@@ -86,6 +88,45 @@
       <div class="panel glass">
         <h3 data-t="softether_sessions"></h3>
         <div id="sess-se" class="list"></div>
+      </div>
+    </section>
+
+    <!-- ネットワーク -->
+    <section id="tab-net" class="tab hidden">
+      <div id="net-pending" class="note warn hidden">
+        <p id="net-pending-text"></p>
+        <div class="row">
+          <button class="primary small" id="net-confirm" data-t="net_confirm"></button>
+          <button class="ghost small" id="net-revert" data-t="net_revert"></button>
+        </div>
+      </div>
+      <p class="hint" data-t="net_hint"></p>
+      <div id="net-devs" class="tab"></div>
+      <div class="panel glass hidden" id="wifi-panel">
+        <div class="panel-h"><h3 data-t="wifi_choose"></h3><button class="ghost small" id="wifi-scan" data-t="wifi_scan"></button></div>
+        <div id="wifi-list" class="list"></div>
+      </div>
+    </section>
+
+    <!-- ターミナル(上級者向け) -->
+    <section id="tab-term" class="tab hidden">
+      <div class="note warn"><p data-t="term_warn"></p></div>
+      <div id="term-lock" class="panel glass form">
+        <h3 data-t="term_unlock_title"></h3>
+        <label><span data-t="admin_password"></span><input id="term-pw" type="password" autocomplete="current-password"></label>
+        <div class="row left"><button class="primary small" id="term-unlock" data-t="term_unlock"></button></div>
+      </div>
+      <div id="term-box" class="panel glass hidden">
+        <pre id="term-out" class="term-out"></pre>
+        <form id="term-form" class="term-line">
+          <span id="term-prompt" class="term-prompt"></span>
+          <input id="term-in" autocomplete="off" autocapitalize="off" spellcheck="false">
+        </form>
+        <div class="row left">
+          <button class="ghost small" id="term-clear" data-t="term_clear"></button>
+          <button class="ghost small" id="term-lock-btn" data-t="term_lock"></button>
+        </div>
+        <p class="hint" data-t="term_hint"></p>
       </div>
     </section>
 
@@ -156,6 +197,9 @@
           <option value="private" data-t="web_private"></option>
           <option value="any" data-t="web_any"></option>
         </select>
+        <h3 class="mt" data-t="advanced"></h3>
+        <label class="check"><input type="checkbox" id="term-en"><span data-t="term_enable"></span></label>
+        <p class="hint" data-t="term_enable_hint"></p>
         <div class="row left"><button class="primary small" id="set-save" data-t="save"></button></div>
       </div>
       <div class="panel glass">

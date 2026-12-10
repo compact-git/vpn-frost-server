@@ -20,6 +20,8 @@ Android 12 以降のように、標準で選べる VPN の種類が限られる�
 | MyDNS | IP の定期通知(IP が変わったらすぐ、変わらなくても 1 時間ごと)、Let's Encrypt の DNS 認証 |
 | 死活監視 | SoftEther・strongSwan などが止まったら自動で再起動。証明書(自前CA)の自動更新 |
 | Wi-Fi(Raspberry Pi) | 無線 LAN で動かすときだけ: 切れたままなら1分ごとにつなぎ直す見張りと、Wi-Fi の省電力オフ。Wi-Fi の部品(brcmfmac)が認証の途中で時間切れになる症状(`status_code=16`)が続くときだけ、部品の設定(`feature_disable=0x82000`)を自動で切り替えます(WIRES-X Pi キットと同じ対策) |
+| ネットワーク | Web UI で、有線 LAN・Wi-Fi の使う/使わない、Wi-Fi の接続先、DHCP / 固定 IP を変えられます(NetworkManager を使う OS)。変更から 2 分以内に新しいアドレスで「確定」しないと、自動で元に戻ります |
+| ターミナル(上級者向け) | Web UI から、SSH なしでサーバーにコマンドを送れます。初期はオフ。使い始めに管理パスワードを再入力、LAN と VPN の中からだけ、実行したコマンドは記録に残ります |
 | 配布ファイル | ユーザーごとに iPhone / iPad・Mac(.mobileconfig)、Windows(設定スクリプト)、Android、Linux 用を Web UI からダウンロード |
 
 ### 動作確認の状況
@@ -31,7 +33,16 @@ Android 12 以降のように、標準で選べる VPN の種類が限られる�
 | iPhone / iPad / Mac | 未確認(仕様どおりに作成) |
 | Linux(NetworkManager) | 未確認 |
 
-## 導入
+## Raspberry Pi キット(コマンド不要)
+
+Raspberry Pi Imager で作った SD カードに書き足すだけで、モニター・キーボードなしで VPN サーバーができあがります。
+GitHub の [Releases](https://github.com/compact-git/vpn-frost-server/releases) から `vpn-frost-se-pi-kit_v<版>.zip` をダウンロードし、
+展開した `add-to-sd.cmd`(Windows)を実行します。手順は zip と一緒に配る README にあります(中身は [`pi/README.txt`](pi/README.txt))。
+
+- 初回起動で、ネットを待ってから(Wi-Fi の立て直しつき)自動で導入します。アドレスはこのときは DHCP
+- 固定 IP は、導入後に Web UI の「ネットワーク」で設定します
+
+## 導入(すでに動いている Linux に入れる)
 
 サーバーで次の 1 行を実行し、表示される質問に答えます。
 
