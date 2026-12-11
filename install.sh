@@ -33,9 +33,30 @@ confirm() { [[ -n "${VFSE_ANSWERS:-}" ]] && return 0; local a; a=$(ask "$1 (Y/n)
 
 # ---------- 環境の確認 ----------
 . /etc/os-release
-if [[ "$ID" != debian && "$ID" != ubuntu && "$ID" != raspbian && " ${ID_LIKE:-} " != *" debian "* ]]; then
-  die "対応していない OS です: $PRETTY_NAME(Debian / Ubuntu / Raspberry Pi OS が対象)"
-fi
+# OS の系統(パッケージの入れ方が違う)
+case " $ID ${ID_LIKE:-} " in
+  *" debian "*|*" ubuntu "*|*" raspbian "*) FAMILY=debian ;;
+  *" fedora "*|*" rhel "*|*" centos "*|*" almalinux "*|*" rocky "*) FAMILY=redhat ;;
+  *" arch "*) FAMILY=arch ;;
+  *" suse "*|*" opensuse "*|*" sles "*) FAMILY=suse ;;
+  *) die "対応していない OS です: $PRETTY_NAME(Debian / Ubuntu / Raspberry Pi OS / Fedora / AlmaLinux / Rocky Linux / Arch Linux / openSUSE が対象)" ;;
+esac
+pkg_refresh() {
+  case $FAMILY in
+    debian) apt-get update -qq ;;
+    redhat) dnf -q makecache >/dev/null 2>&1 || true ;;
+    arch)   pacman -Sy --noconfirm >/dev/null ;;
+    suse)   zypper -n -q refresh >/dev/null 2>&1 || true ;;
+  esac
+}
+pkg_install() {  # 入らなかったら 1 を返す
+  case $FAMILY in
+    debian) DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "$@" >/dev/null ;;
+    redhat) dnf install -y -q "$@" >/dev/null ;;
+    arch)   pacman -S --noconfirm --needed -q "$@" >/dev/null ;;
+    suse)   zypper -n -q install -y "$@" >/dev/null ;;
+  esac
+}
 ARCH=$(uname -m)
 case "$ARCH" in
   x86_64|aarch64) ;;
@@ -53,8 +74,21 @@ msg "$PRETTY_NAME / $ARCH"
 # ---------- 必要なパッケージ ----------
 msg "パッケージを入れています / Installing packages ..."
 export DEBIAN_FRONTEND=noninteractive
-apt-get update -qq
-apt-get install -y -qq python3 git curl ca-certificates openssl iproute2 nftables certbot >/dev/null
+case $FAMILY in
+  redhat)
+    # AlmaLinux / Rocky Linux では、strongSwan と certbot は EPEL にある
+    if [[ "$ID" != fedora ]]; then
+      dnf install -y -q epel-release >/dev/null 2>&1 || true
+      command -v crb >/dev/null && crb enable >/dev/null 2>&1 || true
+    fi ;;
+esac
+pkg_refresh
+case $FAMILY in
+  debian) pkg_install python3 git curl ca-certificates openssl iproute2 nftables certbot ;;
+  redhat) pkg_install python3 git curl ca-certificates openssl iproute nftables; pkg_install certbot || warn "certbot を入れられませんでした(Let's Encrypt は使えません)" ;;
+  arch)   pkg_install python git curl ca-certificates openssl iproute2 nftables certbot ;;
+  suse)   pkg_install python3 git curl ca-certificates openssl iproute2 nftables; pkg_install certbot || pkg_install python3-certbot || warn "certbot を入れられませんでした(Let's Encrypt は使えません)" ;;
+esac
 
 # ---------- キット本体を取得 ----------
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || true)
@@ -101,7 +135,15 @@ install_from_mirror() {
   msg "動作を確認した版の控えから入れます / Installing verified packages from mirror/$dist/$arch"
   apt-get install -y -qq --allow-downgrades "$KIT/mirror/$dist/$arch"/*.deb >/dev/null
 }
-if [[ "${VFSE_PINNED:-}" == 1 ]]; then
+if [[ $FAMILY != debian ]]; then
+  # Debian 系以外: OS のパッケージから入れる(控えは Debian 13 用のみ)
+  case $FAMILY in
+    redhat) VPN_PKGS=(strongswan dnsmasq) ;;
+    arch)   VPN_PKGS=(strongswan dnsmasq) ;;
+    suse)   VPN_PKGS=(strongswan dnsmasq) ;;
+  esac
+  pkg_install "${VPN_PKGS[@]}" || die "strongSwan / dnsmasq を入れられませんでした / Could not install strongSwan."
+elif [[ "${VFSE_PINNED:-}" == 1 ]]; then
   install_from_mirror || die "控えがこの OS に対応していません / No mirror for this OS."
 elif ! apt-get install -y -qq "${VPN_PKGS[@]}" >/dev/null 2>&1; then
   warn "OS のパッケージから strongSwan を入れられませんでした / Could not install strongSwan from the OS."
@@ -114,7 +156,11 @@ fi
 ip xfrm state >/dev/null 2>&1 || die "カーネルの IPsec(xfrm)が使えません / Kernel IPsec (xfrm) is not available."
 # 入った版を記録(動作確認の記録と、控えの版との照合に使う)
 mkdir -p /var/lib/vpn-frost-se
-dpkg-query -W -f '${Package} ${Version} ${Architecture}\n' "${VPN_PKGS[@]}" >/var/lib/vpn-frost-se/packages.txt 2>/dev/null || true
+case $FAMILY in
+  debian) dpkg-query -W -f '${Package} ${Version} ${Architecture}\n' "${VPN_PKGS[@]}" ;;
+  redhat|suse) rpm -q "${VPN_PKGS[@]}" ;;
+  arch) pacman -Q "${VPN_PKGS[@]}" ;;
+esac >/var/lib/vpn-frost-se/packages.txt 2>/dev/null || true
 
 # 控え(mirror)から取り出す。公式から取れないときだけ使う
 mirror_get() {  # $1 = ファイル名, $2 = 置き場所
@@ -174,7 +220,12 @@ fi
 
 # ---------- 新規: SoftEther をソースから入れる ----------
 build_softether() {
-  apt-get install -y -qq build-essential libreadline-dev libssl-dev libncurses-dev zlib1g-dev >/dev/null
+  case $FAMILY in
+    debian) pkg_install build-essential libreadline-dev libssl-dev libncurses-dev zlib1g-dev ;;
+    redhat) pkg_install gcc make readline-devel openssl-devel ncurses-devel zlib-devel ;;
+    arch)   pkg_install base-devel readline openssl ncurses zlib ;;
+    suse)   pkg_install gcc make readline-devel libopenssl-devel ncurses-devel zlib-devel ;;
+  esac || die "ビルドに要るパッケージを入れられませんでした / Could not install build tools."
   rm -rf "$SRC_DIR/softether"; mkdir -p "$SRC_DIR"
   local ok=0
   if git clone -q --depth 1 --branch "$SE_TAG" "$SE_REPO" "$SRC_DIR/softether" 2>/dev/null; then
@@ -298,7 +349,14 @@ if command -v ufw >/dev/null && ufw status 2>/dev/null | grep -q "Status: active
   ufw route allow from 10.210.0.0/24 >/dev/null 2>&1 || true
 fi
 if command -v firewall-cmd >/dev/null && firewall-cmd --state >/dev/null 2>&1; then
-  warn "firewalld が動いています。UDP 500/4500 と TCP 9443 を許可してください / Allow UDP 500, 4500 and TCP 9443 in firewalld."
+  # Fedora / AlmaLinux / Rocky Linux / openSUSE などの firewalld
+  msg "firewalld に VPN と Web UI の許可を追加します / Adding firewalld rules"
+  for p in 500/udp 4500/udp 9443/tcp 443/tcp 1194/udp; do firewall-cmd -q --permanent --add-port=$p >/dev/null 2>&1 || true; done
+  # VPN の端末からの通信を通す(このサーバーで中継するため)
+  POOLS=$(python3 -c 'import json;c=json.load(open("/etc/vpn-frost-se/config.json"));print(c.get("pool","10.211.0.0/24"),c.get("tap_subnet","10.210.0.0/24"))' 2>/dev/null || echo "10.211.0.0/24 10.210.0.0/24")
+  for n in $POOLS; do firewall-cmd -q --permanent --zone=trusted --add-source="$n" >/dev/null 2>&1 || true; done
+  firewall-cmd -q --permanent --zone=trusted --add-interface=tap_vfse >/dev/null 2>&1 || true
+  firewall-cmd -q --reload >/dev/null 2>&1 || true
 fi
 
 if [[ $UPGRADE == 1 ]]; then
@@ -308,4 +366,20 @@ if [[ $UPGRADE == 1 ]]; then
   exit 0
 fi
 
-/usr/local/sbin/vfse setup --mode "$MODE" --softether-dir "$SE_DIR" --service "${SE_SVC:-}" ${VFSE_ANSWERS:+--answers "$VFSE_ANSWERS"}
+# 初期設定:
+# - 答えファイルがあるとき(Pi キット)・VFSE_CLI=1 のときは、この画面で質問に答える
+# - それ以外は、ブラウザで答える(設定コードを表示して、Web 画面を設定用に開く)
+if [[ -n "${VFSE_ANSWERS:-}" || "${VFSE_CLI:-}" == 1 ]]; then
+  /usr/local/sbin/vfse setup --mode "$MODE" --softether-dir "$SE_DIR" --service "${SE_SVC:-}" ${VFSE_ANSWERS:+--answers "$VFSE_ANSWERS"}
+  exit $?
+fi
+mkdir -p "$ETC"
+if [[ ! -f "$ETC/web.pem" || ! -f "$ETC/web.key" ]]; then
+  # 設定が終わるまでの仮の証明書(終わると本番の証明書に入れ替わる)
+  openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj "/CN=VPN Frost SE setup" \
+    -keyout "$ETC/web.key" -out "$ETC/web.pem" >/dev/null 2>&1
+  chmod 600 "$ETC/web.key" "$ETC/web.pem"
+fi
+/usr/local/sbin/vfse setup-wait --mode "$MODE" --softether-dir "$SE_DIR" --service "${SE_SVC:-}"
+systemctl enable vfse-web.service >/dev/null 2>&1 || true
+systemctl restart vfse-web.service >/dev/null 2>&1 || true

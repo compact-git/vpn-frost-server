@@ -4,6 +4,7 @@
 - ログインは Web 管理画面のパスワード(SoftEther VPN のサーバー管理パスワードと同じもの)
 - 既定では LAN と VPN の中からだけ開ける
 """
+import hashlib
 import hmac
 import ipaddress
 import json
@@ -24,6 +25,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from . import __version__
 from . import certs
 from . import ddns
+from . import envread
+from . import upnp
 from . import config as C
 from . import dhcpdns
 from . import mydns
@@ -132,6 +135,26 @@ def _update_result():
             return json.load(f)
     except (OSError, ValueError):
         return None
+
+
+# ---------- ブラウザでの初期設定(設定コードで入る) ----------
+SETUP_FILE = os.path.join(C.STATE_DIR, "setup.json")
+SETUP_ANSWERS = os.path.join(C.STATE_DIR, "setup-answers.json")
+SETUP_RESULT = os.path.join(C.STATE_DIR, "setup.result")
+SETUP_LOG = "/var/log/vpn-frost-se/setup.log"
+_setup_sessions = {}      # token -> 期限
+
+
+def setup_info():
+    try:
+        with open(SETUP_FILE, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def setup_pending():
+    return os.path.exists(SETUP_FILE)
 
 
 class ApiError(Exception):
@@ -257,7 +280,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._login(cfg)
             if path == "/api/session" and method == "GET":
                 return self._send(200, {"authed": self._authed(), "version": __version__,
-                                        "net_pending_left": netui.pending_left()})
+                                        "net_pending_left": netui.pending_left(),
+                                        "setup": setup_pending(), "setup_mode": setup_info().get("mode", "")})
+            if path.startswith("/api/setup/"):
+                return self._setup_api(method, path.split("/")[3] if len(path.split("/")) > 3 else "")
             if not self._authed():
                 return self._send(401, {"error": "login"})
             parts = [urllib.parse.unquote(p) for p in path.split("/")[2:]]
@@ -274,6 +300,125 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:  # noqa
             log.exception("api")
             self._send(500, {"error": "internal", "detail": str(e)})
+
+    # ---- ブラウザでの初期設定 ----
+    def _setup_token(self):
+        for part in (self.headers.get("Cookie") or "").split(";"):
+            k, _, v = part.strip().partition("=")
+            if k == "vfse_setup":
+                return v
+        return ""
+
+    def _setup_authed(self):
+        t = self._setup_token()
+        with _lock:
+            return bool(t) and _setup_sessions.get(t, 0) > time.time()
+
+    def _setup_api(self, method, action):
+        if method == "POST" and self.headers.get("X-VFSE") != "1":
+            return self._send(403, {"error": "csrf"})
+        # 進み具合: 設定のあいだ(Web 画面が入れ直されてログインが切れても)見られるように、ログインなしで返す
+        if action == "status" and method == "GET":
+            res = None
+            try:
+                with open(SETUP_RESULT, encoding="utf-8") as f:
+                    res = json.load(f)
+            except (OSError, ValueError):
+                pass
+            if not setup_pending() and not (res and time.time() - res.get("time", 0) < 3600):
+                return self._send(404, {"error": "not_found"})
+            running = subprocess.run(["systemctl", "is-active", "--quiet", "vfse-setup.service"]).returncode == 0
+            log_txt = ""
+            try:
+                with open(SETUP_LOG, encoding="utf-8", errors="replace") as f:
+                    log_txt = "\n".join(re.sub(r"\x1b\[[0-9;]*m", "", x) for x in f.read().splitlines()[-60:])
+            except OSError:
+                pass
+            return self._send(200, {"running": running, "result": res, "log": log_txt})
+        info = setup_info()
+        if not info:
+            return self._send(404, {"error": "no_setup"})
+        if action == "code" and method == "POST":
+            ip = self.client_address[0]
+            with _lock:
+                n, last = _fails.get(ip, (0, 0))
+                if n >= 5 and time.time() - last < 60 * min(2 ** (n - 5), 30):
+                    return self._send(429, {"error": "too_many"})
+            code = re.sub(r"[^0-9]", "", str(self._json().get("code", "")))
+            want = info.get("code_sha256", "")
+            got = hashlib.sha256(("%s-%s" % (code[:4], code[4:8])).encode()).hexdigest()
+            if len(code) != 8 or not hmac.compare_digest(got, want):
+                with _lock:
+                    _fails[ip] = (_fails.get(ip, (0, 0))[0] + 1, time.time())
+                time.sleep(1)
+                return self._send(403, {"error": "wrong_code"})
+            tok = secrets.token_urlsafe(32)
+            with _lock:
+                _fails.pop(ip, None)
+                _setup_sessions[tok] = time.time() + 7200
+            return self._send(200, {"ok": True}, headers={
+                "Set-Cookie": "vfse_setup=%s; Path=/; HttpOnly; Secure; SameSite=Strict" % tok})
+        if not self._setup_authed():
+            return self._send(401, {"error": "setup_code"})
+        mode = info.get("mode", "new")
+        if action == "info" and method == "GET":
+            cfg = C.load()
+            lan, me = net.lan_network()
+            return self._send(200, {"mode": mode, "suggest": net.suggest(cfg), "dhcp_dns": dhcpdns.lookup(use_cache=False),
+                                    "lan": {"network": lan, "me": me}, "lan_suggest": list(net.suggest_lan_range(lan, me)),
+                                    "hostname": socket.gethostname()})
+        if action == "probe" and method == "POST":
+            # 既存の SoftEther の管理パスワードを確かめ、いまの様子を読む
+            pw = str(self._json().get("admin_password", ""))
+            cfg = C.load()
+            if info.get("softether_dir"):
+                cfg["softether_dir"] = info["softether_dir"]
+            from .cli import find_rpc_port
+            port = find_rpc_port(cfg) or cfg.get("rpc_port") or 5555
+            se = S.SoftEther(pw, port)
+            try:
+                se.test()
+            except S.SoftEtherError as e:
+                time.sleep(1)
+                return self._send(403, {"error": "wrong_password" if "auth" in str(e) else "softether", "detail": str(e)})
+            report = envread.read(se)
+            hubs = [h["name"] for h in report.get("hubs", [])]
+            return self._send(200, {"hubs": hubs, "report": report,
+                                    "explain": {h: envread.explain(report, h) for h in hubs},
+                                    "bridged": {h: envread.lan_bridged(report, h) for h in hubs}})
+        if action == "run" and method == "POST":
+            a = self._json().get("answers") or {}
+            keys = ("admin_password", "hub", "tap_subnet", "pool", "ike_lan", "pool_start", "pool_end", "fqdn", "mydns",
+                    "mydns_id", "mydns_password", "cert", "le_mydns", "le_email", "dns", "first_user", "first_password")
+            ans = {k: a[k] for k in keys if k in a and a[k] not in (None, "")}
+            if len(str(ans.get("admin_password", ""))) < (8 if mode == "new" else 1):
+                return self._send(400, {"error": "short_password"})
+            if not ans.get("fqdn"):
+                return self._send(400, {"error": "bad_name"})
+            ans["cert_fallback"] = True
+            C.write_private(SETUP_ANSWERS, json.dumps(ans, ensure_ascii=False))
+            try:
+                os.unlink(SETUP_RESULT)
+            except FileNotFoundError:
+                pass
+            os.makedirs(os.path.dirname(SETUP_LOG), exist_ok=True)
+            runner = os.path.join(C.STATE_DIR, "setup-run.sh")
+            C.write_private(runner, "\n".join([
+                "#!/bin/bash",
+                "/usr/local/sbin/vfse setup --mode %s --softether-dir '%s' --service '%s' --answers '%s' > '%s' 2>&1" % (
+                    mode, info.get("softether_dir", ""), info.get("service", ""), SETUP_ANSWERS, SETUP_LOG),
+                "rc=$?",
+                "shred -u '%s' 2>/dev/null || rm -f '%s'" % (SETUP_ANSWERS, SETUP_ANSWERS),
+                "[ $rc -eq 0 ] && rm -f '%s'" % SETUP_FILE,
+                "printf '{\"exit\": %%d, \"time\": %%d}' \"$rc\" \"$(date +%%s)\" > '%s'" % SETUP_RESULT,
+                ""]))
+            subprocess.run(["systemctl", "reset-failed", "vfse-setup.service"], capture_output=True)
+            r = subprocess.run(["systemd-run", "--unit=vfse-setup", "--collect", "--setenv=HOME=/root",
+                                "/bin/bash", runner], capture_output=True, text=True)
+            if r.returncode != 0:
+                return self._send(500, {"error": "setup_failed", "detail": r.stderr.strip()})
+            return self._send(200, {"ok": True})
+        return self._send(404, {"error": "not_found"})
 
     # ---- ログイン ----
     def _login(self, cfg):
@@ -352,6 +497,11 @@ class Handler(BaseHTTPRequestHandler):
                      "lease_hours": int(cfg.get("dhcp_lease_hours") or 12)},
             "used_networks": net.used_networks(cfg),
             "pool_range": [cfg.get("pool_start", ""), cfg.get("pool_end", "")],
+            "ike_lan": net.ike_lan(cfg),
+            "upnp": st.get("upnp"), "linecheck": st.get("linecheck"),
+            "ipv6_in": bool(cfg.get("ipv6_in")), "server_v6": upnp.server_ipv6(),
+            "lan": dict(zip(("network", "me"), net.lan_network())),
+            "lan_suggest": list(net.suggest_lan_range(*net.lan_network())),
             "vpn": vpnmode.status(cfg),
             "hubs": hubs,
             "ddns": ddns.status(cfg) if se_ok else {},
@@ -569,11 +719,20 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError(400, "bad_dhcp_range")
         pstart = str(body.get("pool_start", "")).strip()
         pend = str(body.get("pool_end", "")).strip()
-        err = net.check_ranges(pool, tap_subnet, start, end, net.used_networks(cfg)) or \
-            net.check_pool_range(pool, pstart, pend)
+        lan_mode = bool(body.get("ike_lan"))
+        if lan_mode:
+            # IKEv2 の端末を LAN に置く: 範囲は LAN そのもの。振る範囲(始まり・終わり)は必ず決める
+            pool, me = net.lan_network()
+            if not pool:
+                raise ApiError(400, "no_lan")
+            err = net.check_lan_range(pool, pstart, pend, me) or \
+                net.check_ranges(pool, tap_subnet, start, end, net.used_networks(cfg), pool_on_lan=True)
+        else:
+            err = net.check_ranges(pool, tap_subnet, start, end, net.used_networks(cfg)) or \
+                net.check_pool_range(pool, pstart, pend)
         if err:
             raise ApiError(400, err)
-        cfg["pool"], cfg["pool_start"], cfg["pool_end"] = pool, pstart, pend
+        cfg["pool"], cfg["pool_start"], cfg["pool_end"], cfg["ike_lan"] = pool, pstart, pend, lan_mode
         if has_tap:
             cfg["tap_subnet"], cfg["dhcp_start"], cfg["dhcp_end"] = tap_subnet, start, end
             cfg["dhcp_lease_hours"] = lease
@@ -597,6 +756,32 @@ class Handler(BaseHTTPRequestHandler):
         else:
             subprocess.run(["systemctl", "disable", "--now", "vfse-dnsmasq.service"], capture_output=True)
         return {"ok": True}
+
+    # ---- ルーターに頼む(UPnP)・回線の判別・IPv6 ----
+    def api_post_upnp(self, cfg, parts):
+        action = parts[0] if parts else ""
+        try:
+            if action == "add":
+                return upnp.add_all(cfg)
+            if action == "remove":
+                return upnp.remove_all()
+        except upnp.UPnPError as e:
+            raise ApiError(400, "upnp: %s" % e)
+        except OSError as e:
+            raise ApiError(400, "upnp: %s" % e)
+        raise ApiError(404, "not_found", 404)
+
+    def api_post_linecheck(self, cfg, parts):
+        return upnp.line_check()
+
+    def api_post_ipv6(self, cfg, parts):
+        return upnp.set_ipv6(cfg, bool(self._json().get("on")))
+
+    def api_get_env(self, cfg, parts):
+        """既存の SoftEther の様子と説明(既存の SoftEther に追加したとき)。"""
+        se = S.SoftEther(cfg["admin_password"], cfg["rpc_port"])
+        report = envread.read(se)
+        return {"report": report, "explain": envread.explain(report, cfg["hub"])}
 
     # ---- VPN の方式 ----
     def api_get_notice(self, cfg, parts):

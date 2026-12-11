@@ -212,3 +212,12 @@ main { max-width: 1040px; margin: 0 auto; padding: 16px; display: block; }
 .rg-group h4 { margin: 14px 0 8px; font-size: 14px; }
 .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: end; }
 @media (max-width: 760px) { .grid3 { grid-template-columns: 1fr; } }
+
+/* コピーできるコマンドの窓 */
+.cmd { display: flex; align-items: center; gap: 10px; margin: 6px 0 10px; padding: 10px 12px; border-radius: 10px;
+  background: #06101c; border: 1px solid var(--line); }
+.cmd code { flex: 1; font-size: 13px; word-break: break-all; user-select: all; }
+
+/* はじめの設定 */
+.setup-card { width: min(720px, 94vw); }
+.setup-card h3 { margin: 16px 0 4px; }

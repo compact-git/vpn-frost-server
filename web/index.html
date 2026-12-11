@@ -29,6 +29,85 @@
   <div class="row"><button class="primary small" id="guard-ack" data-t="guard_ack"></button></div>
 </div>
 
+<!-- ブラウザでの初期設定(1 行の導入のあと) -->
+<div id="setup" class="center hidden">
+  <div class="card glass setup-card">
+    <div class="brand">
+      <img src="icon.svg" width="52" height="52" alt="">
+      <div><h1>VPN Frost <span class="se">SE</span></h1><p class="sub" data-t="su_title"></p></div>
+    </div>
+    <!-- 1. 設定コード -->
+    <form id="su-code-form" class="form">
+      <p class="hint" data-t="su_code_hint"></p>
+      <label><span data-t="su_code"></span><input id="su-code" inputmode="numeric" autocomplete="off" placeholder="0000-0000"></label>
+      <p class="error" id="su-code-err"></p>
+      <button class="primary" type="submit" data-t="su_next"></button>
+    </form>
+    <!-- 2. 質問 -->
+    <form id="su-form" class="form hidden">
+      <div id="su-add" class="form hidden">
+        <h3 data-t="su_existing"></h3>
+        <label><span data-t="su_existing_pw"></span><input id="su-oldpw" type="password" autocomplete="current-password"></label>
+        <div class="row left"><button type="button" class="ghost small" id="su-probe" data-t="su_probe"></button></div>
+        <ul id="su-explain" class="notes"></ul>
+        <label class="hidden" id="su-hub-l"><span data-t="su_hub_ike"></span><select id="su-hub"></select></label>
+      </div>
+      <div id="su-new" class="form hidden">
+        <h3 data-t="admin_password"></h3>
+        <p class="hint" data-t="su_pw_hint"></p>
+        <label><span data-t="pw_new"></span><input id="su-pw" type="password" autocomplete="new-password"></label>
+        <label><span data-t="pw_new2"></span><input id="su-pw2" type="password" autocomplete="new-password"></label>
+        <label><span data-t="su_hubname"></span><input id="su-hubname" value="VPN"></label>
+      </div>
+      <h3 data-t="names_title"></h3>
+      <label><span data-t="su_fqdn"></span><input id="su-fqdn" autocapitalize="off" spellcheck="false" placeholder="myvpn.mydns.jp"></label>
+      <p class="hint" data-t="su_fqdn_hint"></p>
+      <label class="check"><input type="checkbox" id="su-mydns"><span data-t="mydns_enable"></span></label>
+      <div id="su-mydns-box" class="form hidden">
+        <label><span data-t="mydns_id"></span><input id="su-mdid" autocomplete="username"></label>
+        <label><span data-t="mydns_pw"></span><input id="su-mdpw" type="password" autocomplete="new-password"></label>
+      </div>
+      <h3 data-t="cert"></h3>
+      <div id="su-cert-sw"></div>
+      <div id="su-le" class="form hidden">
+        <label class="check"><input type="checkbox" id="su-le-mydns" checked><span data-t="le_mydns"></span></label>
+        <label><span data-t="le_email"></span><input id="su-le-email" type="email"></label>
+      </div>
+      <h3 data-t="rg_title"></h3>
+      <div id="su-ranges-new" class="grid2 hidden">
+        <label><span data-t="rg_tap"></span><input id="su-tap" spellcheck="false"></label>
+        <label><span data-t="rg_pool"></span><input id="su-pool" spellcheck="false"></label>
+      </div>
+      <div id="su-ranges-add" class="form hidden">
+        <label class="check"><input type="checkbox" id="su-lan"><span data-t="rg_lan"></span></label>
+        <div id="su-lan-box" class="grid2 hidden">
+          <label><span data-t="rg_start"></span><input id="su-pstart" spellcheck="false"></label>
+          <label><span data-t="rg_end"></span><input id="su-pend" spellcheck="false"></label>
+        </div>
+        <label id="su-pool2-l"><span data-t="rg_pool"></span><input id="su-pool2" spellcheck="false"></label>
+      </div>
+      <p class="hint" data-t="su_ranges_hint"></p>
+      <h3 data-t="client_dns"></h3>
+      <label><span data-t="client_dns_label"></span><input id="su-dns"></label>
+      <h3 data-t="su_first"></h3>
+      <p class="hint" data-t="su_first_hint"></p>
+      <div class="grid2">
+        <label><span data-t="user_name"></span><input id="su-user" autocomplete="off"></label>
+        <label><span data-t="password"></span><input id="su-upw" type="password" autocomplete="new-password"></label>
+      </div>
+      <p class="error" id="su-err"></p>
+      <button class="primary" type="submit" data-t="su_run"></button>
+    </form>
+    <!-- 3. 進み具合 -->
+    <div id="su-progress" class="form hidden">
+      <p id="su-msg"></p>
+      <pre id="su-log" class="upd-log"></pre>
+      <div class="row"><button class="primary hidden" id="su-done" data-t="su_to_login"></button><button class="ghost hidden" id="su-back" data-t="su_back"></button></div>
+    </div>
+    <div class="row"><button type="button" class="ghost small lang-btn"></button></div>
+  </div>
+</div>
+
 <div id="login" class="center hidden">
   <form id="login-form" class="card glass">
     <div class="brand">
@@ -75,10 +154,6 @@
       <div id="update-note" class="note hidden"></div>
       <div class="grid" id="status-cards"></div>
       <div class="note" id="ports-link"><p data-t="ports_link"></p><button class="ghost small" id="ports-go" data-t="ports_go"></button></div>
-      <div class="panel glass">
-        <h3 data-t="events"></h3>
-        <ul id="events" class="list"></ul>
-      </div>
     </section>
 
     <!-- ユーザー -->
@@ -137,6 +212,8 @@
         <p class="hint" id="rg-used"></p>
         <div class="rg-group">
           <h4 data-t="s_ikev2"></h4>
+          <label class="check"><input type="checkbox" id="rg-lan"><span data-t="rg_lan"></span></label>
+          <p class="hint hidden" id="rg-lan-hint"></p>
           <div class="grid3">
             <label><span data-t="rg_net"></span><input id="rg-pool" spellcheck="false"></label>
             <label><span data-t="rg_start"></span><input id="rg-pstart" spellcheck="false"></label>
@@ -176,6 +253,20 @@
         <p class="hint" id="ports-to"></p>
         <div id="ports-list" class="kv"></div>
         <ul id="ports-notes" class="notes"></ul>
+        <h3 class="mt" data-t="upnp_title"></h3>
+        <p class="hint" data-t="upnp_hint"></p>
+        <div class="row left">
+          <button class="primary small" id="upnp-add" data-t="upnp_add"></button>
+          <button class="ghost small" id="upnp-remove" data-t="upnp_remove"></button>
+        </div>
+        <ul id="upnp-result" class="notes"></ul>
+        <h3 class="mt" data-t="line_title"></h3>
+        <p class="hint" data-t="line_hint"></p>
+        <div class="row left"><button class="ghost small" id="line-check" data-t="line_check"></button></div>
+        <ul id="line-result" class="notes"></ul>
+        <h3 class="mt" data-t="v6_title"></h3>
+        <label class="check"><input type="checkbox" id="v6-on"><span data-t="v6_on"></span></label>
+        <p class="hint" id="v6-hint"></p>
       </div>
       <div class="panel glass">
         <p class="hint" data-t="vpn_guard_hint"></p>
@@ -278,6 +369,10 @@
           <button class="ghost small" id="md-now" data-t="mydns_now"></button>
         </div>
       </div>
+      <div class="panel glass hidden" id="env-panel">
+        <h3 data-t="env_title"></h3>
+        <ul id="env-lines" class="notes"></ul>
+      </div>
       <div class="panel glass form" id="ddns-panel">
         <h3 data-t="ddns_title"></h3>
         <div id="ddns-info" class="kv"></div>
@@ -311,6 +406,13 @@
         <label><span data-t="pw_new"></span><input id="pw-new" type="password" autocomplete="new-password"></label>
         <label><span data-t="pw_new2"></span><input id="pw-new2" type="password" autocomplete="new-password"></label>
         <div class="row left"><button class="primary small" id="pw-save" data-t="pw_save"></button></div>
+      </div>
+      <div class="panel glass" id="uninstall-panel">
+        <h3 data-t="un_title"></h3>
+        <p class="hint" data-t="un_hint"></p>
+        <div class="cmd"><code id="un-cmd">sudo /opt/vpn-frost-se/uninstall.sh</code><button class="ghost small" data-copy="un-cmd" data-t="copy"></button></div>
+        <p class="hint" data-t="un_purge"></p>
+        <div class="cmd"><code id="un-cmd2">sudo /opt/vpn-frost-se/uninstall.sh --purge</code><button class="ghost small" data-copy="un-cmd2" data-t="copy"></button></div>
       </div>
       <div class="panel glass">
         <h3 data-t="about"></h3>

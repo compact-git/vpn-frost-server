@@ -8,6 +8,20 @@
 set -u
 [[ $(id -u) -eq 0 ]] || { echo "root で実行してください / Run as root." >&2; exit 1; }
 
+# Web 画面の「ターミナル」から動かしたとき: Web 画面を止めると、このスクリプトも一緒に止まってしまうので、
+# Web 画面の外(別のサービス)で動かし直す
+if grep -qs "vfse-web" /proc/self/cgroup && [[ -z "${VFSE_UNINSTALL_DETACHED:-}" ]]; then
+  tmp=$(mktemp /tmp/vfse-uninstall.XXXXXX.sh)
+  cp "$0" "$tmp" && chmod 700 "$tmp"
+  systemd-run --unit=vfse-uninstall --collect --setenv=VFSE_UNINSTALL_DETACHED=1 /bin/bash "$tmp" "$@" >/dev/null
+  echo "取り外しを始めました。Web 画面はまもなく使えなくなります。結果は SSH で journalctl -u vfse-uninstall を見てください。"
+  echo "Uninstall started. The web UI will stop shortly."
+  exit 0
+fi
+
+# ルーターに頼んだポート転送(UPnP)があれば、先に取り消す
+/usr/local/sbin/vfse upnp remove >/dev/null 2>&1 || true
+
 for u in vfse-wifi-watch.service vfse-web.service vfse-net.service vfse-dnsmasq.service vfse-sync.timer vfse-watchdog.timer vfse-mydns.timer \
          vfse-sync.service vfse-watchdog.service vfse-mydns.service; do
   systemctl disable --now "$u" >/dev/null 2>&1 || true
@@ -17,7 +31,7 @@ systemctl daemon-reload
 
 rm -f /etc/swanctl/conf.d/vfse.conf /etc/swanctl/conf.d/vfse-secrets.conf \
       /etc/swanctl/x509/vfse-server.pem /etc/swanctl/x509ca/vfse-ca.pem /etc/swanctl/private/vfse-server.key \
-      /etc/strongswan.d/charon/vfse.conf /etc/sysctl.d/90-vpn-frost-se.conf
+      /etc/strongswan.d/charon/vfse.conf /etc/sysctl.d/90-vpn-frost-se.conf /etc/sysctl.d/91-vpn-frost-se-lan.conf
 swanctl --load-all --clear --noprompt >/dev/null 2>&1 || true
 nft delete table inet vfse >/dev/null 2>&1 || true
 

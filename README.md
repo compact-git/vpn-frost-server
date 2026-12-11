@@ -7,11 +7,18 @@ Android 12 以降のように、標準で選べる VPN の種類が限られる�
 - **自己責任でお使いください。サポートは行っていません**
 - SoftEther VPN Project・strongSwan Project とは関係ありません
 
+## どちらで入れますか
+
+| こんな人 | 入れ方 | 入口 |
+|---|---|---|
+| Raspberry Pi を新しく用意して、VPN サーバーにしたい | **Raspberry Pi キット**(SD カードに書き足すだけ。コマンド不要) | [最新の Raspberry Pi キット](https://github.com/compact-git/vpn-frost-server/releases/latest) / [説明](#pi-kit) |
+| すでに動いている Linux(SoftEther VPN が入っていても、入っていなくても)に入れたい | **1 行の導入**(残りはブラウザで設定) | [導入のしかた](#install-linux) |
+
 ## できること
 
 | 項目 | 内容 |
 |---|---|
-| 対象の OS | Raspberry Pi OS(64bit、Bookworm 以降)、Debian 12 / 13、Ubuntu 22.04 / 24.04(arm64 / x86_64) |
+| 対象の OS | Raspberry Pi OS(64bit、Bookworm 以降)、Debian 12 / 13、Ubuntu 22.04 / 24.04、Fedora、AlmaLinux / Rocky Linux 9 以降、Arch Linux、openSUSE(arm64 / x86_64) |
 | 導入の形 | **新規**:SoftEther VPN もこのキットで入れる / **追加**:すでに動いている SoftEther VPN に IKEv2 を追加する(自動で判別) |
 | IKEv2 の認証 | ユーザー名とパスワード(EAP-MSCHAPv2) |
 | ユーザー管理 | SoftEther の仮想 HUB のユーザーがそのまま IKEv2 でも使えます。Server Manager で追加したユーザーも約 1 分で反映(パスワードの入れ直しは不要) |
@@ -22,6 +29,8 @@ Android 12 以降のように、標準で選べる VPN の種類が限られる�
 | 設定の見張り | Web UI で決めた方式の設定を守ります。Server Manager やコマンドなど Web UI 以外から変えられたら 1 分以内に元に戻し、どこが変えられたかを画面の一番上で知らせます |
 | つなぐ先の名前 | MyDNS の名前・自分のドメイン・固定のグローバル IP アドレス。ほかの名前(SoftEther のダイナミック DNS の名前など)も一緒に受け付けられます(自前CA の証明書に両方入れます) |
 | SoftEther のダイナミック DNS | 状態の表示、名前の変更、使う / 使わないの切り替え(MyDNS や固定 IP なら不要) |
+| 既存の SoftEther への追加 | いまの SoftEther の様子(仮想 HUB・ユーザー・使っている方式・ブリッジ)を読み取り、何がどうなるかを説明してから導入。IKEv2 の端末を LAN と同じネットワークに置くこともできます |
+| ルーターの設定 | 転送するポートを方式に合わせて表示。UPnP でルーターに自動で頼むボタン、回線の種類(DS-Lite・CGNAT など)の判別、IPv6 での受け入れ |
 | 端末に配る DNS | 初期値は LAN の DHCP サーバー(ふつうはルーター)が配っている DNS。空白で保存すると読み直します |
 | 端末のアドレス | IKEv2 の端末と SoftEther の方式の端末に配る範囲を、LAN などと重ならない値で提案(決めるのは導入者)。Web UI でいつでも変えられ、重なる値は保存できません |
 | 仮想 DHCP | 新規のとき、SoftEther の方式(L2TP/IPsec・OpenVPN・MS-SSTP など)の端末にアドレスを配ります。EtherIP の拠点間接続・LAN へのブリッジ・SecureNAT を使うときのために、止めることもできます |
@@ -38,11 +47,13 @@ Android 12 以降のように、標準で選べる VPN の種類が限られる�
 
 | 端末 | 状態 |
 |---|---|
-| Android(標準の VPN) | 確認中 |
-| Windows 10 / 11 | 確認中 |
-| iPhone / iPad / Mac | 未確認(仕様どおりに作成) |
+| Android(標準の VPN、IKEv2) | 確認済み |
+| Windows 10 / 11(IKEv2) | 確認済み |
+| iPhone / iPad / Mac(IKEv2) | 確認済み |
+| L2TP/IPsec への切り替え(前の環境の端末設定のまま) | 確認済み |
 | Linux(NetworkManager) | 未確認 |
 
+<a id="pi-kit"></a>
 ## Raspberry Pi キット(コマンド不要)
 
 Raspberry Pi Imager で作った SD カードに書き足すだけで、モニター・キーボードなしで VPN サーバーができあがります。
@@ -52,19 +63,24 @@ GitHub の [Releases](https://github.com/compact-git/vpn-frost-server/releases) 
 - 初回起動で、ネットを待ってから(Wi-Fi の立て直しつき)自動で導入します。アドレスはこのときは DHCP
 - 固定 IP は、導入後に Web UI の「ネットワーク」で設定します
 
+<a id="install-linux"></a>
 ## 導入(すでに動いている Linux に入れる)
 
-サーバーで次の 1 行を実行し、表示される質問に答えます。
+サーバーで次の 1 行を実行します。
 
 ```
 curl -fsSL https://raw.githubusercontent.com/compact-git/vpn-frost-server/main/install.sh | sudo bash
 ```
 
+終わると、Web 画面のアドレスと **設定コード**(8 けたの数字)が表示されます。
+ブラウザでそのアドレスを開き、設定コードを入れると、残りの設定(パスワード・つなぐ先の名前・証明書など)をブラウザで行えます。
+画面で質問に答えたいときは、`sudo VFSE_CLI=1 bash` のように `VFSE_CLI=1` を付けて実行します。
+
 - SoftEther VPN が入っていなければ、ソースからビルドして入れます(Raspberry Pi では 10 分ほどかかります)
 - すでに SoftEther VPN が動いていれば、その SoftEther に IKEv2 を追加します(設定・ユーザーはそのまま)
 - 同じコマンドをもう一度実行すると、設定はそのままでプログラムだけ新しくなります(導入後は Web UI の「設定」→「更新する」でも更新できます)
 
-質問されること:
+設定すること(ブラウザ、または画面の質問):
 
 1. Web 管理画面のパスワード(新規の場合は決める。SoftEther VPN をすでに使っている場合は、その管理パスワード。ログイン後に「設定」で変えられます)
 2. 仮想 HUB
@@ -75,7 +91,7 @@ curl -fsSL https://raw.githubusercontent.com/compact-git/vpn-frost-server/main/i
 
 既存の SoftEther に追加するときは、いま使っている VPN の方式(L2TP/IPsec など)をそのまま引き継ぎます。IKEv2 は Web UI の「VPN の方式」で切り替えると使えます。
 
-終わると Web UI のアドレスが表示されます(`https://サーバーのIP:9443/`)。ログインは Web 管理画面のパスワードです。
+設定が終わると、Web 管理画面(`https://サーバーのIP:9443/`)にログインできます。ログインは Web 管理画面のパスワードです。
 自前CA の場合、ブラウザに証明書の警告が出ます。Web UI の「証明書」から CA 証明書を入れると出なくなります。
 
 ### ルーターの設定
@@ -89,9 +105,12 @@ curl -fsSL https://raw.githubusercontent.com/compact-git/vpn-frost-server/main/i
 
 Web UI(TCP 9443)は転送しないでください。初期設定では LAN 内と VPN 接続中の端末からだけ開けます。
 
+Web UI の「VPN の方式」に、いま使っている方式に合わせて転送するポートが出ます。ルーターが UPnP に対応していれば、「ルーターに頼む」ボタンで転送を頼めます。
+「回線を調べる」で、外からの接続を IPv4 で受け付けられる回線か(DS-Lite・CGNAT などではないか)を確かめられます。IPv4 で受け付けられない回線では、「IPv6 でも受け付ける」をオンにして、ルーターの IPv6 のファイアウォールで UDP 500・4500 を通してください。
+
 ### 注意
 
-- **SoftEther の L2TP/IPsec と EtherIP / L2TPv3 は使えなくなります。** IKEv2 と同じポート(UDP 500 / 4500)を使うためです。導入時に確認したうえでオフにします(L2TP/IPsec の端末は IKEv2 に移行してください)
+- **IKEv2 と、SoftEther の L2TP/IPsec・EtherIP / L2TPv3 は同時には使えません。** 同じポート(UDP 500 / 4500)を使うためです。Web UI の「VPN の方式」で切り替えます(新しく入れたときは IKEv2、既存の SoftEther に追加したときはいまの方式のまま)
 - 追加の形で導入する場合、SoftEther の JSON-RPC API が無効になっていれば、確認したうえで有効にします(SoftEther を一度再起動します)
 - コンテナ型の VPS(LXC / OpenVZ)では動きません。KVM 型の VPS か実機を使ってください
 
@@ -134,12 +153,14 @@ Raspberry Pi の無線 LAN で、起動のときなどに Wi-Fi が何分もつ�
 
 ## アンインストール
 
+Web UI の「設定」の一番下に、コピーできる形でコマンドが出ています。SSH か、Web UI の「ターミナル」で実行します。
+
 ```
 sudo /opt/vpn-frost-se/uninstall.sh            # 設定・証明書は残す
 sudo /opt/vpn-frost-se/uninstall.sh --purge    # 設定・証明書も消す
 ```
 
-SoftEther VPN 本体とユーザーは残ります。`--purge` のときは、Wi-Fi の対策(`/etc/modprobe.d/vfse-brcmfmac.conf` と Wi-Fi の省電力オフ)も外します(部品の設定は次の起動から元に戻ります)。L2TP/IPsec を使っていた場合は、Server Manager などで有効に戻してください。
+SoftEther VPN 本体とユーザーは残ります。`--purge` のときは、Wi-Fi の対策(`/etc/modprobe.d/vfse-brcmfmac.conf` と Wi-Fi の省電力オフ)も外します(部品の設定は次の起動から元に戻ります)。VPN の方式(L2TP/IPsec のオン・オフなど)は、そのときの状態のまま SoftEther に残ります。
 
 ## 控え(mirror)について
 

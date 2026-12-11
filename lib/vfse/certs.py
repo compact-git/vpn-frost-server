@@ -26,8 +26,20 @@ def _run(cmd, **kw):
     return r
 
 
+def pki_bin():
+    """strongSwan の pki コマンド(OS によって名前や場所が違う)。"""
+    for name in ("pki", "strongswan-pki"):
+        p = shutil.which(name)
+        if p:
+            return p
+    for p in ("/usr/libexec/strongswan/pki", "/usr/lib/strongswan/pki"):
+        if os.path.exists(p):
+            return p
+    return "pki"
+
+
 def _pki(*args):
-    return _run(["pki", *args]).stdout
+    return _run([pki_bin(), *args]).stdout
 
 
 def ca_cn(fqdn):
@@ -131,8 +143,8 @@ def issue_own(names, days=825):
         raise NeedNewCA(",".join(names))
     key = _pki("--gen", "--type", "rsa", "--size", "3072", "--outform", "pem")
     C.write_private(OWN_KEY, key.decode())
-    pub = _run(["pki", "--pub", "--in", OWN_KEY, "--type", "rsa"]).stdout
-    cmd = ["pki", "--issue", "--lifetime", str(days), "--cacert", CA_CERT, "--cakey", CA_KEY,
+    pub = _run([pki_bin(), "--pub", "--in", OWN_KEY, "--type", "rsa"]).stdout
+    cmd = [pki_bin(), "--issue", "--lifetime", str(days), "--cacert", CA_CERT, "--cakey", CA_KEY,
            "--dn", "CN=%s" % names[0]]
     for n in names:
         cmd += ["--san", n]

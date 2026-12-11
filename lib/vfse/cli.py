@@ -13,6 +13,7 @@ from . import __version__
 from . import certs
 from . import config as C
 from . import ddns
+from . import envread
 from . import dhcpdns
 from . import mydns
 from . import net
@@ -183,6 +184,12 @@ def setup(args):
         if hub not in hubs:
             sys.exit("その仮想 HUB はありません / No such HUB: " + hub)
     cfg["hub"] = hub
+    report = envread.read(se) if cfg["mode"] == "add" else {}
+    if report:
+        print("\n--- いまの SoftEther VPN の様子 / Current SoftEther VPN ---")
+        for line in envread.explain(report, hub):
+            print("・" + line)
+        print("")
 
     # ネットワーク
     if cfg["mode"] == "new":
@@ -207,10 +214,25 @@ def setup(args):
         cfg["pool"] = _ask("pool", "IKEv2 の端末 / Range for IKEv2 clients",
                            sug[1] if len(sug) > 1 else cfg["pool"]).strip()
     else:
-        free = [x for x in sug if not net.overlaps(x, [cfg.get("tap_subnet", "")])] or sug
-        cfg["pool"] = _ask("pool", "\nIKEv2 の端末に配るアドレスの範囲 / Range for IKEv2 clients",
-                           free[0] if free else cfg["pool"]).strip()
-    err = net.check_ranges(cfg["pool"], cfg["tap_subnet"] if cfg["mode"] == "new" else "", "", "", used)
+        lan, me = net.lan_network()
+        bridged = envread.lan_bridged(report, hub)
+        if lan and _ask_yes("ike_lan", "IKEv2 の端末を LAN(%s)と同じネットワークに置きますか / Put IKEv2 clients on the LAN?" % lan, bridged):
+            a, b = net.suggest_lan_range(lan, me)
+            print("ルーターの DHCP が配る範囲と重ならない範囲にしてください / Use a range outside the router's DHCP range.")
+            cfg["pool"] = lan
+            cfg["pool_start"] = _ask("pool_start", "IKEv2 の端末に振る範囲の始まり / Start", a).strip()
+            cfg["pool_end"] = _ask("pool_end", "IKEv2 の端末に振る範囲の終わり / End", b).strip()
+            cfg["ike_lan"] = True
+            err = net.check_lan_range(lan, cfg["pool_start"], cfg["pool_end"], me)
+            if err:
+                sys.exit("振る範囲が正しくありません / Invalid range: " + err)
+        else:
+            cfg["ike_lan"] = False
+            free = [x for x in sug if not net.overlaps(x, [cfg.get("tap_subnet", "")])] or sug
+            cfg["pool"] = _ask("pool", "\nIKEv2 の端末に配るアドレスの範囲 / Range for IKEv2 clients",
+                               free[0] if free else cfg["pool"]).strip()
+    err = None if cfg.get("ike_lan") else \
+        net.check_ranges(cfg["pool"], cfg["tap_subnet"] if cfg["mode"] == "new" else "", "", "", used)
     if err:
         sys.exit("アドレスの範囲が正しくないか、LAN と重なっています / Invalid or overlapping range: " + err)
 
@@ -247,7 +269,7 @@ def setup(args):
     elif _ask_yes("mydns", "MyDNS で IP を通知しますか / Use MyDNS IP notification?", cfg["fqdn"].endswith("mydns.jp") or m.get("enabled")):
         m["enabled"] = True
         m["master_id"] = _ask("mydns_id", "MyDNS のマスターID / MyDNS master ID", m.get("master_id", ""))
-        m["password"] = (_ans("mydns_password") if _ans("mydns_password") is not None
+        m["password"] = (_ans("mydns_password") if (_ans("mydns_password") is not None or ANSWERS)
                          else _tty_pass("MyDNS のパスワード / MyDNS password")) or m.get("password", "")
     else:
         m["enabled"] = False
@@ -303,7 +325,38 @@ def setup(args):
     # 選んだ方式で動かす(IKEv2 なら strongSwan を、SoftEther の IPsec なら SoftEther 側を)
     vpnmode.apply(cfg, se)
     sync.run(cfg, force=True)
+    try:
+        os.unlink(SETUP_FILE)          # ブラウザでの初期設定を待っていた印を消す
+    except FileNotFoundError:
+        pass
     print_summary(cfg)
+
+
+SETUP_FILE = os.path.join(C.STATE_DIR, "setup.json")
+
+
+def setup_wait(args):
+    """ブラウザで初期設定するための準備: 設定コードを決めて表示する(コードそのものは保存しない)。"""
+    import hashlib
+    import time
+    code = "%04d-%04d" % (secrets.randbelow(10000), secrets.randbelow(10000))
+    data = {"mode": args.mode, "softether_dir": args.softether_dir, "service": args.service or "",
+            "code_sha256": hashlib.sha256(code.encode()).hexdigest(), "created": time.time()}
+    C.write_private(SETUP_FILE, json.dumps(data))
+    ips = _local_ips()
+    print("")
+    print("=" * 60)
+    print("  ここからはブラウザで設定します / Continue in your browser")
+    print("")
+    for ip in ips[:3]:
+        print("    https://%s:9443/" % ip)
+    print("")
+    print("  設定コード / Setup code:  %s" % code)
+    print("")
+    print("  証明書の警告が出たら、そのまま進んでください。")
+    print("  The browser warns about the certificate; continue anyway.")
+    print("  コードを忘れたら、同じ 1 行の導入をもう一度実行すると新しいコードが出ます。")
+    print("=" * 60)
 
 
 def _check_admin(cfg):
@@ -410,6 +463,10 @@ def main(argv=None):
     s.add_argument("--softether-dir")
     s.add_argument("--service")
     s.add_argument("--answers", help="答えファイル(JSON)。端末なしで最後まで進める")
+    sw = sub.add_parser("setup-wait")
+    sw.add_argument("--mode", choices=["new", "add"], required=True)
+    sw.add_argument("--softether-dir", default="")
+    sw.add_argument("--service", default=None)
     sub.add_parser("status")
     sub.add_parser("version")
     sub.add_parser("sync")
@@ -436,6 +493,8 @@ def main(argv=None):
     m = sub.add_parser("mydns")
     m.add_argument("action", choices=["notify", "acme-auth", "acme-cleanup"])
     m.add_argument("--force", action="store_true")
+    up = sub.add_parser("upnp")
+    up.add_argument("action", choices=["add", "remove", "check"])
     a = p.parse_args(argv)
 
     if a.cmd == "version":
@@ -445,6 +504,8 @@ def main(argv=None):
             with open(a.answers, encoding="utf-8-sig") as f:
                 ANSWERS.update(json.load(f))
         setup(a)
+    elif a.cmd == "setup-wait":
+        setup_wait(a)
     elif a.cmd == "status":
         cmd_status(a)
     elif a.cmd == "sync":
@@ -470,6 +531,13 @@ def main(argv=None):
         cmd_cert(a)
     elif a.cmd == "mydns":
         cmd_mydns(a)
+    elif a.cmd == "upnp":
+        from . import upnp
+        try:
+            r = {"add": lambda: upnp.add_all(C.load()), "remove": upnp.remove_all, "check": upnp.line_check}[a.action]()
+            print(json.dumps(r, ensure_ascii=False, indent=2))
+        except upnp.UPnPError as e:
+            sys.exit("UPnP: %s" % e)
 
 
 if __name__ == "__main__":
