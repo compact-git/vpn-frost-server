@@ -135,14 +135,26 @@
         <h3 data-t="rg_title"></h3>
         <p class="hint" data-t="rg_hint"></p>
         <p class="hint" id="rg-used"></p>
-        <div class="grid4">
-          <label><span data-t="rg_pool"></span><input id="rg-pool" spellcheck="false"></label>
-          <label class="rg-se"><span data-t="rg_tap"></span><input id="rg-tap" spellcheck="false"></label>
-          <label class="rg-se"><span data-t="rg_start"></span><input id="rg-start" spellcheck="false"></label>
-          <label class="rg-se"><span data-t="rg_end"></span><input id="rg-end" spellcheck="false"></label>
+        <div class="rg-group">
+          <h4 data-t="s_ikev2"></h4>
+          <div class="grid3">
+            <label><span data-t="rg_net"></span><input id="rg-pool" spellcheck="false"></label>
+            <label><span data-t="rg_start"></span><input id="rg-pstart" spellcheck="false"></label>
+            <label><span data-t="rg_end"></span><input id="rg-pend" spellcheck="false"></label>
+          </div>
+          <p class="hint" data-t="rg_ike_hint"></p>
         </div>
-        <label class="rg-se"><span data-t="rg_lease"></span><input id="rg-lease" inputmode="numeric"></label>
-        <p class="hint rg-se" data-t="rg_range_hint"></p>
+        <div class="rg-group rg-se">
+          <h4 data-t="s_softether"></h4>
+          <div class="grid4">
+            <label><span data-t="rg_net"></span><input id="rg-tap" spellcheck="false"></label>
+            <label><span data-t="rg_start"></span><input id="rg-start" spellcheck="false"></label>
+            <label><span data-t="rg_end"></span><input id="rg-end" spellcheck="false"></label>
+            <label><span data-t="rg_lease"></span><input id="rg-lease" inputmode="numeric"></label>
+          </div>
+          <p class="hint" data-t="rg_range_hint"></p>
+          <p class="hint" data-t="rg_lease_hint"></p>
+        </div>
         <div class="row left">
           <button class="ghost small" id="rg-suggest" data-t="rg_suggest"></button>
           <button class="primary small" id="rg-save" data-t="rg_save"></button>

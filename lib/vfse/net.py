@@ -205,6 +205,20 @@ def suggest(cfg=None, count=2):
     return out
 
 
+def check_pool_range(pool, start, end):
+    """IKEv2 の端末に渡す範囲の始まり・終わり(どちらも空なら範囲全部)。"""
+    if not start and not end:
+        return None
+    try:
+        p = ipaddress.ip_network(pool, strict=True)
+        a, b = ipaddress.ip_address(start), ipaddress.ip_address(end)
+    except ValueError:
+        return "bad_pool_range"
+    if a not in p or b not in p or a > b or a == p.network_address or b == p.broadcast_address:
+        return "bad_pool_range"
+    return None
+
+
 def check_ranges(pool, tap_subnet, dhcp_start, dhcp_end, used):
     """範囲が正しいか確かめる。問題があれば理由の文字列、なければ None。"""
     try:

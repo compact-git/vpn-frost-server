@@ -185,13 +185,13 @@ Object.assign(T.ja, {
   vpn_guard_hint: 'ここで決めた設定は、このサーバーが守ります。Server Manager やコマンドなど、この画面以外から変えられたときは、1 分以内に元に戻して、どこが変えられたかを画面の一番上でお知らせします。',
   vpn_apply: 'この設定にする', vpn_confirm: 'VPN の方式の設定を変えます。いまつながっている端末は一度切れることがあります。続けますか?',
   vpn_users_ipsec: 'いまは SoftEther の IPsec(L2TP など)を使っています。ここの IKEv2 用の設定ファイルは、「VPN の方式」で IKEv2 に切り替えたときに使えます。',
-  bad_psk: '事前共有キーは 8〜64 文字にしてください', bad_ports: 'ポート番号が正しくありません', need_psk: '事前共有キーを入れてください',
+  bad_ports: 'ポート番号が正しくありません', need_psk: '事前共有キーを入れてください',
   secret_set: '●●●●●●●●(入力済み)', secret_keep: '変えるときだけ入力してください。空のまま保存すると、いまの値のまま使います。',
   guard_title: 'Web 画面以外から設定が変えられていたので、元に戻しました({t})',
-  guard_err_auth: 'SoftEther の管理パスワードが変わったため、設定を確かめられません。新しい管理パスワードでログインし直すと、確かめるのを再開します。',
+  guard_err_auth: 'Web 管理画面のパスワード(SoftEther VPN の管理パスワード)が Web 画面以外で変えられたため、設定を確かめられません。新しいパスワードでログインし直すと、確かめるのを再開します。',
   guard_err_connect: 'SoftEther に接続できないため、設定を確かめられません。',
   guard_ack: '確認しました', guard_psk_changed: '事前共有キー: 変えられていました → 元のキーに戻しました',
-  g_ikev2: 'IKEv2(strongSwan)', g_l2tp_ipsec: 'L2TP over IPsec', g_etherip: 'EtherIP / L2TPv3 over IPsec', g_l2tp_raw: 'L2TP(IPsec なし)',
+  g_ikev2: 'strongSwan(IKEv2 対応)', g_l2tp_ipsec: 'L2TP over IPsec', g_etherip: 'EtherIP / L2TPv3 over IPsec', g_l2tp_raw: 'L2TP(IPsec なし)',
   g_l2tp_hub: 'L2TP の仮想 HUB', g_openvpn: 'OpenVPN', g_openvpn_ports: 'OpenVPN のポート', g_sstp: 'MS-SSTP',
   v_on: 'オン', v_off: 'オフ', v_running: '動いていた', v_stopped: '止めた',
   names_title: 'つなぐ先の名前', names_main: 'メインの名前(端末用の設定ファイルと案内はこの名前で作ります)',
@@ -208,17 +208,23 @@ Object.assign(T.ja, {
   client_dns_label: 'カンマ区切り', dns_hint: '空白で保存すると、LAN の DHCP サーバーが配っている DNS({d})を入れます。書いた場合は、書いた DNS だけを VPN の端末に配ります。',
   mydns_pw: 'パスワード',
   cert_mode_now: 'いまの方式: {m}', cert_unsaved: 'まだ反映していません。「適用」を押すと切り替わります。',
-  term_hint: 'SSH と同じように使えます(入力を待つコマンド・nano・top なども使えます)。使い始めた時刻と終わった時刻は記録に残ります。',
+  term_hint: 'SSH と同じように使えます(入力を待つコマンド・nano・top なども使えます)。最初に「{u}」のパスワードを聞かれます。管理者の権限が要るときは sudo を使ってください。使い始め・終わりの時刻とユーザーは記録に残ります。',
   term_reconnect: 'つなぎ直す', term_connecting: 'つないでいます…', term_connected: 'つながっています', term_closed: '終わりました(「つなぎ直す」で新しく始められます)',
   term_failed: 'つなげませんでした',
   admin_password: 'Web 管理画面のパスワード',
   login_hint: 'SoftEther VPN をすでに使っている場合は、SoftEther VPN の管理パスワードでログインできます。ログインしたあと「設定」で変えられます。',
-  guard_err_auth: 'Web 管理画面のパスワード(SoftEther VPN の管理パスワード)が Web 画面以外で変えられたため、設定を確かめられません。新しいパスワードでログインし直すと、確かめるのを再開します。',
   psk_show: 'キーを表示する', psk_ask: '事前共有キーを表示します。Web 管理画面のパスワードを入れてください。', psk_is: '事前共有キー: {k}',
   wifi_unused: '使っていません(有線 LAN で接続中)',
-  rg_title: 'VPN の端末のアドレス', rg_hint: 'VPN でつないだ端末に配るアドレスの範囲です。LAN やほかのネットワークと重ならない範囲にしてください(重なる値は保存できません)。変えると、つながっている端末は一度切れます。',
-  rg_used: 'このサーバーが知っているネットワーク(重ねられません): {n}', rg_pool: 'IKEv2 の端末', rg_tap: 'SoftEther の方式の端末', rg_start: '配る範囲の始まり', rg_end: '配る範囲の終わり',
-  rg_lease: '貸し出す時間(時間)', rg_range_hint: '「配る範囲」は空なら、SoftEther の方式の範囲の 10 番目から最後までです(1 番目はこのサーバーが使います)。',
+  psk_short: '事前共有キーが 8 文字より短いため、推測されやすくなります(SoftEther の初期値「vpn」など)。前の環境の端末をそのまま使うためなら、このまま続けてかまいません。続けますか?', bad_psk: '事前共有キーは 255 文字までで、表示できる文字にしてください',
+  s_ikev2: 'strongSwan(IKEv2 対応)', 
+  rg_title: 'VPN接続中の端末に振るIPアドレス', d_addr: 'VPN接続中の端末に振るIPアドレス', d_addr_ike: '',
+  rg_net: '範囲(ネットワーク)', rg_start: '振る範囲の始まり', rg_end: '振る範囲の終わり', rg_lease: '貸し出す時間(時間)',
+  rg_ike_hint: '始まりと終わりが空なら、範囲全部を使います。strongSwan は VPN がつながっている間だけアドレスを渡し、切れたら返してもらいます。',
+  rg_range_hint: '始まりと終わりが空なら、範囲の 10 番目から最後までを振ります(1 番目はこのサーバーが使います)。',
+  rg_lease_hint: '「貸し出す時間」は、仮想 DHCP がアドレスを貸す期限です。strongSwan(IKEv2 対応)はつながっている間だけ渡すので、この設定はありません。',
+  bad_pool_range: 'strongSwan(IKEv2 対応)の振る範囲が正しくありません(範囲の中で、始まり ≦ 終わりにしてください)',
+  rg_hint: 'VPN でつないだ端末に配るアドレスの範囲です。LAN やほかのネットワークと重ならない範囲にしてください(重なる値は保存できません)。変えると、つながっている端末は一度切れます。',
+  rg_used: 'このサーバーが知っているネットワーク(重ねられません): {n}', rg_pool: 'IKEv2 の端末', rg_tap: 'SoftEther の方式の端末', 
   rg_suggest: '重ならない範囲を提案する', rg_save: 'この範囲にする', rg_confirm: 'アドレスの範囲を変えます。つながっている端末は一度切れます。続けますか?', rg_suggested: '提案した範囲を入れました。よければ「この範囲にする」を押してください。',
   bad_range: '範囲が正しくありません(例: 10.210.0.0/24。/16〜/29 のプライベートアドレス)', range_overlap_self: 'IKEv2 と SoftEther の方式の範囲が重なっています',
   range_overlap_lan: 'LAN やほかのネットワークと重なっています', bad_dhcp_range: '配る範囲が正しくありません(SoftEther の方式の範囲の中で、1 番目を含まない範囲にしてください)',
@@ -232,8 +238,8 @@ Object.assign(T.ja, {
   dhcp_confirm_on: '仮想 DHCP を動かします。仮想 HUB にほかの DHCP があるとぶつかります。続けますか?',
   secert_title: 'SoftEther VPN の証明書', secert_on: 'SoftEther VPN(MS-SSTP・OpenVPN・SoftEther のクライアント)にも同じ証明書を使う',
   secert_hint: 'MS-SSTP(Windows)は、信頼できて名前の合う証明書でないとつながりません。オンにすると、この画面の証明書を SoftEther VPN にも入れます(更新したときも自動で入れ直します)。既存の SoftEther に追加したときは、いまの証明書を残すため初期はオフです。',
-  s_dhcp: '仮想 DHCP(SoftEther の方式の端末にアドレスを配る)', s_softether: 'SoftEther VPN', s_ikev2: 'IKEv2(strongSwan)',
-  d_service: '動作', d_connected: '接続中', d_addr: '端末のアドレス', d_addr_ike: 'IKEv2 の端末に配る範囲',
+  s_dhcp: '仮想 DHCP(SoftEther の方式の端末にアドレスを配る)', s_softether: 'SoftEther VPN', 
+  d_service: '動作', d_connected: '接続中', 
   d_stopped_by_mode: '止めています', d_off_ipsec: '使っていません(SoftEther の IPsec を使用中)',
   d_methods: '使っている方式', d_methods_none: 'なし(SoftEther のクライアントだけ)', d_methods_sub: '「VPN の方式」で切り替え',
   d_dhcp_off: '使っていません', d_dhcp_idle: 'SoftEther のクライアントでつなぐときだけ使います',
@@ -241,7 +247,6 @@ Object.assign(T.ja, {
   d_server: 'このサーバー(共通)', d_server_sub: '名前・ネットワーク・見張り・版',
   f_client: '端末', f_server: 'このサーバーが中継', f_lan: 'LAN・インターネット', f_hub: '仮想 HUB「{h}」', f_dhcp: '仮想 DHCP({n})', f_existing: 'いまの SoftEther の設定どおり',
   term_warn: '上級者向けの機能です。コマンドはこのサーバーのユーザーとして動きます。sudo で管理者の権限を使うときは、操作を誤るとサーバーが動かなくなることがあるので注意してください。',
-  term_hint: 'SSH と同じように使えます(入力を待つコマンド・nano・top なども使えます)。最初に「{u}」のパスワードを聞かれます。管理者の権限が要るときは sudo を使ってください。使い始め・終わりの時刻とユーザーは記録に残ります。',
   term_user: 'ターミナルで入るユーザー(空なら、最初に作られたユーザー)', bad_term_user: 'そのユーザーはこのサーバーにいません(普通のユーザーを指定してください)',
   term_no_user: 'ターミナルで入るユーザーが見つかりません(設定で指定してください)',
   term_enable_hint: 'このサーバーのユーザー(Raspberry Pi Imager で作ったユーザーなど)のパスワードで入ります。使うときだけオンにしてください。LAN と VPN の中からだけ使えます。',
@@ -280,13 +285,13 @@ Object.assign(T.en, {
   vpn_guard_hint: 'This server keeps these settings. If they are changed elsewhere (Server Manager, commands), they are restored within a minute and the changes are shown at the top of the page.',
   vpn_apply: 'Apply', vpn_confirm: 'Change the VPN protocol settings? Connected clients may be disconnected once.',
   vpn_users_ipsec: 'SoftEther IPsec (L2TP etc.) is selected now. These IKEv2 files work after switching to IKEv2 on the VPN protocols page.',
-  bad_psk: 'Use 8 to 64 characters for the pre-shared key', bad_ports: 'Invalid port number', need_psk: 'Enter a pre-shared key',
+  bad_ports: 'Invalid port number', need_psk: 'Enter a pre-shared key',
   secret_set: '●●●●●●●● (saved)', secret_keep: 'Type only to change it. Leaving it empty keeps the current value.',
   guard_title: 'Settings were changed outside this web UI and have been restored ({t})',
-  guard_err_auth: 'The SoftEther admin password was changed, so settings cannot be checked. Log in again with the new password to resume.',
+  guard_err_auth: 'The web console password (SoftEther VPN admin password) was changed elsewhere, so settings cannot be checked. Log in again with the new password to resume.',
   guard_err_connect: 'Cannot reach SoftEther, so settings cannot be checked.',
   guard_ack: 'OK', guard_psk_changed: 'Pre-shared key: was changed → restored',
-  g_ikev2: 'IKEv2 (strongSwan)', g_l2tp_ipsec: 'L2TP over IPsec', g_etherip: 'EtherIP / L2TPv3 over IPsec', g_l2tp_raw: 'L2TP (no IPsec)',
+  g_ikev2: 'strongSwan (IKEv2)', g_l2tp_ipsec: 'L2TP over IPsec', g_etherip: 'EtherIP / L2TPv3 over IPsec', g_l2tp_raw: 'L2TP (no IPsec)',
   g_l2tp_hub: 'L2TP virtual HUB', g_openvpn: 'OpenVPN', g_openvpn_ports: 'OpenVPN ports', g_sstp: 'MS-SSTP',
   v_on: 'on', v_off: 'off', v_running: 'was running', v_stopped: 'stopped',
   names_title: 'Server names', names_main: 'Main name (used for client files and guides)',
@@ -303,17 +308,23 @@ Object.assign(T.en, {
   client_dns_label: 'Comma separated', dns_hint: 'If saved empty, the DNS from the LAN DHCP server ({d}) is used. If you enter DNS servers, only those are given to VPN clients.',
   mydns_pw: 'Password',
   cert_mode_now: 'Current: {m}', cert_unsaved: 'Not applied yet. Press "Apply" to switch.',
-  term_hint: 'Works like SSH (interactive commands, nano, top and so on work). Start and end times are logged.',
+  term_hint: 'Works like SSH (interactive commands, nano, top and so on work). You are asked for the password of "{u}" first. Use sudo for administrator tasks. Start/end times and the user are logged.',
   term_reconnect: 'Reconnect', term_connecting: 'Connecting…', term_connected: 'Connected', term_closed: 'Ended (press "Reconnect" to start again)',
   term_failed: 'Could not connect',
   admin_password: 'Web console password',
   login_hint: 'If you already use SoftEther VPN, log in with the SoftEther VPN admin password. You can change it in Settings after logging in.',
-  guard_err_auth: 'The web console password (SoftEther VPN admin password) was changed elsewhere, so settings cannot be checked. Log in again with the new password to resume.',
   psk_show: 'Show key', psk_ask: 'Enter the web console password to show the pre-shared key.', psk_is: 'Pre-shared key: {k}',
   wifi_unused: 'Not used (wired LAN connected)',
-  rg_title: 'Client addresses', rg_hint: 'Address ranges given to VPN clients. Use ranges that do not overlap the LAN or other networks (overlapping values cannot be saved). Changing them disconnects clients once.',
-  rg_used: 'Networks known to this server (cannot overlap): {n}', rg_pool: 'IKEv2 clients', rg_tap: 'SoftEther clients', rg_start: 'DHCP range start', rg_end: 'DHCP range end',
-  rg_lease: 'Lease time (hours)', rg_range_hint: 'Empty DHCP range = from the 10th address to the last (the first address is used by this server).',
+  psk_short: 'The pre-shared key is shorter than 8 characters and easy to guess (e.g. SoftEther default "vpn"). Continue if you need it for existing clients.', bad_psk: 'Use up to 255 printable characters for the pre-shared key',
+  s_ikev2: 'strongSwan (IKEv2)', 
+  rg_title: 'IP addresses for connected VPN clients', d_addr: 'IP addresses for VPN clients', d_addr_ike: '',
+  rg_net: 'Range (network)', rg_start: 'Start', rg_end: 'End', rg_lease: 'Lease time (hours)',
+  rg_ike_hint: 'Empty start/end uses the whole range. strongSwan gives an address only while connected and takes it back on disconnect.',
+  rg_range_hint: 'Empty start/end hands out from the 10th address to the last (the first address is used by this server).',
+  rg_lease_hint: 'Lease time is how long the virtual DHCP lends an address. strongSwan (IKEv2) gives addresses only while connected, so it has no such setting.',
+  bad_pool_range: 'Invalid strongSwan (IKEv2) range (inside the network, start ≤ end)',
+  rg_hint: 'Address ranges given to VPN clients. Use ranges that do not overlap the LAN or other networks (overlapping values cannot be saved). Changing them disconnects clients once.',
+  rg_used: 'Networks known to this server (cannot overlap): {n}', rg_pool: 'IKEv2 clients', rg_tap: 'SoftEther clients', 
   rg_suggest: 'Suggest free ranges', rg_save: 'Apply ranges', rg_confirm: 'Change the address ranges? Connected clients are disconnected once.', rg_suggested: 'Suggested ranges were filled in. Press "Apply ranges" if they look fine.',
   bad_range: 'Invalid range (e.g. 10.210.0.0/24; private /16–/29)', range_overlap_self: 'The IKEv2 and SoftEther ranges overlap',
   range_overlap_lan: 'Overlaps the LAN or another network', bad_dhcp_range: 'Invalid DHCP range (inside the SoftEther range, excluding the first address)',
@@ -327,8 +338,8 @@ Object.assign(T.en, {
   dhcp_confirm_on: 'Start the virtual DHCP? It clashes if the virtual HUB has another DHCP server.',
   secert_title: 'SoftEther VPN certificate', secert_on: 'Use the same certificate for SoftEther VPN (MS-SSTP, OpenVPN, SoftEther clients)',
   secert_hint: 'MS-SSTP (Windows) only connects with a trusted certificate that matches the name. When on, the certificate from this page is also installed in SoftEther VPN (and again on renewal). Off by default when added to an existing SoftEther, to keep its current certificate.',
-  s_dhcp: 'Virtual DHCP (addresses for SoftEther clients)', s_softether: 'SoftEther VPN', s_ikev2: 'IKEv2 (strongSwan)',
-  d_service: 'Service', d_connected: 'Connected', d_addr: 'Client addresses', d_addr_ike: 'Range for IKEv2 clients',
+  s_dhcp: 'Virtual DHCP (addresses for SoftEther clients)', s_softether: 'SoftEther VPN', 
+  d_service: 'Service', d_connected: 'Connected', 
   d_stopped_by_mode: 'Stopped', d_off_ipsec: 'Not used (SoftEther IPsec selected)',
   d_methods: 'Protocols', d_methods_none: 'None (SoftEther clients only)', d_methods_sub: 'Change on the VPN protocols page',
   d_dhcp_off: 'Not used', d_dhcp_idle: 'Used only by SoftEther clients',
@@ -336,7 +347,6 @@ Object.assign(T.en, {
   d_server: 'This server (common)', d_server_sub: 'Name, network, guard, version',
   f_client: 'Client', f_server: 'Relayed by this server', f_lan: 'LAN / Internet', f_hub: 'Virtual HUB "{h}"', f_dhcp: 'Virtual DHCP ({n})', f_existing: 'As configured in SoftEther',
   term_warn: 'Advanced feature. Commands run as a user of this server. Be careful with sudo: a mistake with administrator rights can break the server.',
-  term_hint: 'Works like SSH (interactive commands, nano, top and so on work). You are asked for the password of "{u}" first. Use sudo for administrator tasks. Start/end times and the user are logged.',
   term_user: 'User for the terminal (empty = the first user created)', bad_term_user: 'No such user on this server (choose a normal user)',
   term_no_user: 'No user for the terminal was found (set one in Settings)',
   term_enable_hint: 'You log in with a user of this server (such as the one made with Raspberry Pi Imager). Turn it on only while needed. Usable only from the LAN or over the VPN.',
@@ -539,6 +549,7 @@ function renderStatus() {
   const pillar = (title, sub, off, offText, tiles) => el('section', { class: 'pillar panel glass' + (off ? ' off' : '') },
     el('div', { class: 'pillar-h' }, el('h3', {}, title), off ? el('span', { class: 'pill' }, offText) : null), sub,
     el('div', { class: 'grid tight' }, ...tiles));
+  const pair = el('div', { class: 'pillars2' });   // strongSwan と SoftEther VPN を横に並べる(段の高さをそろえる)
 
   // ① IKEv2(strongSwan)
   const ikeOff = v.mode === 'ipsec';
@@ -547,14 +558,14 @@ function renderStatus() {
   const ikeTiles = [
     swUnit ? svcTile(t('d_service'), swUnit) : tile(t('d_service'), ikeOff ? t('d_stopped_by_mode') : t('stopped'), 'strongswan', ikeOff ? '' : 'ng'),
     tile(t('d_connected'), String((s.ikev2 || []).length) + ' ' + t('devices'), '', (s.ikev2 || []).length ? 'ok' : ''),
-    tile(t('d_addr'), s.pool, t('d_addr_ike'), ''),
+    tile(t('d_addr'), (s.pool_range || [])[0] ? s.pool_range.join(' 〜 ') : s.pool, (s.pool_range || [])[0] ? s.pool : '', ''),
     tile(t('sync'), t('sync_users', { n: sy.users === undefined ? '-' : sy.users }), ago(sy.time), sy.time ? 'ok' : 'wn',
       el('div', { class: 'row left' }, el('button', { class: 'ghost small', onclick: async () => {
         try { await api('sync', {}); toast(t('done')); loadState(); } catch (e) { toast(e.message, true); }
       } }, t('sync_now')))),
     tile(t('cert'), c.mode === 'ownca' ? t('ownca') : "Let's Encrypt",
       c.days_left === null ? '-' : t('days_left', { d: c.days_left }) + ' (' + fmtDate(c.not_after) + ')', warn ? 'ng' : 'ok')];
-  g.append(pillar(t('s_ikev2'), flow(t('f_client'), 'IKEv2', t('f_server'), t('f_lan')), ikeOff, t('d_off_ipsec'), ikeTiles));
+  pair.append(pillar(t('s_ikev2'), flow(t('f_client'), 'IKEv2', t('f_server'), t('f_lan')), ikeOff, t('d_off_ipsec'), ikeTiles));
 
   // ② SoftEther VPN(仮想 DHCP はこの配下)
   const methods = [];
@@ -578,7 +589,7 @@ function renderStatus() {
   }
   const seFlow = d.available ? flow(t('f_client'), t('f_hub', { h: s.hub }), t('f_dhcp', { n: d.subnet }), t('f_server'), t('f_lan'))
     : flow(t('f_client'), t('f_hub', { h: s.hub }), t('f_existing'));
-  g.append(pillar(t('s_softether'), seFlow, false, '', seTiles));
+  pair.append(pillar(t('s_softether'), seFlow, false, '', seTiles));
 
   // ③ このサーバー(共通)
   const comTiles = [];
@@ -602,7 +613,8 @@ function renderStatus() {
   const gd = v.error ? t('d_guard_ng') : t('d_guard_ok');
   comTiles.push(tile(t('d_guard'), gd, s.watchdog ? ago(s.watchdog.time) : '', v.error ? 'ng' : 'ok'));
   comTiles.push(tile(t('version'), 'v' + s.version, s.latest && cmpVer(s.latest, s.version) > 0 ? t('update_avail', { v: s.latest }) : t('upd_is_latest'), ''));
-  g.append(pillar(t('d_server'), flow(t('d_server_sub')), false, '', comTiles));
+  // このサーバー(共通)を一番上に、その下に 2 本の柱を並べる
+  g.append(pillar(t('d_server'), flow(t('d_server_sub')), false, '', comTiles), pair);
 
   const ev = $('#events'); ev.textContent = '';
   if (!(s.events || []).length) ev.append(el('li', { class: 'empty' }, t('no_events')));
@@ -994,6 +1006,7 @@ function renderRanges() {
   $('#rg-used').textContent = t('rg_used', { n: (s.used_networks || []).join(', ') || '-' });
   const set = (id, val) => { if (document.activeElement !== $(id)) $(id).value = val || ''; };
   set('#rg-pool', s.pool); set('#rg-tap', d.subnet); set('#rg-lease', d.lease_hours || 12);
+  set('#rg-pstart', (s.pool_range || [])[0]); set('#rg-pend', (s.pool_range || [])[1]);
   set('#rg-start', (d.range || [])[0]); set('#rg-end', (d.range || [])[1]);
   if (d.available) {
     if (!DHCP_SW) {
@@ -1012,7 +1025,7 @@ $('#rg-suggest').addEventListener('click', async () => {
   try {
     const r = await api('ranges/suggest', {});
     const sg = r.suggest || [];
-    if (sg[1]) $('#rg-pool').value = sg[1];
+    if (sg[1]) { $('#rg-pool').value = sg[1]; $('#rg-pstart').value = ''; $('#rg-pend').value = ''; }
     if (sg[0] && STATE.dhcp && STATE.dhcp.available) { $('#rg-tap').value = sg[0]; $('#rg-start').value = ''; $('#rg-end').value = ''; }
     toast(t('rg_suggested'));
   } catch (e) { toast(e.message, true); }
@@ -1020,7 +1033,7 @@ $('#rg-suggest').addEventListener('click', async () => {
 $('#rg-save').addEventListener('click', async () => {
   if (!await confirmBox(t('rg_confirm'))) return;
   try {
-    await api('ranges', { pool: $('#rg-pool').value, tap_subnet: $('#rg-tap').value, dhcp_start: $('#rg-start').value,
+    await api('ranges', { pool: $('#rg-pool').value, pool_start: $('#rg-pstart').value, pool_end: $('#rg-pend').value, tap_subnet: $('#rg-tap').value, dhcp_start: $('#rg-start').value,
       dhcp_end: $('#rg-end').value, dhcp_lease_hours: $('#rg-lease').value });
     toast(t('done')); await loadState(); renderVpn();
   } catch (e) {
@@ -1060,7 +1073,11 @@ $('#vpn-save').addEventListener('click', async () => {
   const body = { mode: VPN_SEL, l2tp: $('#vpn-l2tp').checked, etherip: $('#vpn-etherip').checked,
     l2tp_hub: $('#vpn-hub').value, openvpn: $('#vpn-openvpn').checked, openvpn_ports: $('#vpn-ovports').value,
     sstp: $('#vpn-sstp').checked };
-  if ($('#vpn-psk').value) body.psk = $('#vpn-psk').value;
+  if ($('#vpn-psk').value) {
+    body.psk = $('#vpn-psk').value;
+    // 短いキーは止めずに、知らせるだけ(前の環境の「vpn」などをそのまま使えるように)
+    if (body.psk.length < 8 && !await confirmBox(t('psk_short'))) { btn.disabled = false; return; }
+  }
   try { await api('vpn', body); toast(t('done')); VPN_SEL = null; await loadState(); renderVpn(); checkNotice(); }
   catch (e) { toast(e.message, true); } finally { btn.disabled = false; }
 });

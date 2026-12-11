@@ -87,6 +87,13 @@ def _conn_block(name, server_id):
     ]
 
 
+def pool_addrs(cfg):
+    """IKEv2 の端末に渡す範囲(始まりと終わりを決めていれば、その間だけ)。"""
+    if cfg.get("pool_start") and cfg.get("pool_end"):
+        return "%s-%s" % (cfg["pool_start"], cfg["pool_end"])
+    return cfg["pool"]
+
+
 def render_conn(cfg):
     dns = ", ".join(cfg.get("dns") or [])
     lines = [
@@ -101,7 +108,7 @@ def render_conn(cfg):
         "",
         "pools {",
         "    vfse-pool {",
-        "        addrs = " + cfg["pool"],
+        "        addrs = " + pool_addrs(cfg),
     ]
     if dns:
         lines.append("        dns = " + dns)

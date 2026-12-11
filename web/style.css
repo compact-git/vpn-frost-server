@@ -199,3 +199,16 @@ main { max-width: 1040px; margin: 0 auto; padding: 16px; display: block; }
 .flow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; color: var(--ink2); }
 .flow .node { padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); background: rgba(143, 220, 255, .08); }
 .flow .arrow { color: var(--ice); }
+
+/* strongSwan と SoftEther VPN を横に並べたとき、見出し・通り道の図・カードの段をそろえる */
+.pillars2 { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr; column-gap: 14px; }
+.pillars2 > .pillar { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 10px; align-content: start; }
+@media (max-width: 900px) {
+  .pillars2 { grid-template-columns: 1fr; grid-template-rows: none; row-gap: 14px; }
+  .pillars2 > .pillar { grid-row: auto; grid-template-rows: none; display: flex; }
+}
+#status-cards { grid-template-columns: 1fr; }
+#status-cards > .pillar:last-child { grid-column: auto; }
+.rg-group h4 { margin: 14px 0 8px; font-size: 14px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: end; }
+@media (max-width: 760px) { .grid3 { grid-template-columns: 1fr; } }

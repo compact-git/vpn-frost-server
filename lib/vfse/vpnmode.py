@@ -227,7 +227,8 @@ def update(cfg, body):
         v["l2tp_hub"] = str(body["l2tp_hub"]).strip()
     if body.get("psk"):
         psk = str(body["psk"])
-        if len(psk) < 8 or len(psk) > 64 or not psk.isprintable():
+        # 短いキー(SoftEther の初期値「vpn」など)も受け付ける。前の環境の端末をそのまま使えるようにするため
+        if len(psk) > 255 or not psk.isprintable():
             raise ValueError("bad_psk")
         v["psk"] = psk
     if "openvpn_ports" in body:

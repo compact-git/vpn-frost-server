@@ -351,6 +351,7 @@ class Handler(BaseHTTPRequestHandler):
                      "subnet": cfg.get("tap_subnet", ""), "range": list(net.dhcp_range(cfg)) if cfg.get("tap_subnet") else [],
                      "lease_hours": int(cfg.get("dhcp_lease_hours") or 12)},
             "used_networks": net.used_networks(cfg),
+            "pool_range": [cfg.get("pool_start", ""), cfg.get("pool_end", "")],
             "vpn": vpnmode.status(cfg),
             "hubs": hubs,
             "ddns": ddns.status(cfg) if se_ok else {},
@@ -566,10 +567,13 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError(400, "bad_dhcp_range")
         if not 1 <= lease <= 720:
             raise ApiError(400, "bad_dhcp_range")
-        err = net.check_ranges(pool, tap_subnet, start, end, net.used_networks(cfg))
+        pstart = str(body.get("pool_start", "")).strip()
+        pend = str(body.get("pool_end", "")).strip()
+        err = net.check_ranges(pool, tap_subnet, start, end, net.used_networks(cfg)) or \
+            net.check_pool_range(pool, pstart, pend)
         if err:
             raise ApiError(400, err)
-        cfg["pool"] = pool
+        cfg["pool"], cfg["pool_start"], cfg["pool_end"] = pool, pstart, pend
         if has_tap:
             cfg["tap_subnet"], cfg["dhcp_start"], cfg["dhcp_end"] = tap_subnet, start, end
             cfg["dhcp_lease_hours"] = lease
