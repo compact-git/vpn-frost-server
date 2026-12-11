@@ -156,6 +156,16 @@ def pending():
     return os.path.exists(BACKUP)
 
 
+def pending_left():
+    """確定待ちなら、元に戻るまでの残り秒数(待っていなければ 0)。"""
+    try:
+        import time
+        left = int(ROLLBACK_SEC - (time.time() - os.path.getmtime(BACKUP)))
+    except OSError:
+        return 0
+    return max(left, 1)
+
+
 def confirm():
     subprocess.run(["systemctl", "stop", ROLLBACK_UNIT + ".timer"], capture_output=True)
     try:

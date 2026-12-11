@@ -13,6 +13,15 @@
 <div class="bg"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div></div>
 
 <!-- ログイン -->
+<!-- ネットワーク変更の確定待ち(どの画面でも出す) -->
+<div id="net-pending" class="pending-bar note warn hidden">
+  <p id="net-pending-text"></p>
+  <div class="row" id="net-pending-btns">
+    <button class="primary small" id="net-confirm" data-t="net_confirm"></button>
+    <button class="ghost small" id="net-revert" data-t="net_revert"></button>
+  </div>
+</div>
+
 <div id="login" class="center hidden">
   <form id="login-form" class="card glass">
     <div class="brand">
@@ -93,13 +102,6 @@
 
     <!-- ネットワーク -->
     <section id="tab-net" class="tab hidden">
-      <div id="net-pending" class="note warn hidden">
-        <p id="net-pending-text"></p>
-        <div class="row">
-          <button class="primary small" id="net-confirm" data-t="net_confirm"></button>
-          <button class="ghost small" id="net-revert" data-t="net_revert"></button>
-        </div>
-      </div>
       <p class="hint" data-t="net_hint"></p>
       <div id="net-devs" class="stack"></div>
       <div class="panel glass hidden" id="wifi-panel">

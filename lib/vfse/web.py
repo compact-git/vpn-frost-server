@@ -192,7 +192,8 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/login" and method == "POST":
                 return self._login(cfg)
             if path == "/api/session" and method == "GET":
-                return self._send(200, {"authed": self._authed(), "version": __version__})
+                return self._send(200, {"authed": self._authed(), "version": __version__,
+                                        "net_pending_left": netui.pending_left()})
             if not self._authed():
                 return self._send(401, {"error": "login"})
             parts = [urllib.parse.unquote(p) for p in path.split("/")[2:]]
@@ -466,7 +467,7 @@ class Handler(BaseHTTPRequestHandler):
     def api_get_net(self, cfg, parts):
         if not netui.available():
             return {"available": False}
-        return {"available": True, "devices": netui.devices(), "pending": netui.pending(),
+        return {"available": True, "devices": netui.devices(), "pending": netui.pending(), "pending_left": netui.pending_left(),
                 "client_device": netui.device_of_client(self.client_address[0].replace("::ffff:", "")),
                 "rollback_sec": netui.ROLLBACK_SEC}
 

@@ -65,7 +65,9 @@ const T = {
     use_adapter: 'このアダプターを使う', addr_now: '今のアドレス', gw: 'ゲートウェイ', dns: 'DNS', mac: 'MAC アドレス', profile: '接続の設定', ssid_now: '接続先',
     ip_method: 'アドレスの決め方', dhcp: 'DHCP(自動)', static: '固定 IP', ip_addr: 'IP アドレス', prefix: 'プレフィックス長(255.255.255.0 なら 24)', dns_opt: 'DNS(カンマ区切り。空ならゲートウェイ)',
     net_apply: 'この設定にする', net_confirm: '確定する', net_revert: '今すぐ元に戻す',
-    net_pending: '変更を試しています。この画面が開けているなら「確定する」を押してください。押さないと {s} 秒後に元に戻ります。',
+    net_pending: 'ネットワークの変更を試しています。この画面が開けているなら「確定する」を押してください。押さないと、あと {s} 秒で元の設定に戻ります。',
+    net_pending_login: 'ネットワークの変更を試しています。ログインして「確定する」を押してください。押さないと、あと {s} 秒で元の設定に戻ります。',
+    ip_now_is: 'いまの設定: {m}', ip_unsaved: 'まだ反映していません。「この設定にする」を押すと変わります。', ip_same: 'いまと同じ設定です。',
     net_moved: '新しいアドレスに移ります: {u}(開けたら「確定する」を押してください。{s} 秒以内に押さないと元に戻ります)',
     net_confirm_change: '{d} の設定を変えます。画面とのつながりが一度切れることがあります。続けますか?',
     net_confirm_off: '{d} を使わないようにします。この画面がこのアダプター経由なら、つながりが切れます({s} 秒後に自動で元に戻ります)。続けますか?',
@@ -142,7 +144,9 @@ const T = {
     use_adapter: 'Use this adapter', addr_now: 'Address now', gw: 'Gateway', dns: 'DNS', mac: 'MAC address', profile: 'Profile', ssid_now: 'Network',
     ip_method: 'Addressing', dhcp: 'DHCP (automatic)', static: 'Static IP', ip_addr: 'IP address', prefix: 'Prefix length (24 for 255.255.255.0)', dns_opt: 'DNS (comma separated; empty = gateway)',
     net_apply: 'Apply', net_confirm: 'Keep', net_revert: 'Revert now',
-    net_pending: 'A change is being tried. If you can see this page, press "Keep". Otherwise it reverts in {s} seconds.',
+    net_pending: 'A network change is being tried. If you can see this page, press "Keep". Otherwise it reverts in {s} seconds.',
+    net_pending_login: 'A network change is being tried. Log in and press "Keep". Otherwise it reverts in {s} seconds.',
+    ip_now_is: 'Current: {m}', ip_unsaved: 'Not applied yet. Press "Apply" to change it.', ip_same: 'Same as the current setting.',
     net_moved: 'Moving to the new address: {u} (press "Keep" there within {s} seconds, or it reverts)',
     net_confirm_change: 'Change the settings of {d}? The page may lose its connection for a moment.',
     net_confirm_off: 'Stop using {d}? If this page goes through it, the connection drops (it reverts after {s} seconds). Continue?',
@@ -260,10 +264,11 @@ $('#login-form').addEventListener('submit', async ev => {
   try {
     await api('login', { password: $('#login-pw').value });
     $('#login-pw').value = '';
+    AUTHED = true; drawPending();
     start();
   } catch (e) { $('#login-err').textContent = e.message; }
 });
-$('#logout').addEventListener('click', async () => { try { await api('logout', {}); } catch (e) { /* */ } showLogin(); });
+$('#logout').addEventListener('click', async () => { try { await api('logout', {}); } catch (e) { /* */ } AUTHED = false; drawPending(); showLogin(); });
 document.querySelectorAll('.lang-btn').forEach(b => b.addEventListener('click', () => {
   LANG = LANG === 'ja' ? 'en' : 'ja'; store('vfse-lang', LANG); applyLang(); if (STATE) renderAll();
 }));
@@ -525,6 +530,32 @@ $('#set-save').addEventListener('click', async () => {
   try { await api('settings', { dns: $('#dns').value, web_allow: $('#web-allow').value, term_enabled: $('#term-en').checked }); toast(t('saved')); loadState(); } catch (e) { toast(e.message, true); }
 });
 
+// ---------- ネットワーク変更の確定待ち(どの画面でも出す) ----------
+let PEND_LEFT = 0, PEND_TIMER = null, AUTHED = false;
+function setPending(left) {
+  PEND_LEFT = left || 0;
+  clearInterval(PEND_TIMER);
+  drawPending();
+  if (PEND_LEFT > 0) PEND_TIMER = setInterval(() => {
+    PEND_LEFT--; drawPending();
+    if (PEND_LEFT <= 0) { clearInterval(PEND_TIMER); setTimeout(checkPending, 5000); }
+  }, 1000);
+}
+function drawPending() {
+  const on = PEND_LEFT > 0, bar = $('#net-pending');
+  bar.classList.toggle('hidden', !on);
+  if (on) {
+    $('#net-pending-text').textContent = t(AUTHED ? 'net_pending' : 'net_pending_login', { s: PEND_LEFT });
+    $('#net-pending-btns').classList.toggle('hidden', !AUTHED);
+  }
+  // 上に固定したお知らせの下に、メニューが隠れないようにする
+  document.body.style.setProperty('--pend-h', on ? bar.offsetHeight + 'px' : '0px');
+}
+window.addEventListener('resize', () => drawPending());
+async function checkPending() {
+  try { const j = await (await fetch('api/session', { credentials: 'same-origin' })).json(); setPending(j.net_pending_left); } catch (e) { /* */ }
+}
+
 // ---------- ネットワーク ----------
 let NET = null;
 async function loadNet() {
@@ -536,8 +567,7 @@ function renderNet() {
   if (!NET.available) { box.append(el('p', { class: 'sub' }, t('net_unavailable'))); return; }
   const sec = NET.rollback_sec || 120;
   document.querySelector('[data-t="net_hint"]').textContent = t('net_hint', { s: sec });
-  $('#net-pending').classList.toggle('hidden', !NET.pending);
-  $('#net-pending-text').textContent = t('net_pending', { s: sec });
+  setPending(NET.pending_left);
   let hasWifi = false;
   for (const d of NET.devices) {
     if (d.type === 'wifi') hasWifi = true;
@@ -563,10 +593,13 @@ function renderNet() {
     if (d.type === 'wifi') add(t('ssid_now'), c.ssid);
     add(t('mac'), d.mac); add(t('profile'), d.connection);
     p.append(kv);
-    // DHCP / 固定 IP
-    const seg = el('div', { class: 'seg small' });
-    const bD = el('button', { type: 'button' }, t('dhcp')), bS = el('button', { type: 'button' }, t('static'));
-    seg.append(bD, bS);
+    // DHCP / 固定 IP(シーソー式の切り替えスイッチ。どちらか一方だけ)
+    const bD = el('button', { type: 'button', class: 'ss-l', role: 'radio' }, t('dhcp'));
+    const bS = el('button', { type: 'button', class: 'ss-r', role: 'radio' }, t('static'));
+    const knob = el('button', { type: 'button', class: 'ss-track', 'aria-label': t('ip_method') }, el('span', { class: 'ss-knob' }));
+    const seg = el('div', { class: 'seesaw', role: 'radiogroup' }, bD, knob, bS);
+    const curMode = c.method === 'manual' ? 'manual' : 'auto';
+    const nowLine = el('p', { class: 'ip-now' });
     const cur = (c.addresses || '').split(',')[0] || (d.addresses || [])[0] || '';
     const [ip0, pf0] = cur.split('/');
     const fIp = el('input', { value: ip0 || '' }), fPf = el('input', { value: pf0 || '24', inputmode: 'numeric' });
@@ -574,9 +607,18 @@ function renderNet() {
     const stat = el('div', { class: 'grid2' },
       el('label', {}, el('span', {}, t('ip_addr')), fIp), el('label', {}, el('span', {}, t('prefix')), fPf),
       el('label', {}, el('span', {}, t('gw')), fGw), el('label', {}, el('span', {}, t('dns_opt')), fDns));
-    let mode = c.method === 'manual' ? 'manual' : 'auto';
-    const sync = () => { bD.classList.toggle('on', mode === 'auto'); bS.classList.toggle('on', mode === 'manual'); stat.classList.toggle('hidden', mode !== 'manual'); };
+    let mode = curMode;
+    const sync = () => {
+      seg.classList.toggle('right', mode === 'manual');
+      bD.classList.toggle('on', mode === 'auto'); bS.classList.toggle('on', mode === 'manual');
+      bD.setAttribute('aria-checked', mode === 'auto'); bS.setAttribute('aria-checked', mode === 'manual');
+      stat.classList.toggle('hidden', mode !== 'manual');
+      nowLine.textContent = t('ip_now_is', { m: t(curMode === 'manual' ? 'static' : 'dhcp') }) + ' ' +
+        (mode === curMode && mode === 'auto' ? t('ip_same') : (mode !== curMode ? t('ip_unsaved') : ''));
+      nowLine.classList.toggle('changed', mode !== curMode);
+    };
     bD.onclick = () => { mode = 'auto'; sync(); }; bS.onclick = () => { mode = 'manual'; sync(); };
+    knob.onclick = () => { mode = mode === 'auto' ? 'manual' : 'auto'; sync(); };
     sync();
     const apply = el('button', { class: 'primary small', type: 'button', onclick: async () => {
       if (!await confirmBox(t('net_confirm_change', { d: d.device }))) return;
@@ -589,13 +631,13 @@ function renderNet() {
         } else { toast(t('done')); setTimeout(loadNet, 6000); }
       } catch (e) { toast(e.message, true); }
     } }, t('net_apply'));
-    p.append(el('h3', { class: 'mt' }, t('ip_method')), seg, stat, el('div', { class: 'row left' }, apply));
+    p.append(el('h3', { class: 'mt' }, t('ip_method')), seg, nowLine, stat, el('div', { class: 'row left' }, apply));
     box.append(p);
   }
   $('#wifi-panel').classList.toggle('hidden', !hasWifi);
 }
-$('#net-confirm').addEventListener('click', async () => { try { await api('net/confirm', {}); toast(t('done')); loadNet(); } catch (e) { toast(e.message, true); } });
-$('#net-revert').addEventListener('click', async () => { try { await api('net/rollback', {}); toast(t('done')); setTimeout(loadNet, 5000); } catch (e) { toast(e.message, true); } });
+$('#net-confirm').addEventListener('click', async () => { try { await api('net/confirm', {}); setPending(0); toast(t('done')); if (TAB === 'net') loadNet(); } catch (e) { toast(e.message, true); } });
+$('#net-revert').addEventListener('click', async () => { try { await api('net/rollback', {}); setPending(0); toast(t('done')); if (TAB === 'net') setTimeout(loadNet, 5000); } catch (e) { toast(e.message, true); } });
 $('#wifi-scan').addEventListener('click', async () => {
   const box = $('#wifi-list'); box.textContent = ''; box.append(el('div', { class: 'item empty' }, t('wifi_scanning')));
   let r;
@@ -668,6 +710,7 @@ function start() {
     const r = await fetch('api/session', { credentials: 'same-origin' });
     if (r.status === 403) { showLogin(t('forbidden_network')); return; }
     const j = await r.json();
+    AUTHED = !!j.authed; setPending(j.net_pending_left);
     if (j.authed) start(); else showLogin();
   } catch (e) { showLogin(); }
 })();
