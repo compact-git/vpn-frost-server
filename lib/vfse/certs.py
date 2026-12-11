@@ -250,7 +250,10 @@ def deploy(cfg):
         to_softether(cfg)
     except Exception:  # noqa  SoftEther に入れられなくても、IKEv2 と Web UI は続ける
         pass
-    subprocess.run(["systemctl", "try-restart", "vfse-web.service"], capture_output=True)
+    # Web 画面の証明書を入れ替えるため、Web 画面を入れ直す。
+    # 画面から頼まれた操作のときは、結果を画面に届けてから入れ直す(呼び出した側が入れ直す)
+    if not os.environ.get("VFSE_NO_WEB_RESTART"):
+        subprocess.run(["systemctl", "try-restart", "vfse-web.service"], capture_output=True)
 
 
 def softether_uses(cfg):

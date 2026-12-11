@@ -53,6 +53,8 @@ Android 12 以降のように、標準で選べる VPN の種類が限られる�
 | L2TP/IPsec への切り替え(前の環境の端末設定のまま) | 確認済み |
 | Let's Encrypt の証明書の取得(MyDNS の DNS 認証) | 確認済み |
 | Let's Encrypt の証明書での IKEv2(Android・iPhone・Mac・Windows) | 確認済み |
+| 完全に削除したあとの入れ直し(ブラウザでの初期設定) | 確認済み |
+| Web 画面からの証明書の切り替え(自前CA → Let's Encrypt) | 確認済み |
 | Linux(NetworkManager) | |
 
 <a id="pi-kit"></a>

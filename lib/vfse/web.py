@@ -94,7 +94,7 @@ def _start_cert_job(args):
     except FileNotFoundError:
         pass
     certs.job_write(action=args[0], mode=args[1] if len(args) > 1 else C.load()["cert_mode"],
-                    state="running", error="", step="start")
+                    state="running", error="", step="start", started=int(time.time()))
     _save_sessions_for_restart()
     subprocess.run(["systemctl", "reset-failed", certs.JOB_UNIT + ".service"], capture_output=True)
     r = subprocess.run(["systemd-run", "--unit=" + certs.JOB_UNIT, "--collect", "--setenv=HOME=/root",
@@ -450,12 +450,16 @@ class Handler(BaseHTTPRequestHandler):
             runner = os.path.join(C.STATE_DIR, "setup-run.sh")
             C.write_private(runner, "\n".join([
                 "#!/bin/bash",
+                # 記録はすぐ書き出す(画面に進み具合を出すため)。Web 画面の証明書の入れ替えは、結果を書いたあとにする
+                "export PYTHONUNBUFFERED=1 VFSE_NO_WEB_RESTART=1",
                 "/usr/local/sbin/vfse setup --mode %s --softether-dir '%s' --service '%s' --answers '%s' > '%s' 2>&1" % (
                     mode, info.get("softether_dir", ""), info.get("service", ""), SETUP_ANSWERS, SETUP_LOG),
                 "rc=$?",
                 "shred -u '%s' 2>/dev/null || rm -f '%s'" % (SETUP_ANSWERS, SETUP_ANSWERS),
                 "[ $rc -eq 0 ] && rm -f '%s'" % SETUP_FILE,
-                "printf '{\"exit\": %%d, \"time\": %%d}' \"$rc\" \"$(date +%%s)\" > '%s'" % SETUP_RESULT,
+                "printf '{\"exit\": %%d, \"time\": %%d, \"reload\": true}' \"$rc\" \"$(date +%%s)\" > '%s'" % SETUP_RESULT,
+                "sleep 8",
+                "systemctl restart vfse-web.service",
                 ""]))
             subprocess.run(["systemctl", "reset-failed", "vfse-setup.service"], capture_output=True)
             r = subprocess.run(["systemd-run", "--unit=vfse-setup", "--collect", "--setenv=HOME=/root",
@@ -765,6 +769,9 @@ class Handler(BaseHTTPRequestHandler):
                 os.unlink(certs.JOB_FILE)
             except FileNotFoundError:
                 pass
+        # 自動で読み込み直したあとは、もう読み込み直さない(結果は閉じるまで残す)
+        if parts and parts[0] == "seen" and certs.job_read():
+            certs.job_write(reload=False)
         return {"ok": True}
 
     def api_post_service(self, cfg, parts):

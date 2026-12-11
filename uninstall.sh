@@ -8,16 +8,33 @@
 set -u
 [[ $(id -u) -eq 0 ]] || { echo "root で実行してください / Run as root." >&2; exit 1; }
 
-# Web 画面の「ターミナル」から動かしたとき: Web 画面を止めると、このスクリプトも一緒に止まってしまうので、
-# Web 画面の外(別のサービス)で動かし直す
-if grep -qs "vfse-web" /proc/self/cgroup && [[ -z "${VFSE_UNINSTALL_DETACHED:-}" ]]; then
-  tmp=$(mktemp /tmp/vfse-uninstall.XXXXXX.sh)
+# Web 画面の「ターミナル」から動かしたとき: Web 画面を止めるとターミナルの回線が切れて、このスクリプトも止まってしまう。
+# そのため、Web 画面の外(別のサービス)で動かし直す。ターミナルではパスワードでログインし直しているので、
+# 自分の cgroup ではなく、親をたどって Web 画面のプロセスから動いているかを調べる
+from_web_terminal() {
+  local p=$$
+  while [[ -n "$p" && "$p" -gt 1 ]]; do
+    grep -qs "vfse-web" "/proc/$p/cgroup" && return 0
+    p=$(awk '/^PPid:/{print $2}' "/proc/$p/status" 2>/dev/null)
+  done
+  return 1
+}
+if [[ -z "${VFSE_UNINSTALL_DETACHED:-}" ]] && from_web_terminal; then
+  tmp=$(mktemp /var/tmp/vfse-uninstall.XXXXXX.sh)
   cp "$0" "$tmp" && chmod 700 "$tmp"
-  systemd-run --unit=vfse-uninstall --collect --setenv=VFSE_UNINSTALL_DETACHED=1 /bin/bash "$tmp" "$@" >/dev/null
-  echo "取り外しを始めました。Web 画面はまもなく使えなくなります。結果は SSH で journalctl -u vfse-uninstall を見てください。"
+  systemctl reset-failed vfse-uninstall.service >/dev/null 2>&1 || true
+  if ! systemd-run --unit=vfse-uninstall --collect --setenv=VFSE_UNINSTALL_DETACHED=1 /bin/bash "$tmp" "$@"; then
+    echo "取り外しを始められませんでした。SSH で同じコマンドを実行してください。" >&2
+    echo "Could not start the uninstall. Run the same command over SSH." >&2
+    exit 1
+  fi
+  echo "取り外しを始めました。Web 画面はまもなく使えなくなります(このターミナルも切れます)。"
+  echo "結果は SSH で次のコマンドで見られます: journalctl -u vfse-uninstall"
   echo "Uninstall started. The web UI will stop shortly."
   exit 0
 fi
+# 途中で回線(SSH など)が切れても、最後まで続ける
+trap '' HUP
 
 # ルーターに頼んだポート転送(UPnP)があれば、先に取り消す
 /usr/local/sbin/vfse upnp remove >/dev/null 2>&1 || true

@@ -14,6 +14,8 @@
 <div class="bg"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div></div>
 
 <!-- ログイン -->
+<!-- 画面の一番上の知らせ(スクロールしても見えるように、まとめて上に浮かせる) -->
+<div id="topbars" class="topbars">
 <!-- ネットワーク変更の確定待ち(どの画面でも出す) -->
 <div id="net-pending" class="pending-bar note warn hidden">
   <p id="net-pending-text"></p>
@@ -32,7 +34,9 @@
 <!-- 証明書の切り替え・作り直しの進み具合と結果(どの画面でも出す。閉じるまで残す) -->
 <div id="certjob-note" class="guard-bar note hidden">
   <div><p id="certjob-title"></p><pre id="certjob-err" class="job-err hidden"></pre></div>
-  <div class="row"><span id="certjob-spin" class="spin hidden"></span><button class="primary small" id="certjob-close" data-t="upd_close"></button></div>
+  <div class="row"><span id="certjob-spin" class="spin hidden"></span><button class="primary small hidden" id="certjob-reload" data-t="reload_btn"></button><button class="primary small" id="certjob-close" data-t="upd_close"></button></div>
+</div>
+
 </div>
 
 <!-- ブラウザでの初期設定(1 行の導入のあと) -->
@@ -106,9 +110,10 @@
     </form>
     <!-- 3. 進み具合 -->
     <div id="su-progress" class="form hidden">
-      <p id="su-msg"></p>
+      <div class="row left"><span id="su-spin" class="spin"></span><p id="su-msg"></p></div>
+      <p id="su-elapsed" class="sub"></p>
       <pre id="su-log" class="upd-log"></pre>
-      <div class="row"><button class="primary hidden" id="su-done" data-t="su_to_login"></button><button class="ghost hidden" id="su-back" data-t="su_back"></button></div>
+      <div class="row"><button class="primary hidden" id="su-done" data-t="su_to_login"></button><button class="ghost hidden" id="su-back" data-t="su_back"></button><button class="primary hidden" id="su-reload" data-t="reload_btn"></button></div>
     </div>
     <div class="row"><button type="button" class="ghost small lang-btn"></button></div>
   </div>
@@ -345,6 +350,7 @@
           <label><span data-t="le_email"></span><input id="le-email" type="email" autocomplete="email"></label>
         </div>
         <button class="primary" id="cert-apply" data-t="apply"></button>
+        <p id="cert-job-inline" class="job-inline hidden"></p>
       </div>
       <div class="panel glass form">
         <h3 data-t="secert_title"></h3>

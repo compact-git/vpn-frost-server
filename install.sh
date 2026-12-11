@@ -116,6 +116,40 @@ if [[ -n "${VFSE_KIT_TMP:-}" ]]; then
 fi
 VERSION=$(cat "$KIT/VERSION")
 
+# Web 画面の「ターミナル」から動かしたとき: 更新の途中で Web 画面を入れ直すと、ターミナルの回線が切れて
+# このスクリプトも止まってしまう。そのため Web 画面の外(別のサービス)で動かし、進み具合をここに表示する
+from_web_terminal() {
+  local p=$$
+  while [[ -n "$p" && "$p" -gt 1 ]]; do
+    grep -qs "vfse-web" "/proc/$p/cgroup" && return 0
+    p=$(awk '/^PPid:/{print $2}' "/proc/$p/status" 2>/dev/null)
+  done
+  return 1
+}
+if [[ -z "${VFSE_INSTALL_DETACHED:-}" && -z "${VFSE_ANSWERS:-}" ]] && from_web_terminal; then
+  [[ "${VFSE_CLI:-}" == 1 ]] && die "VFSE_CLI=1 は SSH で実行してください / Run VFSE_CLI=1 over SSH."
+  run_kit=$(mktemp -d /var/tmp/vfse-kit.XXXXXX)
+  cp -a "$KIT/." "$run_kit/"
+  log=/var/log/vpn-frost-se/install.log
+  mkdir -p /var/log/vpn-frost-se; : >"$log"
+  envs=(--setenv=HOME=/root --setenv=VFSE_INSTALL_DETACHED=1 --setenv=VFSE_REEXEC=1 --setenv=VFSE_KIT_TMP="$run_kit")
+  [[ -n "${VFSE_REF:-}" ]] && envs+=(--setenv=VFSE_REF="$VFSE_REF")
+  [[ -n "${VFSE_PINNED:-}" ]] && envs+=(--setenv=VFSE_PINNED="$VFSE_PINNED")
+  systemctl reset-failed vfse-install.service >/dev/null 2>&1 || true
+  systemd-run --unit=vfse-install --collect "${envs[@]}" \
+    --property=StandardOutput=append:"$log" --property=StandardError=append:"$log" \
+    /bin/bash "$run_kit/install.sh" >/dev/null || die "導入を始められませんでした。SSH で実行してください / Could not start. Run over SSH."
+  msg "Web 画面の外で導入を進めます。途中で Web 画面が入れ直されると、このターミナルは切れます"
+  echo "   (切れても導入は続きます。結果は SSH で journalctl -u vfse-install か $log で見られます)"
+  echo "   The install continues even if this terminal disconnects."
+  trap '' HUP
+  tail -n +1 -f "$log" & tp=$!
+  while systemctl is-active -q vfse-install.service 2>/dev/null; do sleep 2; done
+  sleep 1; kill "$tp" 2>/dev/null || true
+  exit 0
+fi
+trap '' HUP
+
 # ---------- strongSwan と dnsmasq ----------
 # まず OS のパッケージから入れる。取れないとき(公開が終わった・版が消えた)や、VFSE_PINNED=1 のときは、
 # 動作を確認した版の控え(mirror/debian-13)から入れる(Debian 13 の arm64 / amd64 のみ)
@@ -207,7 +241,7 @@ if [[ $UPGRADE == 1 ]]; then
   msg "VPN Frost SE を v$VERSION に更新します(設定はそのまま)/ Upgrading to v$VERSION"
 elif [[ $KIT_SE == 1 ]]; then
   MODE=new
-  msg "前回の続きからセットアップします(SoftEther はこのキットで導入済み)/ Resuming setup"
+  msg "以前このキットで入れた SoftEther VPN を使って設定します / Using the SoftEther VPN installed by this kit"
 elif [[ -n "$SE_DIR" ]]; then
   MODE=add
   msg "既存の SoftEther が見つかりました / Found SoftEther: $SE_DIR ${SE_SVC:+(service: $SE_SVC)}"

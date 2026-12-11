@@ -215,7 +215,7 @@ Object.assign(T.ja, {
   login_hint: 'SoftEther VPN をすでに使っている場合は、SoftEther VPN の管理パスワードでログインできます。ログインしたあと「設定」で変えられます。',
   psk_show: 'キーを表示する', psk_ask: '事前共有キーを表示します。Web 管理画面のパスワードを入れてください。', psk_is: '事前共有キー: {k}',
   wifi_unused: '使っていません(有線 LAN で接続中)',
-  su_title: 'はじめの設定', su_code_hint: '導入したときに画面に出た「設定コード」(8 けたの数字)を入れてください。',
+  su_title: 'はじめの設定', su_code_hint: '導入したときに画面(SSH など)の最後に出た「設定コード」(8 けたの数字)を入れてください。忘れたときは、同じ 1 行の導入をもう一度実行すると、新しいコードが出ます。',
   su_code: '設定コード', su_next: '次へ', wrong_code: '設定コードが違います', setup_code: '設定コードを入れ直してください',
   su_existing: 'いまの SoftEther VPN', su_existing_pw: 'SoftEther VPN の管理パスワード(これが Web 管理画面のパスワードになります)',
   su_probe: '読み取る', su_hub_ike: 'IKEv2 をつなぐ仮想 HUB',
@@ -360,7 +360,7 @@ Object.assign(T.en, {
   login_hint: 'If you already use SoftEther VPN, log in with the SoftEther VPN admin password. You can change it in Settings after logging in.',
   psk_show: 'Show key', psk_ask: 'Enter the web console password to show the pre-shared key.', psk_is: 'Pre-shared key: {k}',
   wifi_unused: 'Not used (wired LAN connected)',
-  su_title: 'Initial setup', su_code_hint: 'Enter the 8-digit setup code shown when you installed.',
+  su_title: 'Initial setup', su_code_hint: 'Enter the 8-digit setup code shown at the end of the install (e.g. in SSH). If you lost it, run the same one-line install again to get a new code.',
   su_code: 'Setup code', su_next: 'Next', wrong_code: 'Wrong setup code', setup_code: 'Enter the setup code again',
   su_existing: 'Current SoftEther VPN', su_existing_pw: 'SoftEther VPN admin password (becomes the web console password)',
   su_probe: 'Read', su_hub_ike: 'Virtual HUB for IKEv2',
@@ -459,7 +459,7 @@ Object.assign(T.en, {
 function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
 Object.assign(T.ja, {
   tap_close: '押すと閉じます',
-  cj_run_le: 'Let\'s Encrypt の証明書を取得しています(数分かかります)。この画面を閉じても、取得は続きます。',
+  cj_run_le: 'Let\'s Encrypt の証明書を取得しています。この画面を閉じても、取得は続きます。',
   cj_run_own: '自前CA の証明書を用意しています。',
   cj_ok_switch: '証明書を「{m}」に切り替えました。',
   cj_ok_renew: '「{m}」の証明書を作り直しました。',
@@ -470,6 +470,11 @@ Object.assign(T.ja, {
   su_pw_current: 'いまの SoftEther VPN の管理パスワード',
   su_pw_hint_keep: 'この SoftEther VPN には、すでに管理パスワードが決まっています(前に入れたときのものなど)。そのパスワードを入れてください。Web 管理画面のパスワードも同じになります。あとで「設定」で変えられます。',
   su_need_pw: 'パスワードを入れてください',
+  elapsed: '(経過 {t})', elapsed_le: '(経過 {t}。ふつう 2〜5 分)',
+  cj_reload: 'Web 画面の証明書も入れ替わるので、まもなく自動で読み込み直します。証明書の警告が出たら、そのまま進んでください。',
+  reload_in: '{n} 秒後に自動で読み込み直します(証明書の警告が出たら、そのまま進んでください)。',
+  lost_conn: 'サーバーから返事がありません。Web 画面の証明書が入れ替わったか、Web 画面が入れ直されているところです。「再読み込み」を押してください(証明書の警告が出たら、そのまま進んでください)。',
+  reload_btn: '再読み込み',
   lic_title: 'ライセンス', lic_hint: 'VPN Frost SE と、いっしょに使っているソフトウェアのライセンスです。版は、このサーバーで使っているものです。',
   lic_sw: 'ソフトウェア', lic_use: '使いみち', lic_license: 'ライセンス',
   lic_u_vfse: 'このキット本体(Web 管理画面・設定・見張り)', lic_u_se: 'VPN サーバー(L2TP/IPsec・OpenVPN・MS-SSTP など、ユーザー)',
@@ -486,7 +491,7 @@ Object.assign(T.ja, {
 });
 Object.assign(T.en, {
   tap_close: 'Tap to close',
-  cj_run_le: 'Getting a Let\'s Encrypt certificate (takes a few minutes). It continues even if you close this page.',
+  cj_run_le: 'Getting a Let\'s Encrypt certificate. It continues even if you close this page.',
   cj_run_own: 'Preparing the own-CA certificate.',
   cj_ok_switch: 'Switched the certificate to "{m}".',
   cj_ok_renew: 'Reissued the "{m}" certificate.',
@@ -497,6 +502,11 @@ Object.assign(T.en, {
   su_pw_current: 'Current SoftEther VPN admin password',
   su_pw_hint_keep: 'This SoftEther VPN already has an admin password (e.g. from a previous install). Enter it; it also becomes the web console password. You can change it later in Settings.',
   su_need_pw: 'Enter the password',
+  elapsed: '(elapsed {t})', elapsed_le: '(elapsed {t}; usually 2–5 minutes)',
+  cj_reload: 'The web console certificate changes too, so the page reloads automatically shortly. If the browser warns about the certificate, continue.',
+  reload_in: 'Reloading in {n} s (if the browser warns about the certificate, continue).',
+  lost_conn: 'No answer from the server. The web console certificate changed or the web console is restarting. Press "Reload" (if the browser warns about the certificate, continue).',
+  reload_btn: 'Reload',
   lic_title: 'Licenses', lic_hint: 'Licenses of VPN Frost SE and the software it works with. Versions are those used on this server.',
   lic_sw: 'Software', lic_use: 'Used for', lic_license: 'License',
   lic_u_vfse: 'This kit (web console, setup, guard)', lic_u_se: 'VPN server (L2TP/IPsec, OpenVPN, MS-SSTP, users)',
@@ -591,6 +601,7 @@ function ago(iso) {
   if (s < 86400) return t('ago_h', { n: Math.round(s / 3600) });
   return t('ago_d', { n: Math.round(s / 86400) });
 }
+function fmtElapsed(ms) { const s = Math.floor(ms / 1000); return LANG === 'ja' ? (s >= 60 ? Math.floor(s / 60) + '分' : '') + (s % 60) + '秒' : (s >= 60 ? Math.floor(s / 60) + 'm ' : '') + (s % 60) + 's'; }
 function SP() { return LANG === 'ja' ? '' : ' '; }
 function fmtDate(iso) { return iso ? new Date(iso).toLocaleString(LANG === 'ja' ? 'ja-JP' : 'en-US') : '-'; }
 
@@ -968,38 +979,64 @@ $('#cakey-import').addEventListener('click', async () => {
 });
 
 // 証明書の切り替え・作り直しの進み具合(Web UI が途中で再起動しても、結果を読み直して出す)
-let certJobTimer = null;
+let certJobTimer = null, CJ_FAILS = 0, CJ_LOST = false, CJ_PHASE = null, CJ_LAST = 0;
 function certModeName(m) { return m === 'letsencrypt' ? "Let's Encrypt" : t('ownca'); }
 function drawCertJob(job) {
   const bar = $('#certjob-note');
   const on = AUTHED && !!job;
   bar.classList.toggle('hidden', !on);
-  if (!on) { clearInterval(certJobTimer); certJobTimer = null; return; }
+  if (!on) { clearInterval(certJobTimer); certJobTimer = null; $('#cert-job-inline').classList.add('hidden'); return; }
   const run = job.state === 'running';
+  // 証明書が入れ替わったら Web 画面も入れ直されるので、少し待って自動で読み込み直す(1 回だけ)
+  if (job.state === 'ok' && job.reload && CJ_PHASE === null) {
+    let reloadedFor = null; try { reloadedFor = sessionStorage.getItem('vfse-cj-reloaded'); } catch (e) { /* */ }
+    if (reloadedFor === String(job.time) || Date.now() / 1000 - job.time > 120) {
+      CJ_PHASE = 'done'; api('certjob/seen', {}).catch(() => {});
+    } else {
+      CJ_PHASE = 'scheduled';
+      try { sessionStorage.setItem('vfse-cj-reloaded', String(job.time)); } catch (e) { /* */ }
+      setTimeout(async () => { try { await api('certjob/seen', {}); } catch (e) { /* */ } location.reload(); }, 12000);
+    }
+  }
   bar.classList.toggle('run', run); bar.classList.toggle('ok', job.state === 'ok'); bar.classList.toggle('ng', job.state === 'failed');
   let title;
-  if (run) title = t(job.mode === 'letsencrypt' ? 'cj_run_le' : 'cj_run_own');
+  if (run) title = t(job.mode === 'letsencrypt' ? 'cj_run_le' : 'cj_run_own') + SP() + t(job.mode === 'letsencrypt' ? 'elapsed_le' : 'elapsed', { t: fmtElapsed(Math.max(0, Date.now() - (job.started || job.time) * 1000)) });
   else if (job.state === 'ok') title = t(job.action === 'renew' ? 'cj_ok_renew' : 'cj_ok_switch', { m: certModeName(job.mode) });
   else title = t(job.action === 'renew' ? 'cj_ng_renew' : 'cj_ng_switch', { m: certModeName(job.mode) });
+  if (job.state === 'ok' && CJ_PHASE === 'scheduled') title += ' ' + t('cj_reload');
+  if (CJ_LOST) title = t('lost_conn');
   $('#certjob-title').textContent = title;
+  $('#certjob-reload').classList.toggle('hidden', !CJ_LOST);
+  const inl = $('#cert-job-inline');
+  inl.textContent = title; inl.classList.toggle('hidden', false); inl.className = 'job-inline ' + (run ? 'run' : job.state === 'ok' ? 'ok' : 'ng');
   const err = $('#certjob-err');
   err.textContent = job.state === 'failed' ? t('cj_reason') + (job.error === 'interrupted' ? t('cj_interrupted') : job.error) : '';
   err.classList.toggle('hidden', job.state !== 'failed');
   $('#certjob-spin').classList.toggle('hidden', !run);
   $('#certjob-close').classList.toggle('hidden', run);
   $('#cert-apply').disabled = run; $('#cert-renew').disabled = run;
-  if (run && !certJobTimer) certJobTimer = setInterval(pollCertJob, 3000);
+  if (run && !certJobTimer) certJobTimer = setInterval(pollCertJob, 1000);
   if (!run && certJobTimer) { clearInterval(certJobTimer); certJobTimer = null; }
 }
 async function pollCertJob() {
+  // 1 秒ごとに経過時間を出し、3 秒ごとにサーバーに尋ねる
+  if (STATE && STATE.cert_job && Date.now() - CJ_LAST < 3000) { drawCertJob(STATE.cert_job); return; }
+  CJ_LAST = Date.now();
   try {
-    const j = await api('certjob');
+    const r = await fetch('api/certjob', { credentials: 'same-origin' });
+    if (!r.ok) throw new Error('http');
+    const j = await r.json();
+    CJ_FAILS = 0; CJ_LOST = false;
     const was = STATE && STATE.cert_job && STATE.cert_job.state;
     if (STATE) STATE.cert_job = j.job;
     drawCertJob(j.job);
-    if (was === 'running' && j.job && j.job.state !== 'running') { certSel = null; loadState(); }
-  } catch (e) { /* Web UI が入れ直されている間は、つながるまで待つ */ }
+    if (was === 'running' && j.job && j.job.state !== 'running') { certSel = null; if (!j.job.reload) loadState(); }
+  } catch (e) {
+    // Web 画面が入れ直されている間はつながらない。1 分たってもつながらなければ、再読み込みを案内する
+    if (++CJ_FAILS >= 20 && !CJ_LOST) { CJ_LOST = true; if (STATE && STATE.cert_job) drawCertJob(STATE.cert_job); }
+  }
 }
+$('#certjob-reload').addEventListener('click', () => location.reload());
 $('#certjob-close').addEventListener('click', async () => {
   try { await api('certjob/clear', {}); } catch (e) { /* */ }
   if (STATE) STATE.cert_job = null;
@@ -1106,7 +1143,6 @@ function drawPending() {
     $('#net-pending-btns').classList.toggle('hidden', !AUTHED);
   }
   // 上に固定したお知らせの下に、メニューが隠れないようにする
-  document.body.style.setProperty('--pend-h', on ? bar.offsetHeight + 'px' : '0px');
 }
 window.addEventListener('resize', () => drawPending());
 async function checkPending() {
@@ -1410,7 +1446,6 @@ function drawNotice(vpn) {
   }
   const on = AUTHED && !!((n && (n.items || []).length) || err);
   bar.classList.toggle('hidden', !on);
-  document.body.style.setProperty('--guard-h', on ? bar.offsetHeight + 'px' : '0px');
 }
 async function checkNotice() {
   if (!AUTHED) return drawNotice(null);
@@ -1722,21 +1757,44 @@ $('#su-form').addEventListener('submit', async ev => {
   try { await setupApi('run', { answers: a }); } catch (e) { err.textContent = e.message; return; }
   $('#su-form').classList.add('hidden'); $('#su-progress').classList.remove('hidden');
   $('#su-msg').textContent = t('su_running'); $('#su-done').classList.add('hidden'); $('#su-back').classList.add('hidden');
+  $('#su-reload').classList.add('hidden'); $('#su-spin').classList.remove('hidden');
+  const started = Date.now();
+  let fails = 0;
+  const tick = setInterval(() => { $('#su-elapsed').textContent = t('elapsed', { t: fmtElapsed(Date.now() - started) }); }, 1000);
   for (;;) {
     await new Promise(r => setTimeout(r, 2500));
     let j = null;
     try { const r = await fetch('api/setup/status', { credentials: 'same-origin' }); if (r.ok) j = await r.json(); } catch (e) { /* 入れ直し中 */ }
-    if (!j) continue;
+    if (!j) {
+      // 返事がないまま 1 分たったら、何をすればよいかを出す(Web 画面の証明書が入れ替わったときなど)
+      if (++fails >= 24) { $('#su-msg').textContent = t('lost_conn'); $('#su-reload').classList.remove('hidden'); }
+      continue;
+    }
+    fails = 0; $('#su-reload').classList.add('hidden');
     $('#su-log').textContent = j.log || ''; $('#su-log').scrollTop = $('#su-log').scrollHeight;
-    if (!j.running && j.result) {
-      if (j.result.exit === 0) { $('#su-msg').textContent = t('su_ok'); $('#su-done').classList.remove('hidden'); }
-      else { $('#su-msg').textContent = t('su_failed'); $('#su-back').classList.remove('hidden'); }
+    if (j.result) {
+      clearInterval(tick); $('#su-spin').classList.add('hidden');
+      if (j.result.exit === 0) {
+        $('#su-done').classList.remove('hidden');
+        // 設定の最後に Web 画面の証明書が入れ替わるので、少し待ってから自動で読み込み直す
+        let n = 15;
+        const cd = setInterval(() => {
+          $('#su-msg').textContent = t('su_ok') + ' ' + t('reload_in', { n });
+          if (--n < 0) { clearInterval(cd); location.href = '/'; }
+        }, 1000);
+      } else { $('#su-msg').textContent = t('su_failed'); $('#su-back').classList.remove('hidden'); }
       break;
     }
   }
 });
+$('#su-reload').addEventListener('click', () => { location.href = '/'; });
 $('#su-done').addEventListener('click', () => { location.href = '/'; });
 $('#su-back').addEventListener('click', () => { $('#su-progress').classList.add('hidden'); $('#su-form').classList.remove('hidden'); });
+
+// 上に浮かせた知らせの高さぶん、見出しを下げる
+try {
+  new ResizeObserver(() => document.body.style.setProperty('--bars-h', $('#topbars').offsetHeight + 'px')).observe($('#topbars'));
+} catch (e) { /* 古いブラウザ */ }
 
 // ---------- 起動 ----------
 let timer;

@@ -8,6 +8,7 @@ import re
 import secrets
 import subprocess
 import sys
+import time
 
 from . import __version__
 from . import certs
@@ -332,6 +333,7 @@ def setup(args):
         certs.setup(cfg)
     except Exception as e:
         print("証明書の用意に失敗しました / Certificate failed: %s" % e)
+        CERT_NOTE["le_failed"] = certs.short_error(e)[-300:]
         if cfg["cert_mode"] == "letsencrypt" and _ask_yes("cert_fallback", "自前CA に切り替えて続けますか / Fall back to own CA?"):
             certs.setup(cfg, "ownca")
         else:
@@ -363,25 +365,52 @@ SETUP_FILE = os.path.join(C.STATE_DIR, "setup.json")
 def setup_wait(args):
     """ブラウザで初期設定するための準備: 設定コードを決めて表示する(コードそのものは保存しない)。"""
     import hashlib
-    import time
     code = "%04d-%04d" % (secrets.randbelow(10000), secrets.randbelow(10000))
     data = {"mode": args.mode, "softether_dir": args.softether_dir, "service": args.service or "",
             "code_sha256": hashlib.sha256(code.encode()).hexdigest(), "created": time.time()}
     C.write_private(SETUP_FILE, json.dumps(data))
-    ips = _local_ips()
+    lan, vpn = _web_addrs()
+    B, Y, C_, R = "\033[1m", "\033[1;33m", "\033[1;36m", "\033[0m"
+    if not sys.stdout.isatty():
+        B = Y = C_ = R = ""
     print("")
-    print("=" * 60)
+    print("=" * 64)
     print("  ここからはブラウザで設定します / Continue in your browser")
     print("")
-    for ip in ips[:3]:
-        print("    https://%s:9443/" % ip)
+    print("  1. 同じ LAN のパソコンかスマホのブラウザで、次のアドレスを開きます")
+    for ip in lan[:3]:
+        print("       " + C_ + "https://%s:9443/" % ip + R)
+    for ip in vpn[:1]:
+        print("       https://%s:9443/  (VPN 接続中の端末から開くとき)" % ip)
+    print("     証明書の警告が出たら、そのまま進んでください。")
+    print("     The browser warns about the certificate; continue anyway.")
     print("")
-    print("  設定コード / Setup code:  %s" % code)
+    print("  2. 次の「設定コード」をブラウザに入れます / Enter this setup code:")
     print("")
-    print("  証明書の警告が出たら、そのまま進んでください。")
-    print("  The browser warns about the certificate; continue anyway.")
-    print("  コードを忘れたら、同じ 1 行の導入をもう一度実行すると新しいコードが出ます。")
-    print("=" * 60)
+    print("       " + Y + "+-----------------+" + R)
+    print("       " + Y + "|                 |" + R)
+    print("       " + Y + "|    " + B + code + R + Y + "    |" + R)
+    print("       " + Y + "|                 |" + R)
+    print("       " + Y + "+-----------------+" + R)
+    print("")
+    print("     この画面は閉じずに、コードを控えておいてください。")
+    print("     コードを忘れたら、同じ 1 行の導入をもう一度実行すると新しいコードが出ます。")
+    print("=" * 64)
+
+
+def _web_addrs():
+    """Web 画面を開くアドレス(LAN 側と、VPN 接続中の端末から開く側)。"""
+    lan, vpn = [], []
+    r = subprocess.run(["ip", "-o", "-4", "addr", "show"], capture_output=True, text=True)
+    for line in r.stdout.splitlines():
+        parts = line.split()
+        if len(parts) < 4 or parts[1] == "lo":
+            continue
+        ip = parts[3].split("/")[0]
+        (vpn if parts[1].startswith("tap_") else lan).append(ip)
+    if not lan and not vpn:
+        lan = _local_ips()
+    return lan, vpn
 
 
 def _check_admin(cfg):
@@ -397,10 +426,20 @@ def _local_ips():
     return [ip for ip in r.stdout.split() if ":" not in ip]
 
 
+CERT_NOTE = {}
+
+
 def print_summary(cfg):
-    ips = _local_ips()
+    lan, _vpn = _web_addrs()
     print("\n=== 完了 / Done ===")
-    print("Web UI: " + "  ".join("https://%s:%d/" % (ip, cfg["web_port"]) for ip in ips[:3]))
+    print("Web UI: " + "  ".join("https://%s:%d/" % (ip, cfg["web_port"]) for ip in lan[:3]))
+    if cfg.get("cert_mode") == "letsencrypt":
+        print("証明書: 「Let's Encrypt」を取得しました / Certificate: Let's Encrypt")
+    elif CERT_NOTE.get("le_failed"):
+        print("証明書: Let's Encrypt を取得できなかったので、「自前CA」にしました / Certificate: own CA (Let's Encrypt failed)")
+        print("  理由 / Reason: %s" % CERT_NOTE["le_failed"])
+    else:
+        print("証明書: 「自前CA」を作りました / Certificate: own CA")
     print("ログインは Web 管理画面のパスワードです(SoftEther VPN の管理パスワードと同じ)/ Log in with the web console password.")
     print("ルーターで次のポートをこのサーバーへ転送してください / Forward these ports to this server:")
     print("  UDP 500, UDP 4500(IKEv2 / L2TP over IPsec)")
@@ -459,6 +498,7 @@ def cmd_cert(args):
     elif args.action in ("switch", "renew") and args.job:
         # Web UI から頼まれた操作。進み具合と結果をファイルに残す
         mode = args.mode or cfg["cert_mode"]
+        os.environ["VFSE_NO_WEB_RESTART"] = "1"
         certs.job_write(action=args.action, mode=mode, state="running", error="",
                         step="le" if mode == "letsencrypt" else "own")
         try:
@@ -471,7 +511,10 @@ def cmd_cert(args):
         except Exception as e:  # noqa
             certs.job_write(state="failed", error=certs.short_error(e))
             sys.exit(1)
-        certs.job_write(state="ok", mode=C.load()["cert_mode"])
+        # 結果を画面に届けてから、Web 画面を入れ直す(証明書が入れ替わるため。画面は自動で読み込み直す)
+        certs.job_write(state="ok", mode=C.load()["cert_mode"], reload=True)
+        time.sleep(6)
+        subprocess.run(["systemctl", "try-restart", "vfse-web.service"], capture_output=True)
     elif args.action == "switch":
         if args.challenge:
             cfg["le_challenge"] = args.challenge
