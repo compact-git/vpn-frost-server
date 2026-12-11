@@ -23,11 +23,11 @@ Android 12 以降のように、標準で選べる VPN の種類が限られる�
 | IKEv2 の認証 | ユーザー名とパスワード(EAP-MSCHAPv2) |
 | ユーザー管理 | SoftEther の仮想 HUB のユーザーがそのまま IKEv2 でも使えます。Server Manager で追加したユーザーも約 1 分で反映(パスワードの入れ直しは不要) |
 | 管理画面 | ブラウザで開く Web UI(ログインは Web 管理画面のパスワード = SoftEther VPN の管理パスワード)(日本語 / 英語。ブラウザの言語で自動切替)。Server Manager や Windows 機は不要 |
-| 証明書 | **自前CA** と **Let's Encrypt** から導入者ごとに選択。あとから Web UI で切り替え可能 |
+| 証明書 | **自前CA** と **Let's Encrypt** から導入者ごとに選択。あとから Web UI で切り替え可能(取得の進み具合と結果を画面に表示)。Let's Encrypt の中間証明書も 1 枚ずつ端末に送ります |
 | MyDNS | IP の定期通知(IP が変わったらすぐ、変わらなくても 1 時間ごと)、Let's Encrypt の DNS 認証 |
 | VPN の方式 | IKEv2 と SoftEther の IPsec(L2TP over IPsec、EtherIP / L2TPv3 over IPsec)を Web UI で切り替え(同じポートを使うのでどちらか一方)。OpenVPN・MS-SSTP は一緒に使えます。新規は IKEv2、既存の SoftEther への追加はいまの方式を引き継ぎます |
 | 設定の見張り | Web UI で決めた方式の設定を守ります。Server Manager やコマンドなど Web UI 以外から変えられたら 1 分以内に元に戻し、どこが変えられたかを画面の一番上で知らせます |
-| つなぐ先の名前 | MyDNS の名前・自分のドメイン・固定のグローバル IP アドレス。ほかの名前(SoftEther のダイナミック DNS の名前など)も一緒に受け付けられます(自前CA の証明書に両方入れます) |
+| サーバーのアドレス | 端末が外からつなぐときのアドレス。ふつうはダイナミック DNS の名前(例:`myvpn.mydns.jp`)。固定のグローバル IP アドレスがあるときは、その IP アドレスか、それを指す自分のドメインでも可。別のアドレス(前から使っている SoftEther のダイナミック DNS の名前など)でもつなげるようにできます(ふつうは空。自前CA の証明書に両方入れます) |
 | SoftEther のダイナミック DNS | 状態の表示、名前の変更、使う / 使わないの切り替え(MyDNS や固定 IP なら不要) |
 | 既存の SoftEther への追加 | いまの SoftEther の様子(仮想 HUB・ユーザー・使っている方式・ブリッジ)を読み取り、何がどうなるかを説明してから導入。IKEv2 の端末を LAN と同じネットワークに置くこともできます |
 | ルーターの設定 | 転送するポートを方式に合わせて表示。UPnP でルーターに自動で頼むボタン、回線の種類(DS-Lite・CGNAT など)の判別、IPv6 での受け入れ |
@@ -51,7 +51,9 @@ Android 12 以降のように、標準で選べる VPN の種類が限られる�
 | Windows 10 / 11(IKEv2) | 確認済み |
 | iPhone / iPad / Mac(IKEv2) | 確認済み |
 | L2TP/IPsec への切り替え(前の環境の端末設定のまま) | 確認済み |
-| Linux(NetworkManager) | 未確認 |
+| Let's Encrypt の証明書の取得(MyDNS の DNS 認証) | 確認済み |
+| Let's Encrypt の証明書での IKEv2(Android・iPhone・Mac・Windows) | 確認済み |
+| Linux(NetworkManager) | |
 
 <a id="pi-kit"></a>
 ## Raspberry Pi キット(コマンド不要)
@@ -73,7 +75,7 @@ curl -fsSL https://raw.githubusercontent.com/compact-git/vpn-frost-server/main/i
 ```
 
 終わると、Web 画面のアドレスと **設定コード**(8 けたの数字)が表示されます。
-ブラウザでそのアドレスを開き、設定コードを入れると、残りの設定(パスワード・つなぐ先の名前・証明書など)をブラウザで行えます。
+ブラウザでそのアドレスを開き、設定コードを入れると、残りの設定(パスワード・サーバーのアドレス・証明書など)をブラウザで行えます。
 画面で質問に答えたいときは、`sudo VFSE_CLI=1 bash` のように `VFSE_CLI=1` を付けて実行します。
 
 - SoftEther VPN が入っていなければ、ソースからビルドして入れます(Raspberry Pi では 10 分ほどかかります)
@@ -82,9 +84,9 @@ curl -fsSL https://raw.githubusercontent.com/compact-git/vpn-frost-server/main/i
 
 設定すること(ブラウザ、または画面の質問):
 
-1. Web 管理画面のパスワード(新規の場合は決める。SoftEther VPN をすでに使っている場合は、その管理パスワード。ログイン後に「設定」で変えられます)
+1. Web 管理画面のパスワード(新規の場合は決める。SoftEther VPN をすでに使っている場合や、取り外して入れ直した場合は、いまの SoftEther VPN の管理パスワード。ログイン後に「設定」で変えられます)
 2. 仮想 HUB
-3. つなぐ先の名前(例:`myvpn.mydns.jp`。自分のドメインや固定のグローバル IP アドレスでも可)と、MyDNS のマスターID・パスワード
+3. サーバーのアドレス(端末が外からつなぐときのアドレス。例:`myvpn.mydns.jp`。固定のグローバル IP アドレスか、それを指す自分のドメインでも可)と、MyDNS のマスターID・パスワード
 4. 証明書の方式(自前CA / Let's Encrypt。IP アドレスのときは自前CA)
 5. 端末に配る DNS(初期値は LAN の DHCP サーバーが配っている DNS)
 6. 最初のユーザー
@@ -160,7 +162,15 @@ sudo /opt/vpn-frost-se/uninstall.sh            # 設定・証明書は残す
 sudo /opt/vpn-frost-se/uninstall.sh --purge    # 設定・証明書も消す
 ```
 
-SoftEther VPN 本体とユーザーは残ります。`--purge` のときは、Wi-Fi の対策(`/etc/modprobe.d/vfse-brcmfmac.conf` と Wi-Fi の省電力オフ)も外します(部品の設定は次の起動から元に戻ります)。VPN の方式(L2TP/IPsec のオン・オフなど)は、そのときの状態のまま SoftEther に残ります。
+SoftEther VPN 本体とユーザーは残ります。
+
+入れ直すときは、導入と同じ 1 行を実行します(Web UI の「設定」の一番下にも出ています)。設定・証明書を残して外したときは、元の設定のまま動きます。`--purge` で外したときは、ブラウザでの初期設定からやり直します(パスワードは、いまの SoftEther VPN の管理パスワードを入れます)。
+
+```
+curl -fsSL https://raw.githubusercontent.com/compact-git/vpn-frost-server/main/install.sh | sudo bash
+```
+
+`--purge` のときは、Wi-Fi の対策(`/etc/modprobe.d/vfse-brcmfmac.conf` と Wi-Fi の省電力オフ)も外します(部品の設定は次の起動から元に戻ります)。VPN の方式(L2TP/IPsec のオン・オフなど)は、そのときの状態のまま SoftEther に残ります。
 
 ## 控え(mirror)について
 
@@ -185,5 +195,5 @@ SoftEther VPN・strongSwan などが将来入手できなくなったときや�
 ## ライセンス
 
 - このキット本体は MIT ライセンスです(`Copyright (c) compact`。[`LICENSE`](LICENSE))
-- 導入時に取得する第三者のソフトウェアと、そのライセンスは [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) にまとめています
+- 導入時に取得する第三者のソフトウェアと、そのライセンスは [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) にまとめています(Web UI の「設定」の一番下の「ライセンス」にも、このサーバーで使っている版といっしょに出ます)
 - SoftEther は SoftEther Corporation、Raspberry Pi は Raspberry Pi Ltd、Windows は Microsoft Corporation、iPhone・iPad・Mac は Apple Inc.、Android は Google LLC の商標または登録商標です

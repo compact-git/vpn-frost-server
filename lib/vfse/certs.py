@@ -195,8 +195,40 @@ def current_files(cfg):
     return OWN_CERT, OWN_KEY, CA_CERT
 
 
+def split_pem(path):
+    """PEM ファイルの中の証明書を 1 枚ずつに分ける(Let's Encrypt の chain.pem は 2 枚入り)。"""
+    with open(path, encoding="utf-8") as f:
+        txt = f.read()
+    out, cur = [], None
+    for line in txt.splitlines():
+        if line.startswith("-----BEGIN CERTIFICATE-----"):
+            cur = [line]
+        elif cur is not None:
+            cur.append(line)
+            if line.startswith("-----END CERTIFICATE-----"):
+                out.append("\n".join(cur) + "\n")
+                cur = None
+    return out
+
+
+def _place_split(certs_pem, d, base, ext):
+    """1 枚ずつ別のファイルに置く(strongSwan・SoftEther は 1 つのファイルから 1 枚しか読まないため)。
+    1 枚目は base.ext、2 枚目から base-2.ext …。前に置いた余りのファイルは消す。"""
+    names = [base + ext] + ["%s-%d%s" % (base, i, ext) for i in range(2, len(certs_pem) + 1)]
+    for n, pem in zip(names, certs_pem):
+        C.write_private(os.path.join(d, n), pem, 0o644)
+    for f in os.listdir(d):
+        stale = f.startswith(base + "-") and f.endswith(ext) and f not in names
+        # 以前の手直し(vfse-le-N.pem)も片づける
+        if stale or (f.startswith("vfse-le-") and f.endswith(".pem")):
+            os.unlink(os.path.join(d, f))
+
+
 def deploy(cfg):
     """選ばれている方式の証明書を strongSwan と Web UI 用の場所に置き、読み込み直す。"""
+    # Let's Encrypt に切り替える途中で certbot から呼ばれたときは何もしない(切り替えの最後に置く)
+    if os.environ.get("VFSE_CERT_SWITCHING"):
+        return
     cert, key, chain = current_files(cfg)
     for p in (cert, key, chain):
         if not os.path.exists(p):
@@ -205,10 +237,11 @@ def deploy(cfg):
     shutil.copyfile(cert, os.path.join(d, "x509", W.SERVER_CERT))
     with open(key, encoding="utf-8") as f:
         C.write_private(os.path.join(d, "private", W.SERVER_KEY), f.read())
-    shutil.copyfile(chain, os.path.join(d, "x509ca", W.CA_CERT))
+    chain_certs = split_pem(chain)
+    _place_split(chain_certs, os.path.join(d, "x509ca"), W.CA_CERT[:-4], ".pem")
     # Web UI 用(証明書の後ろに中間証明書をつなげる)
-    with open(cert, encoding="utf-8") as a, open(chain, encoding="utf-8") as b:
-        full = a.read().rstrip("\n") + "\n" + b.read()
+    with open(cert, encoding="utf-8") as a:
+        full = a.read().rstrip("\n") + "\n" + "".join(chain_certs)
     C.write_private(os.path.join(C.ETC_DIR, "web.pem"), full, 0o600)
     with open(key, encoding="utf-8") as f:
         C.write_private(os.path.join(C.ETC_DIR, "web.key"), f.read())
@@ -239,11 +272,14 @@ def to_softether(cfg):
     d = os.path.join(cfg.get("softether_dir", ""), "chain_certs")
     if os.path.isdir(cfg.get("softether_dir", "")):
         os.makedirs(d, exist_ok=True)
-        target = os.path.join(d, "vfse-chain.crt")
-        if cfg["cert_mode"] == "letsencrypt":
-            shutil.copyfile(chain, target)
-        elif os.path.exists(target):
-            os.unlink(target)
+        # Let's Encrypt の中間証明書は 2 枚(YR1 と、ISRG Root X1 の署名つきの Root YR)。1 枚ずつ置く
+        pems = split_pem(chain) if cfg["cert_mode"] == "letsencrypt" else []
+        if pems:
+            _place_split(pems, d, "vfse-chain", ".crt")
+        else:
+            for f in os.listdir(d):
+                if f.startswith("vfse-chain") and f.endswith(".crt"):
+                    os.unlink(os.path.join(d, f))
     return True
 
 
@@ -254,12 +290,63 @@ def setup(cfg, mode=None):
     # 自前CA はどちらの方式でも作っておく(切り替えたときに作り直さなくて済むように)
     ensure_ca(names)
     if mode == "letsencrypt":
-        le_obtain(cfg)
+        os.environ["VFSE_CERT_SWITCHING"] = "1"
+        try:
+            le_obtain(cfg)
+        finally:
+            os.environ.pop("VFSE_CERT_SWITCHING", None)
     elif not os.path.exists(OWN_CERT) or cert_names(OWN_CERT) != names:
         issue_own(names)
     cfg["cert_mode"] = mode
     C.save(cfg)
     deploy(cfg)
+
+
+# ---------- 時間のかかる操作(切り替え・作り直し)の進み具合 ----------
+# Web UI の外(systemd-run)で動かし、進み具合と結果をファイルに残す。
+# Web UI が途中で再起動しても、画面は結果を読み直して表示できる。
+JOB_FILE = os.path.join(C.STATE_DIR, "cert-job.json")
+JOB_UNIT = "vfse-cert"
+
+
+def job_write(**kw):
+    import json
+    import time
+    d = job_read() or {}
+    d.update(kw)
+    d["time"] = int(time.time())
+    C.write_private(JOB_FILE, json.dumps(d, ensure_ascii=False), 0o600)
+
+
+def job_read():
+    import json
+    try:
+        with open(JOB_FILE, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def job_running():
+    r = subprocess.run(["systemctl", "is-active", JOB_UNIT + ".service"], capture_output=True, text=True)
+    return r.stdout.strip() in ("active", "activating")
+
+
+def job_status():
+    d = job_read()
+    if not d:
+        return None
+    # 途中で止まった(電源が切れたなど)ときは、失敗として見せる
+    if d.get("state") == "running" and not job_running():
+        d["state"] = "failed"
+        d["error"] = d.get("error") or "interrupted"
+    return d
+
+
+def short_error(e):
+    """画面に出す失敗の理由(長いときは後ろを残す)。"""
+    msg = str(e).strip()
+    return msg[-600:]
 
 
 # ---------- 情報 ----------

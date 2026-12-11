@@ -32,10 +32,12 @@ systemctl daemon-reload
 rm -f /etc/swanctl/conf.d/vfse.conf /etc/swanctl/conf.d/vfse-secrets.conf \
       /etc/swanctl/x509/vfse-server.pem /etc/swanctl/x509ca/vfse-ca.pem /etc/swanctl/private/vfse-server.key \
       /etc/strongswan.d/charon/vfse.conf /etc/sysctl.d/90-vpn-frost-se.conf /etc/sysctl.d/91-vpn-frost-se-lan.conf
+rm -f /etc/swanctl/x509ca/vfse-ca-*.pem /etc/swanctl/x509ca/vfse-le-*.pem
 swanctl --load-all --clear --noprompt >/dev/null 2>&1 || true
 nft delete table inet vfse >/dev/null 2>&1 || true
 
 rm -rf /opt/vpn-frost-se /usr/local/sbin/vfse /usr/local/sbin/vfse-wifi-watch
+REINSTALL='curl -fsSL https://raw.githubusercontent.com/compact-git/vpn-frost-server/main/install.sh | sudo bash'
 if [[ "${1:-}" == "--purge" ]]; then
   rm -rf /etc/vpn-frost-se /var/lib/vpn-frost-se
   certbot delete --cert-name vfse --non-interactive >/dev/null 2>&1 || true
@@ -47,3 +49,5 @@ else
   echo "設定と証明書は /etc/vpn-frost-se と /var/lib/vpn-frost-se に残しています / Settings kept."
 fi
 echo "VPN Frost SE を外しました。SoftEther VPN はそのまま動いています / Removed. SoftEther VPN is untouched."
+echo "もう一度入れるときは、次のコマンドを動かします / To install again:"
+echo "  $REINSTALL"

@@ -34,7 +34,7 @@ const T = {
     confirm_del: '{u} を削除しますか?SoftEther と IKEv2 の両方で使えなくなります。',
     no_users: 'ユーザーがいません',
     softether_sessions: 'SoftEther(SoftEther クライアント / OpenVPN / SSTP など)', none: 'ありません',
-    cert_now: '現在の証明書', cert_mode: '方式', ownca: '自前CA', host: 'サーバー名', ca_key: 'CA の秘密鍵',
+    cert_now: '現在の証明書', cert_mode: '方式', ownca: '自前CA', host: 'サーバーのアドレス', ca_key: 'CA の秘密鍵',
     present: 'このサーバーにあります', absent: '取り外し済み(自動更新できません)',
     cert_renew: '証明書を作り直す',
     cert_switch: '方式の切り替え',
@@ -67,7 +67,7 @@ const T = {
     net_apply: 'この設定にする', net_confirm: '確定する', net_revert: '今すぐ元に戻す',
     net_pending: 'ネットワークの変更を試しています。この画面が開けているなら「確定する」を押してください。押さないと、あと {s} 秒で元の設定に戻ります。',
     net_pending_login: 'ネットワークの変更を試しています。ログインして「確定する」を押してください。押さないと、あと {s} 秒で元の設定に戻ります。',
-    ip_now_is: 'いまの設定: {m}', ip_unsaved: 'まだ反映していません。「この設定にする」を押すと変わります。', ip_same: 'いまと同じ設定です。',
+    ip_now_is: 'いまの設定:「{m}」。', ip_unsaved: 'まだ反映していません。「この設定にする」を押すと変わります。', ip_same: 'いまと同じ設定です。',
     net_moved: '新しいアドレスに移ります: {u}(開けたら「確定する」を押してください。{s} 秒以内に押さないと元に戻ります)',
     net_confirm_change: '{d} の設定を変えます。画面とのつながりが一度切れることがあります。続けますか?',
     net_confirm_off: '{d} を使わないようにします。この画面がこのアダプター経由なら、つながりが切れます({s} 秒後に自動で元に戻ります)。続けますか?',
@@ -113,7 +113,7 @@ const T = {
     confirm_del: 'Delete {u}? The user can no longer connect with SoftEther or IKEv2.',
     no_users: 'No users',
     softether_sessions: 'SoftEther (SoftEther client / OpenVPN / SSTP etc.)', none: 'None',
-    cert_now: 'Current certificate', cert_mode: 'Type', ownca: 'Own CA', host: 'Server name', ca_key: 'CA private key',
+    cert_now: 'Current certificate', cert_mode: 'Type', ownca: 'Own CA', host: 'Server address', ca_key: 'CA private key',
     present: 'On this server', absent: 'Removed (no automatic renewal)',
     cert_renew: 'Reissue certificate',
     cert_switch: 'Switch type',
@@ -175,10 +175,10 @@ Object.assign(T.ja, {
   vpn_ipsec_title: 'IKEv2 と SoftEther の IPsec(どちらか一方)',
   vpn_ipsec_hint: 'IKEv2 と、SoftEther の IPsec(L2TP over IPsec、EtherIP / L2TPv3 over IPsec)は同じポート(UDP 500 / 4500)を使うので、どちらか一方だけを使えます。',
   vpn_ikev2: 'IKEv2', vpn_ipsec: 'SoftEther の IPsec',
-  vpn_now: 'いまの方式: {m}', vpn_unsaved: 'まだ反映していません。下の「この設定にする」を押すと変わります。',
+  vpn_now: 'いまの方式:「{m}」。', vpn_unsaved: 'まだ反映していません。下の「この設定にする」を押すと切り替わります。',
   vpn_l2tp: 'L2TP over IPsec(スマホ・パソコンの L2TP/IPsec 接続)', vpn_etherip: 'EtherIP / L2TPv3 over IPsec(ルーターとの拠点間接続)',
   vpn_psk: 'IPsec の事前共有キー', vpn_l2tp_hub: 'L2TP でつなぐ仮想 HUB(ユーザー名に @HUB 名を付けなかったとき)',
-  vpn_l2tp_note: 'L2TP/IPsec の端末には、サーバー名・ユーザー名・パスワード・事前共有キーを入れてつなぎます。Android 12 以降は L2TP/IPsec を使えません(IKEv2 を使ってください)。',
+  vpn_l2tp_note: 'L2TP/IPsec の端末には、サーバーのアドレス・ユーザー名・パスワード・事前共有キーを入れてつなぎます。Android 12 以降は L2TP/IPsec を使えません(IKEv2 を使ってください)。',
   vpn_ikev2_note: 'IKEv2 の端末用の設定ファイルは「ユーザー」画面から受け取れます。',
   vpn_other_title: '一緒に使える方式', vpn_other_hint: 'OpenVPN と MS-SSTP は、上でどちらを選んでいても一緒に使えます。',
   vpn_openvpn_ports: 'OpenVPN の UDP ポート(カンマ区切り)', vpn_openvpn_dl: 'OpenVPN の接続設定ファイル',
@@ -193,9 +193,10 @@ Object.assign(T.ja, {
   g_ikev2: 'strongSwan(IKEv2 対応)', g_l2tp_ipsec: 'L2TP over IPsec', g_etherip: 'EtherIP / L2TPv3 over IPsec', g_l2tp_raw: 'L2TP(IPsec なし)',
   g_l2tp_hub: 'L2TP の仮想 HUB', g_openvpn: 'OpenVPN', g_openvpn_ports: 'OpenVPN のポート', g_sstp: 'MS-SSTP',
   v_on: 'オン', v_off: 'オフ', v_running: '動いていた', v_stopped: '止めた',
-  names_title: 'つなぐ先の名前', names_main: 'メインの名前(端末用の設定ファイルと案内はこの名前で作ります)',
-  names_hint: 'MyDNS の名前、自分のドメイン、または固定のグローバル IP アドレスです。ほかの名前でもつなげるようにするときは、下に 1 行に 1 つずつ書いてください(自前CA の証明書に両方の名前を入れます)。',
-  names_alt: 'ほかに受け付ける名前(任意)', names_le_note: 'Let\'s Encrypt のときは、メインの名前でだけ使えます(IP アドレスでは使えません)。',
+  names_title: 'サーバーのアドレス', names_main: 'サーバーのアドレス(端末の設定ファイルと案内は、このアドレスで作ります)',
+  names_hint: '端末が外からつなぐときのアドレスです。ふつうはダイナミック DNS の名前(例: myvpn.mydns.jp)を入れます。固定のグローバル IP アドレスがあるときは、その IP アドレスか、それを指す自分のドメインでもかまいません。',
+  names_alt: '別のアドレス(ふつうは空)', names_alt_hint: 'サーバーのアドレスとは別の名前でもつなげるようにしたいときだけ、1 行に 1 つずつ書きます(例: 前から使っている SoftEther のダイナミック DNS の名前)。自前CA の証明書には、ここに書いた名前も入れます。',
+  names_le_note: 'Let\'s Encrypt の証明書は、サーバーのアドレスにだけ使えます(IP アドレスには使えません)。別のアドレスでつなぐときは、自前CA を使ってください。',
   need_new_ca: '新しい名前を入れるには、自前CA を作り直す必要があります。作り直すと、端末に CA 証明書を入れ直してもらう必要があります。作り直しますか?',
   le_ip: 'Let\'s Encrypt は IP アドレスでは使えません。自前CA に切り替えてください。', bad_name: '名前が正しくありません',
   ddns_title: 'SoftEther のダイナミック DNS', ddns_name_now: '名前', ddns_ip: 'いまの IP', ddns_err: 'エラー', ddns_off_state: '使っていません',
@@ -206,7 +207,7 @@ Object.assign(T.ja, {
   ddns_no_toggle: 'SoftEther がサービスとして登録されていないため、ここでは切り替えられません。', bad_ddns_name: '名前は英小文字・数字・- で 3〜32 文字です',
   client_dns_label: 'カンマ区切り', dns_hint: '空白で保存すると、LAN の DHCP サーバーが配っている DNS({d})を入れます。書いた場合は、書いた DNS だけを VPN の端末に配ります。',
   mydns_pw: 'パスワード',
-  cert_mode_now: 'いまの方式: {m}', cert_unsaved: 'まだ反映していません。「適用」を押すと切り替わります。',
+  cert_mode_now: 'いまの方式:「{m}」。', cert_unsaved: 'まだ反映していません。「適用」を押すと切り替わります。',
   term_hint: 'SSH と同じように使えます(入力を待つコマンド・nano・top なども使えます)。最初に「{u}」のパスワードを聞かれます。管理者の権限が要るときは sudo を使ってください。使い始め・終わりの時刻とユーザーは記録に残ります。',
   term_reconnect: 'つなぎ直す', term_connecting: 'つないでいます…', term_connected: 'つながっています', term_closed: '終わりました(「つなぎ直す」で新しく始められます)',
   term_failed: 'つなげませんでした',
@@ -219,8 +220,8 @@ Object.assign(T.ja, {
   su_existing: 'いまの SoftEther VPN', su_existing_pw: 'SoftEther VPN の管理パスワード(これが Web 管理画面のパスワードになります)',
   su_probe: '読み取る', su_hub_ike: 'IKEv2 をつなぐ仮想 HUB',
   su_pw_hint: 'Web 管理画面にログインするパスワードです(SoftEther VPN の管理パスワードにもなります)。8 文字以上。',
-  su_hubname: '仮想 HUB の名前', su_fqdn: 'つなぐ先の名前か IP アドレス',
-  su_fqdn_hint: 'MyDNS の名前(例: myvpn.mydns.jp)、自分のドメイン、または固定のグローバル IP アドレス。IP アドレスのときは自前CA を使います。',
+  su_hubname: '仮想 HUB の名前', su_fqdn: 'サーバーのアドレス',
+  su_fqdn_hint: '端末が外からつなぐときのアドレスです。ふつうはダイナミック DNS の名前(例: myvpn.mydns.jp)を入れます。固定のグローバル IP アドレスがあるときは、その IP アドレスか、それを指す自分のドメインでもかまいません。IP アドレスのときは、自前CA を使います。',
   su_ranges_hint: 'LAN と重ならない範囲を提案しています。そのままで大丈夫です。',
   su_first: '最初のユーザー', su_first_hint: 'VPN でつなぐ人のユーザー名とパスワードです。あとで「ユーザー」の画面でも作れます(空のままでもかまいません)。',
   su_run: 'この内容で設定する', su_running: '設定しています。数分かかります。この画面を開いたままにしてください(途中で一度つながりが切れることがあります)。',
@@ -249,7 +250,7 @@ Object.assign(T.ja, {
   users_hint_ipsec: 'ここで加えたユーザーは、L2TP/IPsec・OpenVPN・MS-SSTP・SoftEther のクライアントでつなげます。端末の設定は、ユーザーごとの「接続の情報」を見てください。',
   m_ikev2: 'IKEv2', m_l2tp: 'L2TP/IPsec', m_openvpn: 'OpenVPN', m_sstp: 'MS-SSTP',
   conn_info: '接続の情報',
-  ci_server: 'サーバー名: {s}', ci_user: 'ユーザー名: {u}', ci_pw: 'パスワード: このユーザーのパスワード(ここには表示しません)',
+  ci_server: 'サーバーのアドレス: {s}', ci_user: 'ユーザー名: {u}', ci_pw: 'パスワード: このユーザーのパスワード(ここには表示しません)',
   ci_l2tp: '【L2TP/IPsec】事前共有キーは、「VPN の方式」の「キーを表示する」で確かめられます。',
   ci_l2tp_win: 'Windows: 設定 → ネットワークとインターネット → VPN → VPN を追加。VPN の種類「事前共有キーを使った L2TP/IPsec」、サインイン情報の種類「ユーザー名とパスワード」。',
   ci_l2tp_ios: 'iPhone / iPad: 設定 → 一般 → VPN とデバイス管理 → VPN → VPN 構成を追加。タイプ「L2TP」、アカウント・パスワード・シークレット(事前共有キー)を入れます。',
@@ -257,8 +258,8 @@ Object.assign(T.ja, {
   ci_sstp: '【MS-SSTP】Windows: VPN の種類「Secure Socket トンネリング プロトコル(SSTP)」。サーバーの証明書を端末が信頼している必要があります(「証明書」の画面)。',
   ci_openvpn: '【OpenVPN】「OpenVPN の接続設定ファイル」を受け取り、OpenVPN Connect などのアプリで読み込みます。ユーザー名とパスワードは、つなぐときに入れます。',
   un_title: '取り外し(アンインストール)', copy: 'コピー', copied: 'コピーしました',
-  un_hint: 'VPN Frost SE を外すときは、SSH か「ターミナル」で次のコマンドを実行してください。SoftEther VPN 本体とそのユーザーは残ります。設定と証明書も残るので、同じ 1 行の導入でもう一度入れると元に戻ります。',
-  un_purge: '設定と証明書も消すとき:',
+  un_hint: 'VPN Frost SE を外すときは、SSH か「ターミナル」で次のコマンドを実行してください。SoftEther VPN 本体とそのユーザーは残ります。設定と証明書も残るので、下の「入れ直すとき」のコマンドでもう一度入れると、元の設定のまま動きます。',
+  un_purge: '設定と証明書も消すとき:', un_reinstall: '入れ直すとき(取り外したあと、SSH で実行します。設定と証明書を消したときは、ブラウザでの初期設定からやり直します):',
   psk_short: '事前共有キーが 8 文字より短いため、推測されやすくなります(SoftEther の初期値「vpn」など)。前の環境の端末をそのまま使うためなら、このまま続けてかまいません。続けますか?', bad_psk: '事前共有キーは 255 文字までで、表示できる文字にしてください',
   s_ikev2: 'strongSwan(IKEv2 対応)', 
   rg_title: 'VPN接続中の端末に振るIPアドレス', d_addr: 'VPN接続中の端末に振るIPアドレス', d_addr_ike: '',
@@ -287,7 +288,7 @@ Object.assign(T.ja, {
   d_stopped_by_mode: '止めています', d_off_ipsec: '使っていません(SoftEther の IPsec を使用中)',
   d_methods: '使っている方式', d_methods_none: 'なし(SoftEther のクライアントだけ)', d_methods_sub: '「VPN の方式」で切り替え',
   d_dhcp_off: '使っていません', d_dhcp_idle: 'SoftEther のクライアントでつなぐときだけ使います',
-  d_name: 'つなぐ先の名前', d_net: 'このサーバーのアドレス', d_guard: '設定の見張り', d_guard_ok: '守っています', d_guard_ng: '確かめられません',
+  d_name: 'サーバーのアドレス', d_net: 'LAN でのアドレス', d_guard: '設定の見張り', d_guard_ok: '守っています', d_guard_ng: '確かめられません',
   d_server: 'このサーバー(共通)', d_server_sub: '名前・ネットワーク・見張り・版',
   f_client: '端末', f_server: 'このサーバーが中継', f_lan: 'LAN・インターネット', f_hub: '仮想 HUB「{h}」', f_dhcp: '仮想 DHCP({n})', f_existing: 'いまの SoftEther の設定どおり',
   term_warn: '上級者向けの機能です。コマンドはこのサーバーのユーザーとして動きます。sudo で管理者の権限を使うときは、操作を誤るとサーバーが動かなくなることがあるので注意してください。',
@@ -337,9 +338,10 @@ Object.assign(T.en, {
   g_ikev2: 'strongSwan (IKEv2)', g_l2tp_ipsec: 'L2TP over IPsec', g_etherip: 'EtherIP / L2TPv3 over IPsec', g_l2tp_raw: 'L2TP (no IPsec)',
   g_l2tp_hub: 'L2TP virtual HUB', g_openvpn: 'OpenVPN', g_openvpn_ports: 'OpenVPN ports', g_sstp: 'MS-SSTP',
   v_on: 'on', v_off: 'off', v_running: 'was running', v_stopped: 'stopped',
-  names_title: 'Server names', names_main: 'Main name (used for client files and guides)',
-  names_hint: 'A MyDNS name, your own domain, or a fixed global IP address. To accept other names too, list them below, one per line (the own-CA certificate includes all of them).',
-  names_alt: 'Other names (optional)', names_le_note: 'With Let\'s Encrypt only the main name works (not an IP address).',
+  names_title: 'Server address', names_main: 'Server address (client files and guides use this address)',
+  names_hint: 'The address devices use to connect from outside. Usually a dynamic DNS name (e.g. myvpn.mydns.jp). With a fixed global IP address, you can use that IP address or your own domain pointing to it.',
+  names_alt: 'Other addresses (usually empty)', names_alt_hint: 'Only if devices should also connect with another name, list it here, one per line (e.g. the SoftEther dynamic DNS name you used before). The own-CA certificate includes these names too.',
+  names_le_note: 'A Let\'s Encrypt certificate covers only the server address (not an IP address). To connect with other addresses, use the own CA.',
   need_new_ca: 'Adding this name requires a new own CA. Clients must install the new CA certificate. Recreate the CA?',
   le_ip: 'Let\'s Encrypt cannot be used with an IP address. Switch to the own CA.', bad_name: 'Invalid name',
   ddns_title: 'SoftEther dynamic DNS', ddns_name_now: 'Name', ddns_ip: 'Current IP', ddns_err: 'Error', ddns_off_state: 'Not used',
@@ -363,8 +365,8 @@ Object.assign(T.en, {
   su_existing: 'Current SoftEther VPN', su_existing_pw: 'SoftEther VPN admin password (becomes the web console password)',
   su_probe: 'Read', su_hub_ike: 'Virtual HUB for IKEv2',
   su_pw_hint: 'Password for the web console (also the SoftEther VPN admin password). 8+ characters.',
-  su_hubname: 'Virtual HUB name', su_fqdn: 'Server name or IP address',
-  su_fqdn_hint: 'A MyDNS name (e.g. myvpn.mydns.jp), your own domain, or a fixed global IP. With an IP address the own CA is used.',
+  su_hubname: 'Virtual HUB name', su_fqdn: 'Server address',
+  su_fqdn_hint: 'The address devices use to connect from outside. Usually a dynamic DNS name (e.g. myvpn.mydns.jp). With a fixed global IP address, use that IP or your own domain pointing to it. With an IP address the own CA is used.',
   su_ranges_hint: 'Ranges that do not overlap your LAN are suggested; you can keep them.',
   su_first: 'First user', su_first_hint: 'User name and password for VPN clients. You can also add users later (may be left empty).',
   su_run: 'Set up with these values', su_running: 'Setting up. This takes a few minutes; keep this page open (the connection may drop once).',
@@ -401,8 +403,8 @@ Object.assign(T.en, {
   ci_sstp: '[MS-SSTP] Windows: VPN type "Secure Socket Tunneling Protocol (SSTP)". The device must trust the server certificate (Certificate page).',
   ci_openvpn: '[OpenVPN] Download "OpenVPN config files" and import it into an app such as OpenVPN Connect. Enter the user name and password when connecting.',
   un_title: 'Uninstall', copy: 'Copy', copied: 'Copied',
-  un_hint: 'To remove VPN Frost SE, run this command over SSH or in the Terminal page. SoftEther VPN and its users stay. Settings and certificates are kept, so reinstalling with the same one-line command restores them.',
-  un_purge: 'To remove settings and certificates too:',
+  un_hint: 'To remove VPN Frost SE, run this command over SSH or in the Terminal page. SoftEther VPN and its users stay. Settings and certificates are kept, so installing again with the command below restores them.',
+  un_purge: 'To remove settings and certificates too:', un_reinstall: 'To install again (run over SSH after removing. If settings were removed too, set up again in the browser):',
   psk_short: 'The pre-shared key is shorter than 8 characters and easy to guess (e.g. SoftEther default "vpn"). Continue if you need it for existing clients.', bad_psk: 'Use up to 255 printable characters for the pre-shared key',
   s_ikev2: 'strongSwan (IKEv2)', 
   rg_title: 'IP addresses for connected VPN clients', d_addr: 'IP addresses for VPN clients', d_addr_ike: '',
@@ -431,7 +433,7 @@ Object.assign(T.en, {
   d_stopped_by_mode: 'Stopped', d_off_ipsec: 'Not used (SoftEther IPsec selected)',
   d_methods: 'Protocols', d_methods_none: 'None (SoftEther clients only)', d_methods_sub: 'Change on the VPN protocols page',
   d_dhcp_off: 'Not used', d_dhcp_idle: 'Used only by SoftEther clients',
-  d_name: 'Server name', d_net: 'Server address', d_guard: 'Settings guard', d_guard_ok: 'Protecting', d_guard_ng: 'Cannot check',
+  d_name: 'Server address', d_net: 'LAN address', d_guard: 'Settings guard', d_guard_ok: 'Protecting', d_guard_ng: 'Cannot check',
   d_server: 'This server (common)', d_server_sub: 'Name, network, guard, version',
   f_client: 'Client', f_server: 'Relayed by this server', f_lan: 'LAN / Internet', f_hub: 'Virtual HUB "{h}"', f_dhcp: 'Virtual DHCP ({n})', f_existing: 'As configured in SoftEther',
   term_warn: 'Advanced feature. Commands run as a user of this server. Be careful with sudo: a mistake with administrator rights can break the server.',
@@ -455,6 +457,61 @@ Object.assign(T.en, {
 
 // ---------- 言語 ----------
 function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+Object.assign(T.ja, {
+  tap_close: '押すと閉じます',
+  cj_run_le: 'Let\'s Encrypt の証明書を取得しています(数分かかります)。この画面を閉じても、取得は続きます。',
+  cj_run_own: '自前CA の証明書を用意しています。',
+  cj_ok_switch: '証明書を「{m}」に切り替えました。',
+  cj_ok_renew: '「{m}」の証明書を作り直しました。',
+  cj_ng_switch: '証明書を「{m}」に切り替えられませんでした。いまの証明書のまま動いています。',
+  cj_ng_renew: '「{m}」の証明書を作り直せませんでした。いまの証明書のまま動いています。',
+  cj_reason: '理由: ', cj_interrupted: '途中で止まりました(電源が切れたなど)。もう一度お試しください。',
+  cert_running: 'いま証明書を用意しています。終わるまでお待ちください。',
+  su_pw_current: 'いまの SoftEther VPN の管理パスワード',
+  su_pw_hint_keep: 'この SoftEther VPN には、すでに管理パスワードが決まっています(前に入れたときのものなど)。そのパスワードを入れてください。Web 管理画面のパスワードも同じになります。あとで「設定」で変えられます。',
+  su_need_pw: 'パスワードを入れてください',
+  lic_title: 'ライセンス', lic_hint: 'VPN Frost SE と、いっしょに使っているソフトウェアのライセンスです。版は、このサーバーで使っているものです。',
+  lic_sw: 'ソフトウェア', lic_use: '使いみち', lic_license: 'ライセンス',
+  lic_u_vfse: 'このキット本体(Web 管理画面・設定・見張り)', lic_u_se: 'VPN サーバー(L2TP/IPsec・OpenVPN・MS-SSTP など、ユーザー)',
+  lic_u_sw: 'IKEv2 の VPN', lic_u_dnsmasq: '仮想 DHCP(SoftEther の方式の端末にアドレスを配る)', lic_u_nft: '通信の中継(ファイアウォール)',
+  lic_u_certbot: 'Let\'s Encrypt の証明書の取得と更新', lic_u_py: 'このキット本体を動かす', lic_u_xterm: 'Web 管理画面のターミナル',
+  lic_gpl2p: 'GNU GPL v2 以降', lic_os: 'OS のパッケージ', lic_built: 'ソースからビルド', lic_text: '全文',
+  lic_note: 'VPN Frost SE は、SoftEther VPN・strongSwan などをコマンドと API で操作するだけで、これらに組み込まれたり、これらを組み込んだりはしていません。SoftEther VPN・strongSwan・dnsmasq は本家または OS から取得したものを、変えずに使っています。ソースは各リンク先から入手できます。',
+  lic_tm: 'SoftEther は SoftEther Corporation、Raspberry Pi は Raspberry Pi Ltd、Windows は Microsoft Corporation、iPhone・iPad・Mac は Apple Inc.、Android は Google LLC の商標または登録商標です。',
+  term_copy: 'コピー', term_paste: '貼り付け', term_selall: 'すべて選択',
+  term_nosel: 'コピーする文字を、マウスでなぞって選んでください', term_copy_ng: 'コピーできませんでした(ブラウザが許していません)',
+  term_paste_multi: '{n} 行の文字を貼り付けます。貼り付けると、各行がコマンドとして実行されることがあります。貼り付けますか?',
+  term_paste_here: 'ブラウザがクリップボードを読ませてくれないため、下の欄に {k} で貼り付けてから「貼り付け」を押してください。',
+  term_keys: 'コピー: 文字をなぞって選び、{c}(または右クリック →「コピー」)。貼り付け: {v}(または右クリック →「貼り付け」)。何も選んでいないときの Ctrl+C は、ふつうどおりコマンドの中断です。',
+});
+Object.assign(T.en, {
+  tap_close: 'Tap to close',
+  cj_run_le: 'Getting a Let\'s Encrypt certificate (takes a few minutes). It continues even if you close this page.',
+  cj_run_own: 'Preparing the own-CA certificate.',
+  cj_ok_switch: 'Switched the certificate to "{m}".',
+  cj_ok_renew: 'Reissued the "{m}" certificate.',
+  cj_ng_switch: 'Could not switch the certificate to "{m}". The current certificate is still in use.',
+  cj_ng_renew: 'Could not reissue the "{m}" certificate. The current certificate is still in use.',
+  cj_reason: 'Reason: ', cj_interrupted: 'It stopped midway (e.g. power loss). Please try again.',
+  cert_running: 'A certificate is being prepared. Please wait until it finishes.',
+  su_pw_current: 'Current SoftEther VPN admin password',
+  su_pw_hint_keep: 'This SoftEther VPN already has an admin password (e.g. from a previous install). Enter it; it also becomes the web console password. You can change it later in Settings.',
+  su_need_pw: 'Enter the password',
+  lic_title: 'Licenses', lic_hint: 'Licenses of VPN Frost SE and the software it works with. Versions are those used on this server.',
+  lic_sw: 'Software', lic_use: 'Used for', lic_license: 'License',
+  lic_u_vfse: 'This kit (web console, setup, guard)', lic_u_se: 'VPN server (L2TP/IPsec, OpenVPN, MS-SSTP, users)',
+  lic_u_sw: 'IKEv2 VPN', lic_u_dnsmasq: 'Virtual DHCP (addresses for SoftEther clients)', lic_u_nft: 'Forwarding (firewall)',
+  lic_u_certbot: 'Getting and renewing Let\'s Encrypt certificates', lic_u_py: 'Runs this kit', lic_u_xterm: 'Terminal in the web console',
+  lic_gpl2p: 'GNU GPL v2 or later', lic_os: 'OS package', lic_built: 'Built from source', lic_text: 'Full text',
+  lic_note: 'VPN Frost SE only controls SoftEther VPN, strongSwan and others through commands and APIs; it is not linked into them and does not include them. SoftEther VPN, strongSwan and dnsmasq are obtained unmodified from upstream or the OS. Sources are available from the links.',
+  lic_tm: 'SoftEther is a trademark of SoftEther Corporation; Raspberry Pi of Raspberry Pi Ltd; Windows of Microsoft Corporation; iPhone, iPad and Mac of Apple Inc.; Android of Google LLC.',
+  term_copy: 'Copy', term_paste: 'Paste', term_selall: 'Select all',
+  term_nosel: 'Select text with the mouse first', term_copy_ng: 'Could not copy (blocked by the browser)',
+  term_paste_multi: 'Paste {n} lines? Each line may run as a command.',
+  term_paste_here: 'The browser does not allow reading the clipboard. Paste into the box below with {k}, then press "Paste".',
+  term_keys: 'Copy: select text, then {c} (or right-click → Copy). Paste: {v} (or right-click → Paste). Ctrl+C with nothing selected interrupts as usual.',
+});
+
 let LANG = store('vfse-lang') || ((navigator.languages || [navigator.language || 'en']).some(l => /^ja/i.test(l)) ? 'ja' : 'en');
 function t(k, vars) {
   let s = (T[LANG] && T[LANG][k]) || T.ja[k] || k;
@@ -501,8 +558,12 @@ let toastTimer;
 function toast(msg, err) {
   const b = $('#toast');
   b.textContent = msg; b.className = 'toast' + (err ? ' err' : '');
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => b.classList.add('hidden'), 3500);
+  clearTimeout(toastTimer);
+  // 失敗の知らせは、読み終えて押すまで消さない
+  if (err) { b.append(el('span', { class: 'toast-x' }, ' ×')); b.title = t('tap_close'); }
+  else toastTimer = setTimeout(() => b.classList.add('hidden'), 3500);
 }
+$('#toast').addEventListener('click', () => $('#toast').classList.add('hidden'));
 function errText(j) {
   if (!j) return t('failed');
   const k = String(j.error || '');
@@ -530,6 +591,7 @@ function ago(iso) {
   if (s < 86400) return t('ago_h', { n: Math.round(s / 3600) });
   return t('ago_d', { n: Math.round(s / 86400) });
 }
+function SP() { return LANG === 'ja' ? '' : ' '; }
 function fmtDate(iso) { return iso ? new Date(iso).toLocaleString(LANG === 'ja' ? 'ja-JP' : 'en-US') : '-'; }
 
 // ---------- ダイアログ ----------
@@ -579,7 +641,7 @@ $('#login-form').addEventListener('submit', async ev => {
 });
 $('#logout').addEventListener('click', async () => { try { await api('logout', {}); } catch (e) { /* */ } AUTHED = false; drawPending(); showLogin(); });
 document.querySelectorAll('.lang-btn').forEach(b => b.addEventListener('click', () => {
-  LANG = LANG === 'ja' ? 'en' : 'ja'; store('vfse-lang', LANG); applyLang(); if (STATE) renderAll();
+  LANG = LANG === 'ja' ? 'en' : 'ja'; store('vfse-lang', LANG); applyLang(); if (STATE) renderAll(); if (TAB === 'settings') renderLicenses();
 }));
 
 // ---------- タブ ----------
@@ -595,8 +657,10 @@ function showTab(name) {
   if (name === 'vpn') { VPN_SEL = null; if (STATE) renderVpn(); loadState().then(renderVpn); }
   if (name === 'term') {
     document.querySelector('[data-t="term_hint"]').textContent = t('term_hint', { u: (STATE && STATE.term_user) || '' });
+    $('#term-keys').textContent = t('term_keys', { c: IS_MAC ? '⌘C' : 'Ctrl+Shift+C / Ctrl+C', v: IS_MAC ? '⌘V' : 'Ctrl+V / Ctrl+Shift+V' });
     if (!WS) termConnect(); else if (XFIT) setTimeout(() => { try { XFIT.fit(); } catch (e) { /* */ } }, 50);
   }
+  if (name === 'settings') renderLicenses();
   if (name === 'status' || name === 'cert' || name === 'settings') loadState();
 }
 
@@ -605,7 +669,7 @@ let STATE = null;
 async function loadState() {
   try { STATE = await api('state'); renderAll(); } catch (e) { if (e.message !== 'login') toast(e.message, true); }
 }
-function renderAll() { renderStatus(); renderCert(); renderSettings(); if (TAB === 'vpn') renderVpn(); drawNotice(STATE.vpn); }
+function renderAll() { renderStatus(); renderCert(); renderSettings(); if (TAB === 'vpn') renderVpn(); drawNotice(STATE.vpn); drawCertJob(STATE.cert_job); }
 
 function tile(k, v, s, dot, extra) {
   return el('div', { class: 'tile glass' }, el('div', { class: 'k' }, k),
@@ -856,10 +920,10 @@ function renderCert() {
   }
   CERT_SW.set(certSel, true);
   const modeName = m => m === 'ownca' ? t('ownca') : "Let's Encrypt";
-  $('#cert-mode-now').textContent = t('cert_mode_now', { m: modeName(c.mode) }) + (certSel !== c.mode ? ' ' + t('cert_unsaved') : '');
+  $('#cert-mode-now').textContent = t('cert_mode_now', { m: modeName(c.mode) }) + (certSel !== c.mode ? SP() + t('cert_unsaved') : '');
   $('#cert-mode-now').classList.toggle('changed', certSel !== c.mode);
   $('#le-opts').classList.toggle('hidden', certSel !== 'letsencrypt');
-  // つなぐ先の名前
+  // サーバーのアドレス
   if (document.activeElement !== $('#names-main')) $('#names-main').value = s.fqdn || '';
   if (document.activeElement !== $('#names-alt')) $('#names-alt').value = (s.alt_names || []).join('\n');
   $('#names-le-note').classList.toggle('hidden', c.mode !== 'letsencrypt');
@@ -874,7 +938,7 @@ function renderCert() {
 async function saveNames(recreate) {
   const body = { main: $('#names-main').value.trim(), alt_names: $('#names-alt').value.split(/[\s,]+/).filter(Boolean) };
   if (recreate) body.recreate_ca = true;
-  try { await api('names', body); toast(t('saved')); loadState(); }
+  try { const r = await api('names', body); toast(t('saved')); if (r && r.cert_job) await pollCertJob(); loadState(); }
   catch (e) {
     if (e.data && e.data.error === 'need_new_ca' && !recreate) { if (await confirmBox(t('need_new_ca'))) saveNames(true); return; }
     toast(e.message, true);
@@ -886,12 +950,12 @@ $('#cert-apply').addEventListener('click', async () => {
   const btn = $('#cert-apply'); btn.disabled = true;
   try {
     await api('cert/mode', { mode: certSel, challenge: $('#le-challenge').value, email: $('#le-email').value });
-    toast(t('done')); loadState();
-  } catch (e) { toast(e.message, true); } finally { btn.disabled = false; }
+    await pollCertJob();
+  } catch (e) { toast(e.message, true); btn.disabled = false; }
 });
 $('#cert-renew').addEventListener('click', async () => {
   const btn = $('#cert-renew'); btn.disabled = true;
-  try { await api('cert/renew', {}); toast(t('done')); loadState(); } catch (e) { toast(e.message, true); } finally { btn.disabled = false; }
+  try { await api('cert/renew', {}); await pollCertJob(); } catch (e) { toast(e.message, true); btn.disabled = false; }
 });
 $('#cakey-rm').addEventListener('click', async () => {
   if (!await confirmBox(t('confirm_cakey_rm'))) return;
@@ -902,6 +966,68 @@ $('#cakey-import').addEventListener('click', async () => {
   if (!v) return;
   try { await api('cert/import-ca-key', { key: v.key }); toast(t('done')); loadState(); } catch (e) { toast(e.message, true); }
 });
+
+// 証明書の切り替え・作り直しの進み具合(Web UI が途中で再起動しても、結果を読み直して出す)
+let certJobTimer = null;
+function certModeName(m) { return m === 'letsencrypt' ? "Let's Encrypt" : t('ownca'); }
+function drawCertJob(job) {
+  const bar = $('#certjob-note');
+  const on = AUTHED && !!job;
+  bar.classList.toggle('hidden', !on);
+  if (!on) { clearInterval(certJobTimer); certJobTimer = null; return; }
+  const run = job.state === 'running';
+  bar.classList.toggle('run', run); bar.classList.toggle('ok', job.state === 'ok'); bar.classList.toggle('ng', job.state === 'failed');
+  let title;
+  if (run) title = t(job.mode === 'letsencrypt' ? 'cj_run_le' : 'cj_run_own');
+  else if (job.state === 'ok') title = t(job.action === 'renew' ? 'cj_ok_renew' : 'cj_ok_switch', { m: certModeName(job.mode) });
+  else title = t(job.action === 'renew' ? 'cj_ng_renew' : 'cj_ng_switch', { m: certModeName(job.mode) });
+  $('#certjob-title').textContent = title;
+  const err = $('#certjob-err');
+  err.textContent = job.state === 'failed' ? t('cj_reason') + (job.error === 'interrupted' ? t('cj_interrupted') : job.error) : '';
+  err.classList.toggle('hidden', job.state !== 'failed');
+  $('#certjob-spin').classList.toggle('hidden', !run);
+  $('#certjob-close').classList.toggle('hidden', run);
+  $('#cert-apply').disabled = run; $('#cert-renew').disabled = run;
+  if (run && !certJobTimer) certJobTimer = setInterval(pollCertJob, 3000);
+  if (!run && certJobTimer) { clearInterval(certJobTimer); certJobTimer = null; }
+}
+async function pollCertJob() {
+  try {
+    const j = await api('certjob');
+    const was = STATE && STATE.cert_job && STATE.cert_job.state;
+    if (STATE) STATE.cert_job = j.job;
+    drawCertJob(j.job);
+    if (was === 'running' && j.job && j.job.state !== 'running') { certSel = null; loadState(); }
+  } catch (e) { /* Web UI が入れ直されている間は、つながるまで待つ */ }
+}
+$('#certjob-close').addEventListener('click', async () => {
+  try { await api('certjob/clear', {}); } catch (e) { /* */ }
+  if (STATE) STATE.cert_job = null;
+  drawCertJob(null);
+});
+
+// ---------- ライセンス(設定の画面の一番下) ----------
+let LIC = null;
+async function renderLicenses() {
+  if (!LIC) { try { LIC = await api('licenses'); } catch (e) { LIC = {}; } }
+  const v = LIC, tb = $('#lic-body'); tb.textContent = '';
+  const link = (href, txt) => el('a', { href, target: '_blank', rel: 'noopener' }, txt);
+  const rows = [
+    ['VPN Frost SE', v.vfse ? 'v' + v.vfse : '', 'lic_u_vfse', 'MIT License(Copyright (c) compact)', 'licenses/LICENSE-vpn-frost-se.txt'],
+    ['SoftEther VPN', v.softether ? v.softether + '(' + t('lic_built') + ')' : '', 'lic_u_se', 'Apache License 2.0', 'https://github.com/SoftEtherVPN/SoftEtherVPN_Stable/blob/master/LICENSE'],
+    ['strongSwan', v.strongswan ? v.strongswan + '(' + t('lic_os') + ')' : t('lic_os'), 'lic_u_sw', t('lic_gpl2p'), 'https://github.com/strongswan/strongswan/blob/master/COPYING'],
+    ['dnsmasq', v.dnsmasq ? v.dnsmasq + '(' + t('lic_os') + ')' : t('lic_os'), 'lic_u_dnsmasq', 'GNU GPL v2 / v3', 'https://thekelleys.org.uk/dnsmasq/doc.html'],
+    ['nftables', t('lic_os'), 'lic_u_nft', 'GNU GPL v2', 'https://netfilter.org/projects/nftables/'],
+    ['Certbot', t('lic_os'), 'lic_u_certbot', 'Apache License 2.0', 'https://github.com/certbot/certbot/blob/main/LICENSE.txt'],
+    ['Python 3', t('lic_os'), 'lic_u_py', 'PSF License', 'https://docs.python.org/3/license.html'],
+    ['xterm.js', '6.0.0', 'lic_u_xterm', 'MIT License', 'vendor/LICENSE-xterm.txt'],
+    ['@xterm/addon-fit', '0.11.0', 'lic_u_xterm', 'MIT License', 'vendor/LICENSE-xterm-addon-fit.txt'],
+  ];
+  for (const [name, ver, use, lic, href] of rows) {
+    tb.append(el('tr', {}, el('td', {}, name, ver ? el('span', { class: 'ver' }, ver) : null), el('td', {}, t(use)),
+      el('td', {}, lic, el('span', { class: 'ver' }, link(href, t('lic_text'))))));
+  }
+}
 
 // ---------- 設定 ----------
 function renderSettings() {
@@ -1046,7 +1172,7 @@ function renderNet() {
       bD.classList.toggle('on', mode === 'auto'); bS.classList.toggle('on', mode === 'manual');
       bD.setAttribute('aria-checked', mode === 'auto'); bS.setAttribute('aria-checked', mode === 'manual');
       stat.classList.toggle('hidden', mode !== 'manual');
-      nowLine.textContent = t('ip_now_is', { m: t(curMode === 'manual' ? 'static' : 'dhcp') }) + ' ' +
+      nowLine.textContent = t('ip_now_is', { m: t(curMode === 'manual' ? 'static' : 'dhcp') }) + SP() +
         (mode === curMode && mode === 'auto' ? t('ip_same') : (mode !== curMode ? t('ip_unsaved') : ''));
       nowLine.classList.toggle('changed', mode !== curMode);
     };
@@ -1118,7 +1244,7 @@ function renderVpn() {
 function drawVpnSel() {
   const v = STATE.vpn;
   const name = m => m === 'ikev2' ? t('vpn_ikev2') : t('vpn_ipsec');
-  $('#vpn-mode-now').textContent = t('vpn_now', { m: name(v.mode) }) + (VPN_SEL !== v.mode ? ' ' + t('vpn_unsaved') : '');
+  $('#vpn-mode-now').textContent = t('vpn_now', { m: name(v.mode) }) + (VPN_SEL !== v.mode ? SP() + t('vpn_unsaved') : '');
   $('#vpn-mode-now').classList.toggle('changed', VPN_SEL !== v.mode);
   $('#vpn-ipsec-opts').classList.toggle('hidden', VPN_SEL !== 'ipsec');
   $('#vpn-ikev2-note').classList.toggle('hidden', VPN_SEL !== 'ikev2');
@@ -1387,6 +1513,30 @@ async function ensureXterm() {
   XT.loadAddon(XFIT);
   XT.open($('#term-screen'));
   XT.onData(d => { if (WS && WS.readyState === 1) WS.send(JSON.stringify({ i: d })); });
+  // コピー・貼り付け: Ctrl+Shift+C / Ctrl+Shift+V(Mac は ⌘C / ⌘V)。
+  // Ctrl+C は、文字を選んでいるときはコピー、選んでいないときはふつうどおり中断(^C)。Ctrl+V は貼り付け。
+  XT.attachCustomKeyEventHandler(ev => {
+    if (ev.type !== 'keydown') return true;
+    const k = ev.key.toLowerCase(), mod = IS_MAC ? ev.metaKey : ev.ctrlKey;
+    if (!mod || ev.altKey) return true;
+    if (k === 'c' && (ev.shiftKey || IS_MAC || XT.hasSelection())) { ev.preventDefault(); termCopy(); return false; }
+    if (k === 'v') return false;   // ブラウザの貼り付け(paste)に任せる。下の paste で受け取る
+    if (k === 'a' && IS_MAC) { XT.selectAll(); return false; }
+    return true;
+  });
+  // 貼り付け(キー・右クリック・ブラウザのメニュー)は、ここでまとめて受け取る。複数行なら確かめる
+  $('#term-screen').addEventListener('paste', ev => {
+    ev.preventDefault(); ev.stopPropagation();
+    termPasteText((ev.clipboardData || window.clipboardData).getData('text'));
+  }, true);
+  $('#term-screen').addEventListener('contextmenu', ev => {
+    ev.preventDefault();
+    const m = $('#term-menu');
+    m.classList.remove('hidden');
+    m.style.left = Math.min(ev.clientX, innerWidth - m.offsetWidth - 8) + 'px';
+    m.style.top = Math.min(ev.clientY, innerHeight - m.offsetHeight - 8) + 'px';
+    m.querySelector('[data-act="copy"]').disabled = !XT.hasSelection();
+  });
   XT.onResize(sz => { if (WS && WS.readyState === 1) WS.send(JSON.stringify({ r: [sz.cols, sz.rows] })); });
   window.addEventListener('resize', () => { if (TAB === 'term' && XFIT) try { XFIT.fit(); } catch (e) { /* */ } });
 }
@@ -1405,6 +1555,49 @@ async function termConnect() {
   ws.onerror = () => { $('#term-state').textContent = t('term_failed'); };
 }
 $('#term-reconnect').addEventListener('click', () => termConnect());
+const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* 下の方法で */ }
+  const ta = el('textarea', { style: 'position:fixed;left:-9999px;top:0' }); ta.value = text;
+  document.body.append(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* */ }
+  ta.remove(); return ok;
+}
+async function termCopy() {
+  if (!XT || !XT.hasSelection()) { toast(t('term_nosel')); return; }
+  const ok = await copyText(XT.getSelection());
+  toast(ok ? t('copied') : t('term_copy_ng'), !ok);
+  XT.clearSelection(); XT.focus();
+}
+async function termPasteText(text) {
+  if (!text || !WS || WS.readyState !== 1) return;
+  text = text.replace(/\r\n/g, '\n');
+  const lines = text.replace(/\n$/, '').split('\n').length;
+  if (lines > 1 && !await confirmBox(t('term_paste_multi', { n: lines }))) { XT.focus(); return; }
+  XT.paste(text); XT.focus();
+}
+async function termPaste() {
+  let text = null;
+  try { text = await navigator.clipboard.readText(); } catch (e) { /* ブラウザが許さないとき */ }
+  if (text === null) {
+    // クリップボードを読めないときは、貼り付ける欄を出す
+    const v = await dialog(t('term_paste'), [{ text: t('term_paste_here', { k: IS_MAC ? '⌘V' : 'Ctrl+V' }) }, { name: 'p', label: '', type: 'textarea' }], t('term_paste'));
+    if (!v) { XT && XT.focus(); return; }
+    text = v.p;
+  }
+  termPasteText(text);
+}
+$('#term-copy').addEventListener('click', termCopy);
+$('#term-paste').addEventListener('click', termPaste);
+$('#term-menu').addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  $('#term-menu').classList.add('hidden');
+  if (b.dataset.act === 'copy') termCopy();
+  else if (b.dataset.act === 'paste') termPaste();
+  else if (XT) { XT.selectAll(); XT.focus(); }
+});
+document.addEventListener('click', ev => { if (!ev.target.closest('#term-menu')) $('#term-menu').classList.add('hidden'); });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape') $('#term-menu').classList.add('hidden'); });
 $('#term-lock-btn').addEventListener('click', async () => {
   try { await api('term/lock', {}); } catch (e) { /* */ }
   if (WS) { try { WS.close(); } catch (e) { /* */ } WS = null; }
@@ -1450,6 +1643,13 @@ function fillSetupForm() {
   const i = SU.info;
   $('#su-code-form').classList.add('hidden'); $('#su-form').classList.remove('hidden');
   $('#su-add').classList.toggle('hidden', i.mode !== 'add'); $('#su-new').classList.toggle('hidden', i.mode !== 'new');
+  // SoftEther VPN にすでに管理パスワードがある(取り外して入れ直したときなど)ときは、いまのパスワードを聞く
+  const keep = i.mode === 'new' && !!i.has_password;
+  $('#su-pw-hint').dataset.t = keep ? 'su_pw_hint_keep' : 'su_pw_hint';
+  $('#su-pw-label').dataset.t = keep ? 'su_pw_current' : 'pw_new';
+  $('#su-pw-hint').textContent = t($('#su-pw-hint').dataset.t); $('#su-pw-label').textContent = t($('#su-pw-label').dataset.t);
+  $('#su-pw').autocomplete = keep ? 'current-password' : 'new-password';
+  $('#su-pw2-l').classList.toggle('hidden', keep);
   $('#su-ranges-new').classList.toggle('hidden', i.mode !== 'new'); $('#su-ranges-add').classList.toggle('hidden', i.mode !== 'add');
   $('#su-tap').value = (i.suggest || [])[0] || '10.210.0.0/24';
   $('#su-pool').value = (i.suggest || [])[1] || '10.211.0.0/24';
@@ -1504,8 +1704,12 @@ $('#su-form').addEventListener('submit', async ev => {
   }
   if (a.cert === 'letsencrypt') { a.le_mydns = $('#su-le-mydns').checked && a.mydns; a.le_email = $('#su-le-email').value.trim(); }
   if (i.mode === 'new') {
-    if ($('#su-pw').value.length < 8) return (err.textContent = t('short_password'));
-    if ($('#su-pw').value !== $('#su-pw2').value) return (err.textContent = t('pw_mismatch'));
+    if (i.has_password) {
+      if (!$('#su-pw').value) return (err.textContent = t('su_need_pw'));
+    } else {
+      if ($('#su-pw').value.length < 8) return (err.textContent = t('short_password'));
+      if ($('#su-pw').value !== $('#su-pw2').value) return (err.textContent = t('pw_mismatch'));
+    }
     Object.assign(a, { admin_password: $('#su-pw').value, hub: $('#su-hubname').value.trim() || 'VPN', tap_subnet: $('#su-tap').value.trim(), pool: $('#su-pool').value.trim() });
   } else {
     if (!SU.probed) return (err.textContent = t('su_need_probe'));

@@ -98,9 +98,11 @@ if ($useWifi) {
 Head 'VPN サーバーの設定'
 $admin = AskNewPassword 'Web 管理画面のパスワード'
 do {
-    $fqdn = (Ask 'VPN サーバーの名前(例: myvpn.mydns.jp)').ToLower()
-    $okName = $fqdn -match '^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$'
-    if (-not $okName) { Warn '名前が正しくありません' }
+    Note 'サーバーのアドレスは、端末が外からつなぐときのアドレスです。ふつうはダイナミック DNS の名前を入れます'
+    Note '固定のグローバル IP アドレスがあるときは、その IP アドレスか、それを指す自分のドメインでもかまいません'
+    $fqdn = (Ask 'サーバーのアドレス(例: myvpn.mydns.jp)').Trim().ToLower()
+    $okName = ($fqdn -match '^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$') -or ($fqdn -match '^(\d{1,3}\.){3}\d{1,3}$')
+    if (-not $okName) { Warn 'アドレスが正しくありません' }
 } until ($okName)
 $useMydns = $false; $mydnsId = ''; $mydnsPw = ''
 if ($fqdn.EndsWith('mydns.jp')) {

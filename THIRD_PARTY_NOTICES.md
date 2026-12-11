@@ -19,5 +19,7 @@ VPN Frost SE 本体(このリポジトリのスクリプト・Python・Web UI)�
 | xterm.js 6.0.0(@xterm/xterm) | `web/vendor/xterm.js`, `web/vendor/xterm.css` | MIT(`web/vendor/LICENSE-xterm.txt`) |
 | @xterm/addon-fit 0.11.0 | `web/vendor/addon-fit.js` | MIT(`web/vendor/LICENSE-xterm-addon-fit.txt`) |
 
+Web UI の「設定」→「ライセンス」に、この一覧と、サーバーで使っている版を表示します(VPN Frost SE の LICENSE は `web/licenses/` に同じものを置いています)。
+
 - VPN Frost SE は strongSwan・SoftEther VPN と、コマンド(`swanctl` / `pki`)と API(SoftEther の JSON-RPC)を通してやり取りするだけで、これらのプログラムに組み込まれたり、これらを組み込んだりはしていません
 - MyDNS(https://www.mydns.jp/)の IP 通知と DirectEdit は、公開されている方法に沿って VPN Frost SE 内で実装しています(MyDNS の配布物は含みません)

@@ -221,3 +221,21 @@ main { max-width: 1040px; margin: 0 auto; padding: 16px; display: block; }
 /* はじめの設定 */
 .setup-card { width: min(720px, 94vw); }
 .setup-card h3 { margin: 16px 0 4px; }
+
+/* 証明書の切り替えの進み具合 */
+#certjob-note.ok { background: rgba(14, 52, 34, .92); }
+#certjob-note.ng { background: rgba(70, 18, 18, .92); }
+#certjob-note.run { background: rgba(14, 34, 60, .92); }
+.job-err { white-space: pre-wrap; word-break: break-all; font-size: 12px; max-height: 9em; overflow: auto; margin: 6px 0 0; opacity: .9; }
+.spin { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.3); border-top-color: #fff; border-radius: 50%; animation: vfspin 1s linear infinite; display: inline-block; }
+@keyframes vfspin { to { transform: rotate(360deg); } }
+.toast.err { cursor: pointer; } .toast-x { margin-left: 8px; font-weight: 700; }
+.term-menu { position: fixed; z-index: 60; display: flex; flex-direction: column; min-width: 150px; padding: 4px; border-radius: 10px; background: rgba(12, 27, 44, .97); border: 1px solid var(--line); }
+.term-menu button { text-align: left; background: none; border: 0; color: inherit; padding: 8px 12px; border-radius: 6px; font: inherit; cursor: pointer; }
+.term-menu button:hover { background: rgba(143, 220, 255, .15); }
+.table-wrap { overflow-x: auto; }
+table.lic { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.lic th, table.lic td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.lic th { font-weight: 600; opacity: .8; }
+table.lic .ver { display: block; opacity: .7; font-size: 12px; }
+table.lic a { color: var(--ice); }

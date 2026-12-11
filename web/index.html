@@ -29,6 +29,12 @@
   <div class="row"><button class="primary small" id="guard-ack" data-t="guard_ack"></button></div>
 </div>
 
+<!-- 証明書の切り替え・作り直しの進み具合と結果(どの画面でも出す。閉じるまで残す) -->
+<div id="certjob-note" class="guard-bar note hidden">
+  <div><p id="certjob-title"></p><pre id="certjob-err" class="job-err hidden"></pre></div>
+  <div class="row"><span id="certjob-spin" class="spin hidden"></span><button class="primary small" id="certjob-close" data-t="upd_close"></button></div>
+</div>
+
 <!-- ブラウザでの初期設定(1 行の導入のあと) -->
 <div id="setup" class="center hidden">
   <div class="card glass setup-card">
@@ -54,9 +60,9 @@
       </div>
       <div id="su-new" class="form hidden">
         <h3 data-t="admin_password"></h3>
-        <p class="hint" data-t="su_pw_hint"></p>
-        <label><span data-t="pw_new"></span><input id="su-pw" type="password" autocomplete="new-password"></label>
-        <label><span data-t="pw_new2"></span><input id="su-pw2" type="password" autocomplete="new-password"></label>
+        <p class="hint" id="su-pw-hint" data-t="su_pw_hint"></p>
+        <label><span id="su-pw-label" data-t="pw_new"></span><input id="su-pw" type="password" autocomplete="new-password"></label>
+        <label id="su-pw2-l"><span data-t="pw_new2"></span><input id="su-pw2" type="password" autocomplete="new-password"></label>
         <label><span data-t="su_hubname"></span><input id="su-hubname" value="VPN"></label>
       </div>
       <h3 data-t="names_title"></h3>
@@ -291,10 +297,18 @@
         <div id="term-screen" class="term-screen"></div>
         <p id="term-state" class="sub"></p>
         <div class="row left">
+          <button class="ghost small" id="term-copy" data-t="term_copy"></button>
+          <button class="ghost small" id="term-paste" data-t="term_paste"></button>
           <button class="ghost small" id="term-reconnect" data-t="term_reconnect"></button>
           <button class="ghost small" id="term-lock-btn" data-t="term_lock"></button>
         </div>
         <p class="hint" data-t="term_hint"></p>
+        <p class="hint" id="term-keys"></p>
+      </div>
+      <div id="term-menu" class="term-menu glass hidden">
+        <button type="button" data-act="copy" data-t="term_copy"></button>
+        <button type="button" data-act="paste" data-t="term_paste"></button>
+        <button type="button" data-act="all" data-t="term_selall"></button>
       </div>
     </section>
 
@@ -305,6 +319,7 @@
         <p class="hint" data-t="names_hint"></p>
         <label><span data-t="names_main"></span><input id="names-main" autocapitalize="off" spellcheck="false"></label>
         <label><span data-t="names_alt"></span><textarea id="names-alt" rows="3" autocapitalize="off" spellcheck="false"></textarea></label>
+        <p class="hint" data-t="names_alt_hint"></p>
         <p class="hint" id="names-le-note" data-t="names_le_note"></p>
         <div class="row left"><button class="primary small" id="names-save" data-t="save"></button></div>
       </div>
@@ -413,6 +428,8 @@
         <div class="cmd"><code id="un-cmd">sudo /opt/vpn-frost-se/uninstall.sh</code><button class="ghost small" data-copy="un-cmd" data-t="copy"></button></div>
         <p class="hint" data-t="un_purge"></p>
         <div class="cmd"><code id="un-cmd2">sudo /opt/vpn-frost-se/uninstall.sh --purge</code><button class="ghost small" data-copy="un-cmd2" data-t="copy"></button></div>
+        <p class="hint" data-t="un_reinstall"></p>
+        <div class="cmd"><code id="un-cmd3">curl -fsSL https://raw.githubusercontent.com/compact-git/vpn-frost-server/main/install.sh | sudo bash</code><button class="ghost small" data-copy="un-cmd3" data-t="copy"></button></div>
       </div>
       <div class="panel glass">
         <h3 data-t="about"></h3>
@@ -423,6 +440,13 @@
           <button class="ghost small" id="upd-check" data-t="upd_check"></button>
           <button class="primary small" id="upd-run" data-t="upd_run"></button>
         </div>
+      </div>
+      <div class="panel glass" id="lic-panel">
+        <h3 data-t="lic_title"></h3>
+        <p class="hint" data-t="lic_hint"></p>
+        <div class="table-wrap"><table class="lic"><thead><tr><th data-t="lic_sw"></th><th data-t="lic_use"></th><th data-t="lic_license"></th></tr></thead><tbody id="lic-body"></tbody></table></div>
+        <p class="hint" data-t="lic_note"></p>
+        <p class="hint" data-t="lic_tm"></p>
       </div>
     </section>
   </main>

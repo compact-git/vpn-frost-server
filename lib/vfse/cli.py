@@ -116,6 +116,34 @@ def apply(cfg, reload=True):
     sync.run(cfg, force=True)
 
 
+def enable_units(cfg):
+    """常に動かしておく仕組み(見張り・ユーザーの反映・MyDNS の通知など)をオンにする。
+    初期設定の最後と、取り外したあとに入れ直したとき(設定が残っているとき)に使う。"""
+    units = ["vfse-net.service"]
+    if net.dhcp_on(cfg):
+        units.append("vfse-dnsmasq.service")
+    units += ["vfse-web.service", "vfse-sync.timer", "vfse-mydns.timer", "vfse-watchdog.timer"]
+    for unit in units:
+        subprocess.run(["systemctl", "enable", "--now", unit], capture_output=True)
+
+
+def reapply(cfg):
+    """更新・入れ直しのとき: 取り外しで消えたファイル(strongSwan の証明書など)を置き直し、仕組みをオンに戻す。"""
+    if not os.path.exists(os.path.join(C.SWANCTL_DIR, "x509", W.SERVER_CERT)):
+        try:
+            certs.deploy(cfg)
+        except Exception as e:  # noqa
+            print("証明書を置けませんでした / Could not place certificates: %s" % e, file=sys.stderr)
+    apply(cfg)
+    enable_units(cfg)
+    if not cfg.get("vpn"):
+        return      # 方式がまだ決まっていない(初期設定の前)ときは触らない
+    try:
+        vpnmode.apply(cfg, S.SoftEther(cfg["admin_password"], cfg["rpc_port"]))
+    except Exception as e:  # noqa
+        print("VPN の方式を反映できませんでした / Could not apply VPN mode: %s" % e, file=sys.stderr)
+
+
 # ---------------- セットアップ(install.sh から呼ばれる) ----------------
 def find_rpc_port(cfg):
     ports = [cfg.get("rpc_port") or 5555]
@@ -255,8 +283,10 @@ def setup(args):
         if se_ddns:
             print("\nSoftEther のダイナミック DNS の名前 / SoftEther DDNS: " + se_ddns)
             print("この名前でも IKEv2 でつながるようにします(いまの端末はそのまま使えます)。")
-    print("\nつなぐ先の名前を入れてください。MyDNS の名前、自分のドメイン、または固定のグローバル IP アドレス。")
-    cfg["fqdn"] = _ask("fqdn", "VPN サーバーの名前か IP アドレス(例: myvpn.mydns.jp)/ Server host name or fixed IP",
+    print("\nサーバーのアドレスを入れてください。端末が外からつなぐときのアドレスです。")
+    print("ふつうはダイナミック DNS の名前(例: myvpn.mydns.jp)を入れます。固定のグローバル IP アドレスがあるときは、")
+    print("その IP アドレスか、それを指す自分のドメインでもかまいません。")
+    cfg["fqdn"] = _ask("fqdn", "サーバーのアドレス(例: myvpn.mydns.jp)/ Server address",
                        cfg.get("fqdn", "") or se_ddns).strip().lower()
     fixed_ip = certs.is_ip(cfg["fqdn"])
     if not fixed_ip and not re.match(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$", cfg["fqdn"]):
@@ -316,12 +346,7 @@ def setup(args):
         se.create_user(hub, name, _new_password("パスワード / Password"))
 
     apply(cfg)
-    units = ["vfse-net.service"]
-    if net.dhcp_on(cfg):
-        units.append("vfse-dnsmasq.service")
-    units += ["vfse-web.service", "vfse-sync.timer", "vfse-mydns.timer", "vfse-watchdog.timer"]
-    for unit in units:
-        subprocess.run(["systemctl", "enable", "--now", unit], capture_output=True)
+    enable_units(cfg)
     # 選んだ方式で動かす(IKEv2 なら strongSwan を、SoftEther の IPsec なら SoftEther 側を)
     vpnmode.apply(cfg, se)
     sync.run(cfg, force=True)
@@ -416,20 +441,43 @@ def cmd_profile(args):
     print(out)
 
 
+def _cert_renew(cfg):
+    if cfg["cert_mode"] == "ownca":
+        certs.issue_own(W.server_names(cfg))
+        certs.deploy(cfg)
+    else:
+        r = subprocess.run(["certbot", "renew", "--cert-name", certs.LE_NAME, "--force-renewal"],
+                           capture_output=True, text=True, timeout=900)
+        if r.returncode != 0:
+            raise RuntimeError((r.stderr or r.stdout or "certbot").strip()[-600:])
+
+
 def cmd_cert(args):
     cfg = C.load()
     if args.action == "status":
         print(json.dumps(certs.info(cfg), ensure_ascii=False, indent=2))
+    elif args.action in ("switch", "renew") and args.job:
+        # Web UI から頼まれた操作。進み具合と結果をファイルに残す
+        mode = args.mode or cfg["cert_mode"]
+        certs.job_write(action=args.action, mode=mode, state="running", error="",
+                        step="le" if mode == "letsencrypt" else "own")
+        try:
+            if args.challenge:
+                cfg["le_challenge"] = args.challenge
+            if args.action == "switch":
+                certs.setup(cfg, mode)
+            else:
+                _cert_renew(cfg)
+        except Exception as e:  # noqa
+            certs.job_write(state="failed", error=certs.short_error(e))
+            sys.exit(1)
+        certs.job_write(state="ok", mode=C.load()["cert_mode"])
     elif args.action == "switch":
         if args.challenge:
             cfg["le_challenge"] = args.challenge
         certs.setup(cfg, args.mode)
     elif args.action == "renew":
-        if cfg["cert_mode"] == "ownca":
-            certs.issue_own(W.server_names(cfg))
-            certs.deploy(cfg)
-        else:
-            subprocess.run(["certbot", "renew", "--cert-name", certs.LE_NAME, "--force-renewal"], check=True)
+        _cert_renew(cfg)
     elif args.action == "deploy":
         certs.deploy(cfg)
     elif args.action == "export-ca-key":
@@ -490,6 +538,7 @@ def main(argv=None):
                                       "import-ca-key"])
     c.add_argument("mode", nargs="?", choices=["ownca", "letsencrypt"])
     c.add_argument("--challenge", choices=["mydns", "http"])
+    c.add_argument("--job", action="store_true", help=argparse.SUPPRESS)
     m = sub.add_parser("mydns")
     m.add_argument("action", choices=["notify", "acme-auth", "acme-cleanup"])
     m.add_argument("--force", action="store_true")
@@ -516,7 +565,7 @@ def main(argv=None):
     elif a.cmd == "net-up":
         sys.exit(0 if net.up(C.load()) else 1)
     elif a.cmd == "apply":
-        apply(C.load())
+        reapply(C.load())
     elif a.cmd == "net-rollback":
         from . import netui
         print("rolled back" if netui.rollback() else "nothing to roll back")

@@ -85,6 +85,26 @@ def _latest_version(force=False):
     return _update_cache["latest"]
 
 
+# ---------- 証明書の切り替え・作り直し(Web UI の外で動かす)----------
+def _start_cert_job(args):
+    if certs.job_running():
+        raise ApiError(409, "cert_running")
+    try:
+        os.unlink(certs.JOB_FILE)
+    except FileNotFoundError:
+        pass
+    certs.job_write(action=args[0], mode=args[1] if len(args) > 1 else C.load()["cert_mode"],
+                    state="running", error="", step="start")
+    _save_sessions_for_restart()
+    subprocess.run(["systemctl", "reset-failed", certs.JOB_UNIT + ".service"], capture_output=True)
+    r = subprocess.run(["systemd-run", "--unit=" + certs.JOB_UNIT, "--collect", "--setenv=HOME=/root",
+                        certs.VFSE_BIN, "cert", *args, "--job"], capture_output=True, text=True)
+    if r.returncode != 0:
+        certs.job_write(state="failed", error=(r.stderr.strip() or "systemd-run")[-300:])
+        raise ApiError(500, "cert_failed: " + (r.stderr.strip() or "systemd-run"))
+    return {"ok": True, "started": True}
+
+
 # ---------- Web UI からの更新 ----------
 UPDATE_UNIT = "vfse-update"
 LOG_DIR = "/var/log/vpn-frost-se"
@@ -361,10 +381,28 @@ class Handler(BaseHTTPRequestHandler):
         if not self._setup_authed():
             return self._send(401, {"error": "setup_code"})
         mode = info.get("mode", "new")
+
+        def rpc_port():
+            c = C.load()
+            if info.get("softether_dir"):
+                c["softether_dir"] = info["softether_dir"]
+            from .cli import find_rpc_port
+            return find_rpc_port(c) or c.get("rpc_port") or 5555
+
+        def has_password():
+            # 取り外し(設定も消す)のあとに入れ直したときなど、SoftEther VPN にすでに管理パスワードがある
+            if mode != "new":
+                return True
+            try:
+                S.SoftEther("", rpc_port(), timeout=5).test()
+                return False
+            except S.SoftEtherError:
+                return True
+
         if action == "info" and method == "GET":
             cfg = C.load()
             lan, me = net.lan_network()
-            return self._send(200, {"mode": mode, "suggest": net.suggest(cfg), "dhcp_dns": dhcpdns.lookup(use_cache=False),
+            return self._send(200, {"mode": mode, "has_password": has_password(), "suggest": net.suggest(cfg), "dhcp_dns": dhcpdns.lookup(use_cache=False),
                                     "lan": {"network": lan, "me": me}, "lan_suggest": list(net.suggest_lan_range(lan, me)),
                                     "hostname": socket.gethostname()})
         if action == "probe" and method == "POST":
@@ -391,8 +429,15 @@ class Handler(BaseHTTPRequestHandler):
             keys = ("admin_password", "hub", "tap_subnet", "pool", "ike_lan", "pool_start", "pool_end", "fqdn", "mydns",
                     "mydns_id", "mydns_password", "cert", "le_mydns", "le_email", "dns", "first_user", "first_password")
             ans = {k: a[k] for k in keys if k in a and a[k] not in (None, "")}
-            if len(str(ans.get("admin_password", ""))) < (8 if mode == "new" else 1):
+            keep_pw = has_password()
+            if len(str(ans.get("admin_password", ""))) < (1 if keep_pw else 8):
                 return self._send(400, {"error": "short_password"})
+            if keep_pw and mode == "new":
+                try:
+                    S.SoftEther(str(ans["admin_password"]), rpc_port()).test()
+                except S.SoftEtherError as e:
+                    time.sleep(1)
+                    return self._send(403, {"error": "wrong_password" if "auth" in str(e) else "softether"})
             if not ans.get("fqdn"):
                 return self._send(400, {"error": "bad_name"})
             ans["cert_fallback"] = True
@@ -489,7 +534,7 @@ class Handler(BaseHTTPRequestHandler):
             "dns": cfg.get("dns", []),
             "dhcp_dns": dhcpdns.lookup(),
             "services": services,
-            "softether": {"ok": se_ok, "version": info.get("ServerProductVer_u32"),
+            "softether": {"ok": se_ok, "version": info.get("ServerVerInt_u32"),
                           "build": info.get("ServerBuildInt_u32"), "sessions": se_sessions},
             "softether_cert": certs.softether_uses(cfg),
             "dhcp": {"available": cfg["mode"] == "new" and bool(cfg.get("tap")), "enabled": net.dhcp_on(cfg),
@@ -507,6 +552,7 @@ class Handler(BaseHTTPRequestHandler):
             "ddns": ddns.status(cfg) if se_ok else {},
             "alt_names": cfg.get("alt_names") or [],
             "cert": certs.info(cfg),
+            "cert_job": certs.job_status(),
             "mydns": {"enabled": cfg["mydns"]["enabled"], "master_id": cfg["mydns"]["master_id"],
                       "ipv6": cfg["mydns"].get("ipv6", False), "status": st.get("mydns"),
                       "has_password": bool(cfg["mydns"].get("password"))},
@@ -670,19 +716,12 @@ class Handler(BaseHTTPRequestHandler):
                 cfg["le_challenge"] = body["challenge"]
             if "email" in body:
                 cfg["le_email"] = str(body["email"]).strip()
-            try:
-                certs.setup(cfg, mode)
-            except Exception as e:
-                raise ApiError(500, "cert_failed: %s" % e, 500)
+            C.save(cfg)
+            if mode == "letsencrypt" and certs.is_ip(cfg["fqdn"]):
+                raise ApiError(400, "le_ip")
+            return _start_cert_job(["switch", mode])
         elif action == "renew":
-            if cfg["cert_mode"] == "ownca":
-                certs.issue_own(W.server_names(cfg))
-                certs.deploy(cfg)
-            else:
-                r = subprocess.run(["certbot", "renew", "--cert-name", certs.LE_NAME, "--force-renewal"],
-                                   capture_output=True, text=True, timeout=600)
-                if r.returncode != 0:
-                    raise ApiError(500, "cert_failed: %s" % r.stderr[-300:], 500)
+            return _start_cert_job(["renew"])
         elif action == "remove-ca-key":
             os.unlink(certs.CA_KEY)
         elif action == "import-ca-key":
@@ -693,6 +732,40 @@ class Handler(BaseHTTPRequestHandler):
         else:
             raise ApiError(404, "not_found", 404)
         return {"ok": True, "cert": certs.info(C.load())}
+
+    def api_get_licenses(self, cfg, parts):
+        """設定の画面の「ライセンス」用: このサーバーで使っている版。"""
+        pk = {}
+        try:
+            with open(os.path.join(C.STATE_DIR, "packages.txt"), encoding="utf-8") as f:
+                for line in f:
+                    m = re.match(r"(strongswan|dnsmasq)\S*[\s-]+([0-9][^\s]*)", line.strip())
+                    if m and m.group(1) not in pk:
+                        pk[m.group(1)] = m.group(2)
+        except OSError:
+            pass
+        se_ver = ""
+        try:
+            i = S.SoftEther(cfg["admin_password"], cfg["rpc_port"]).server_info()
+            v, b = int(i.get("ServerVerInt_u32") or 0), int(i.get("ServerBuildInt_u32") or 0)
+            if v:
+                se_ver = "%d.%02d Build %d" % (v // 100, v % 100, b)
+        except Exception:  # noqa
+            pass
+        return {"vfse": __version__, "softether": se_ver, "strongswan": pk.get("strongswan", ""),
+                "dnsmasq": pk.get("dnsmasq", "")}
+
+    def api_get_certjob(self, cfg, parts):
+        return {"job": certs.job_status(), "cert": certs.info(cfg)}
+
+    def api_post_certjob(self, cfg, parts):
+        # 結果を見終わったら消す
+        if parts and parts[0] == "clear" and not certs.job_running():
+            try:
+                os.unlink(certs.JOB_FILE)
+            except FileNotFoundError:
+                pass
+        return {"ok": True}
 
     def api_post_service(self, cfg, parts):
         unit = parts[0] if parts else ""
@@ -861,7 +934,7 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError(500, str(e), 500)
         return {"ok": True, "ddns": ddns.status(cfg)}
 
-    # ---- つなぐ先の名前(メインの名前と、ほかに受け付ける名前)----
+    # ---- サーバーのアドレス(と、別のアドレス)----
     def _apply_names(self, cfg, recreate_ca=False):
         names = W.server_names(cfg)
         # 自前CA の証明書は、Let's Encrypt を使っているときも作っておく(切り替えたとき用)
@@ -892,10 +965,8 @@ class Handler(BaseHTTPRequestHandler):
         cfg["alt_names"] = [a for a in dict.fromkeys(alts) if a != main]
         self._apply_names(cfg, bool(body.get("recreate_ca")))
         if cfg["cert_mode"] == "letsencrypt" and main != old_main:
-            try:
-                certs.setup(cfg)
-            except Exception as e:
-                raise ApiError(500, "cert_failed: %s" % e, 500)
+            # 新しい名前で Let's Encrypt の証明書を取り直す(数分かかるので Web UI の外で)
+            return dict(_start_cert_job(["switch", "letsencrypt"]), cert_job=True)
         return {"ok": True}
 
     def api_post_sync(self, cfg, parts):
