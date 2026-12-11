@@ -108,6 +108,33 @@ class SoftEther:
         }
         return self.call("SetIPsecServices", p)
 
+    def set_ipsec_all(self, l2tp_ipsec, l2tp_raw, etherip, secret, default_hub):
+        return self.call("SetIPsecServices", {
+            "L2TP_IPsec_bool": bool(l2tp_ipsec), "L2TP_Raw_bool": bool(l2tp_raw),
+            "EtherIP_IPsec_bool": bool(etherip), "IPsec_Secret_str": secret or "",
+            "L2TP_DefaultHub_str": default_hub or ""})
+
+    # --- OpenVPN / MS-SSTP ---
+    def openvpn_sstp(self):
+        return self.call("GetOpenVpnSstpConfig")
+
+    def set_openvpn_sstp(self, openvpn, ports, sstp):
+        return self.call("SetOpenVpnSstpConfig", {"EnableOpenVPN_bool": bool(openvpn),
+                                                  "OpenVPNPortList_str": ports or "1194",
+                                                  "EnableSSTP_bool": bool(sstp)})
+
+    def openvpn_config_zip(self):
+        """SoftEther が作る OpenVPN の接続設定ファイル一式(zip)。"""
+        b = self.call("MakeOpenVpnConfigFile").get("Buffer_bin", "")
+        return base64.b64decode(b) if b else b""
+
+    # --- SoftEther のダイナミック DNS ---
+    def ddns(self):
+        return self.call("GetDDnsClientStatus")
+
+    def ddns_change(self, hostname):
+        return self.call("ChangeDDnsClientHostname", {"StrValue_str": hostname})
+
     def ipsec_conflict(self):
         """SoftEther 側の IPsec(UDP 500/4500 を使う機能)がオンなら True。"""
         cur = self.ipsec()

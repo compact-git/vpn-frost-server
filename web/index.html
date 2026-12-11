@@ -8,6 +8,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 <script src="app.js" defer></script>
+<link rel="stylesheet" href="vendor/xterm.css">
 </head>
 <body>
 <div class="bg"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div></div>
@@ -20,6 +21,12 @@
     <button class="primary small" id="net-confirm" data-t="net_confirm"></button>
     <button class="ghost small" id="net-revert" data-t="net_revert"></button>
   </div>
+</div>
+
+<!-- Web UI 以外から設定が変えられたときの知らせ(どの画面でも出す) -->
+<div id="guard-note" class="guard-bar note warn hidden">
+  <div><p id="guard-title"></p><ul id="guard-items" class="guard-items"></ul></div>
+  <div class="row"><button class="primary small" id="guard-ack" data-t="guard_ack"></button></div>
 </div>
 
 <div id="login" class="center hidden">
@@ -50,6 +57,7 @@
       <button data-tab="status" data-t="tab_status"></button>
       <button data-tab="users" data-t="tab_users"></button>
       <button data-tab="sessions" data-t="tab_sessions"></button>
+      <button data-tab="vpn" data-t="tab_vpn"></button>
       <button data-tab="net" data-t="tab_net"></button>
       <button data-tab="cert" data-t="tab_cert"></button>
       <button data-tab="settings" data-t="tab_settings"></button>
@@ -65,10 +73,6 @@
     <!-- 状態 -->
     <section id="tab-status" class="tab">
       <div id="update-note" class="note hidden"></div>
-      <div id="l2tp-note" class="note warn hidden">
-        <p data-t="l2tp_on"></p>
-        <button class="primary small" id="l2tp-off" data-t="l2tp_off"></button>
-      </div>
       <div class="grid" id="status-cards"></div>
       <div class="panel glass">
         <h3 data-t="events"></h3>
@@ -100,6 +104,37 @@
       </div>
     </section>
 
+    <!-- VPN の方式 -->
+    <section id="tab-vpn" class="tab hidden">
+      <div class="panel glass form">
+        <h3 data-t="vpn_ipsec_title"></h3>
+        <p class="hint" data-t="vpn_ipsec_hint"></p>
+        <div id="vpn-mode-sw"></div>
+        <p id="vpn-mode-now" class="ip-now"></p>
+        <div id="vpn-ipsec-opts" class="form">
+          <label class="check"><input type="checkbox" id="vpn-l2tp"><span data-t="vpn_l2tp"></span></label>
+          <label class="check"><input type="checkbox" id="vpn-etherip"><span data-t="vpn_etherip"></span></label>
+          <label><span data-t="vpn_psk"></span><input id="vpn-psk" type="password" autocomplete="new-password"></label>
+          <p class="hint" id="vpn-psk-hint"></p>
+          <label><span data-t="vpn_l2tp_hub"></span><select id="vpn-hub"></select></label>
+          <p class="hint" data-t="vpn_l2tp_note"></p>
+        </div>
+        <p class="hint" id="vpn-ikev2-note" data-t="vpn_ikev2_note"></p>
+      </div>
+      <div class="panel glass form">
+        <h3 data-t="vpn_other_title"></h3>
+        <p class="hint" data-t="vpn_other_hint"></p>
+        <label class="check"><input type="checkbox" id="vpn-openvpn"><span>OpenVPN</span></label>
+        <label><span data-t="vpn_openvpn_ports"></span><input id="vpn-ovports" inputmode="numeric" placeholder="1194"></label>
+        <div class="row left"><a class="ghost small btn" href="api/openvpn" download data-t="vpn_openvpn_dl"></a></div>
+        <label class="check"><input type="checkbox" id="vpn-sstp"><span>MS-SSTP</span></label>
+      </div>
+      <div class="panel glass">
+        <p class="hint" data-t="vpn_guard_hint"></p>
+        <div class="row left"><button class="primary" id="vpn-save" data-t="vpn_apply"></button></div>
+      </div>
+    </section>
+
     <!-- ネットワーク -->
     <section id="tab-net" class="tab hidden">
       <p class="hint" data-t="net_hint"></p>
@@ -119,13 +154,10 @@
         <div class="row left"><button class="primary small" id="term-unlock" data-t="term_unlock"></button></div>
       </div>
       <div id="term-box" class="panel glass hidden">
-        <pre id="term-out" class="term-out"></pre>
-        <form id="term-form" class="term-line">
-          <span id="term-prompt" class="term-prompt"></span>
-          <input id="term-in" autocomplete="off" autocapitalize="off" spellcheck="false">
-        </form>
+        <div id="term-screen" class="term-screen"></div>
+        <p id="term-state" class="sub"></p>
         <div class="row left">
-          <button class="ghost small" id="term-clear" data-t="term_clear"></button>
+          <button class="ghost small" id="term-reconnect" data-t="term_reconnect"></button>
           <button class="ghost small" id="term-lock-btn" data-t="term_lock"></button>
         </div>
         <p class="hint" data-t="term_hint"></p>
@@ -134,6 +166,14 @@
 
     <!-- 証明書 -->
     <section id="tab-cert" class="tab hidden">
+      <div class="panel glass form">
+        <h3 data-t="names_title"></h3>
+        <p class="hint" data-t="names_hint"></p>
+        <label><span data-t="names_main"></span><input id="names-main" autocapitalize="off" spellcheck="false"></label>
+        <label><span data-t="names_alt"></span><textarea id="names-alt" rows="3" autocapitalize="off" spellcheck="false"></textarea></label>
+        <p class="hint" id="names-le-note" data-t="names_le_note"></p>
+        <div class="row left"><button class="primary small" id="names-save" data-t="save"></button></div>
+      </div>
       <div class="panel glass">
         <h3 data-t="cert_now"></h3>
         <div id="cert-info" class="kv"></div>
@@ -144,10 +184,8 @@
       <div class="panel glass">
         <h3 data-t="cert_switch"></h3>
         <p class="hint" data-t="cert_switch_hint"></p>
-        <div class="seg" id="cert-mode">
-          <button data-mode="ownca" data-t="ownca"></button>
-          <button data-mode="letsencrypt">Let's Encrypt</button>
-        </div>
+        <div id="cert-mode-sw"></div>
+        <p id="cert-mode-now" class="ip-now"></p>
         <div id="le-opts" class="hidden form">
           <label><span data-t="le_challenge"></span>
             <select id="le-challenge">
@@ -184,6 +222,7 @@
         <label class="check"><input type="checkbox" id="md-en"><span data-t="mydns_enable"></span></label>
         <label><span data-t="mydns_id"></span><input id="md-id" autocomplete="username"></label>
         <label><span data-t="mydns_pw"></span><input id="md-pw" type="password" autocomplete="new-password"></label>
+        <p class="hint hidden" id="md-pw-hint" data-t="secret_keep"></p>
         <label class="check"><input type="checkbox" id="md-v6"><span data-t="mydns_v6"></span></label>
         <p id="md-state" class="sub"></p>
         <div class="row left">
@@ -191,9 +230,21 @@
           <button class="ghost small" id="md-now" data-t="mydns_now"></button>
         </div>
       </div>
+      <div class="panel glass form" id="ddns-panel">
+        <h3 data-t="ddns_title"></h3>
+        <div id="ddns-info" class="kv"></div>
+        <p class="hint" data-t="ddns_hint"></p>
+        <div id="ddns-sw"></div>
+        <div id="ddns-rename" class="form">
+          <label><span data-t="ddns_name"></span><input id="ddns-name" autocapitalize="off" spellcheck="false"></label>
+          <div class="row left"><button class="ghost small" id="ddns-rename-btn" data-t="ddns_rename"></button></div>
+        </div>
+        <p class="hint hidden" id="ddns-no-toggle" data-t="ddns_no_toggle"></p>
+      </div>
       <div class="panel glass form">
         <h3 data-t="client_dns"></h3>
-        <label><span data-t="client_dns_hint"></span><input id="dns" placeholder="1.1.1.1, 8.8.8.8"></label>
+        <label><span data-t="client_dns_label"></span><input id="dns"></label>
+        <p class="hint" id="dns-hint"></p>
         <h3 class="mt" data-t="web_access"></h3>
         <select id="web-allow">
           <option value="private" data-t="web_private"></option>
@@ -207,6 +258,12 @@
       <div class="panel glass">
         <h3 data-t="about"></h3>
         <div id="about" class="kv"></div>
+        <h3 class="mt" data-t="upd_title"></h3>
+        <p id="upd-state" class="sub"></p>
+        <div class="row left">
+          <button class="ghost small" id="upd-check" data-t="upd_check"></button>
+          <button class="primary small" id="upd-run" data-t="upd_run"></button>
+        </div>
       </div>
     </section>
   </main>
@@ -224,6 +281,15 @@
       <button type="submit" class="primary" id="dlg-ok" data-t="ok"></button>
     </div>
   </form>
+</div>
+<!-- 更新の進み具合 -->
+<div id="upd" class="center hidden">
+  <div class="card glass upd-card">
+    <h2 data-t="upd_title"></h2>
+    <p id="upd-msg"></p>
+    <pre id="upd-log" class="upd-log"></pre>
+    <div class="row"><button class="primary hidden" id="upd-close" data-t="upd_close"></button></div>
+  </div>
 </div>
 <div id="toast" class="toast hidden"></div>
 </body>

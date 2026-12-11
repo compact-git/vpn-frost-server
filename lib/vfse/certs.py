@@ -1,5 +1,6 @@
 """証明書(自前CA / Let's Encrypt)。導入者ごとにどちらか1つを選び、あとから切り替えられる。"""
 import datetime
+import ipaddress
 import os
 import shutil
 import subprocess
@@ -33,38 +34,131 @@ def ca_cn(fqdn):
     return "VPN Frost SE CA (%s)" % fqdn
 
 
+def is_ip(name):
+    try:
+        ipaddress.ip_address(name)
+        return True
+    except ValueError:
+        return False
+
+
+def _nc(name):
+    return name + ("/32" if ":" not in name else "/128") if is_ip(name) else name
+
+
+class NeedNewCA(Exception):
+    """今の CA では発行できない名前がある(名前制約のため)。CA の作り直しが必要。"""
+
+
 # ---------- 自前CA ----------
-def ensure_ca(fqdn):
+def ensure_ca(names):
     """CA がなければ作る。名前制約を付け、このサーバーの名前にしか証明書を発行できない CA にする。"""
+    if isinstance(names, str):
+        names = [names]
     os.makedirs(CA_DIR, mode=0o700, exist_ok=True)
     if os.path.exists(CA_CERT):
         return False
     if not os.path.exists(CA_KEY):
         key = _pki("--gen", "--type", "rsa", "--size", "3072", "--outform", "pem")
         C.write_private(CA_KEY, key.decode())
-    cert = _pki("--self", "--ca", "--lifetime", "3650", "--in", CA_KEY, "--type", "rsa",
-                "--dn", "CN=%s, O=VPN Frost SE" % ca_cn(fqdn),
-                "--nc-permitted", fqdn, "--outform", "pem")
+    args = ["--self", "--ca", "--lifetime", "3650", "--in", CA_KEY, "--type", "rsa",
+            "--dn", "CN=%s, O=VPN Frost SE" % ca_cn(names[0])]
+    # 名前制約は、名前(と IP アドレス)が 1 つずつのときだけ付ける。
+    # strongSwan(Android の strongSwan アプリや Linux)は、同じ種類の制約が 2 つ以上あると
+    # どの証明書も受け付けないため(制約の 1 つ 1 つにすべての名前が合うことを求める)。
+    dns = [n for n in names if not is_ip(n)]
+    ips = [n for n in names if is_ip(n)]
+    if len(dns) <= 1 and len(ips) <= 1:
+        for n in names:
+            args += ["--nc-permitted", _nc(n)]
+    cert = _pki(*args, "--outform", "pem")
     C.write_private(CA_CERT, cert.decode(), 0o644)
     return True
 
 
-def issue_own(fqdn, days=825):
+def ca_permitted():
+    """CA の名前制約で許されている名前([] なら制約なし)。"""
+    txt = _x509(CA_CERT, "-text") if os.path.exists(CA_CERT) else ""
+    out, inside = [], False
+    for line in txt.splitlines():
+        t = line.strip()
+        if t.startswith("Permitted:"):
+            inside = True
+            continue
+        if inside:
+            if t.startswith("DNS:"):
+                out.append(t[4:].lower())
+            elif t.startswith("IP:"):
+                out.append(t[3:].split("/")[0])
+            else:
+                break
+    return out
+
+
+def ca_allows(names):
+    allowed = ca_permitted()
+    if not allowed:
+        return True
+    for n in names:
+        if is_ip(n):
+            if n not in allowed:
+                return False
+        elif not any(n == a or n.endswith("." + a) for a in allowed if not is_ip(a)):
+            return False
+    return True
+
+
+def recreate_ca(cfg):
+    """CA を作り直す(名前を増やしたとき)。端末には CA 証明書を入れ直してもらう必要がある。"""
+    for p in (CA_CERT, CA_KEY, OWN_CERT, OWN_KEY):
+        try:
+            os.unlink(p)
+        except FileNotFoundError:
+            pass
+    names = W.server_names(cfg)
+    ensure_ca(names)
+    issue_own(names)
+    if cfg["cert_mode"] == "ownca":
+        deploy(cfg)
+
+
+def issue_own(names, days=825):
+    if isinstance(names, str):
+        names = [names]
     if not os.path.exists(CA_KEY):
         raise RuntimeError("ca-key-missing")
+    if not ca_allows(names):
+        raise NeedNewCA(",".join(names))
     key = _pki("--gen", "--type", "rsa", "--size", "3072", "--outform", "pem")
     C.write_private(OWN_KEY, key.decode())
     pub = _run(["pki", "--pub", "--in", OWN_KEY, "--type", "rsa"]).stdout
-    cert = _run(["pki", "--issue", "--lifetime", str(days), "--cacert", CA_CERT, "--cakey", CA_KEY,
-                 "--dn", "CN=%s" % fqdn, "--san", fqdn,
-                 "--flag", "serverAuth", "--flag", "ikeIntermediate", "--outform", "pem"],
-                input=pub).stdout
+    cmd = ["pki", "--issue", "--lifetime", str(days), "--cacert", CA_CERT, "--cakey", CA_KEY,
+           "--dn", "CN=%s" % names[0]]
+    for n in names:
+        cmd += ["--san", n]
+    cmd += ["--flag", "serverAuth", "--flag", "ikeIntermediate", "--outform", "pem"]
+    cert = _run(cmd, input=pub).stdout
     C.write_private(OWN_CERT, cert.decode(), 0o644)
+
+
+def cert_names(path):
+    """証明書の SAN に入っている名前。"""
+    txt = _x509(path, "-ext", "subjectAltName")
+    out = []
+    for part in txt.replace("\n", ",").split(","):
+        part = part.strip()
+        if part.startswith("DNS:"):
+            out.append(part[4:].lower())
+        elif part.startswith("IP Address:"):
+            out.append(part[11:])
+    return out
 
 
 # ---------- Let's Encrypt ----------
 def le_obtain(cfg):
     fqdn = cfg["fqdn"]
+    if is_ip(fqdn):
+        raise RuntimeError("le-ip")   # Let's Encrypt は名前で使う(IP アドレスでは使わない)
     cmd = ["certbot", "certonly", "--non-interactive", "--agree-tos", "--cert-name", LE_NAME,
            "--key-type", "rsa", "--rsa-key-size", "3072", "-d", fqdn,
            "--deploy-hook", VFSE_BIN + " cert deploy"]
@@ -113,13 +207,13 @@ def deploy(cfg):
 def setup(cfg, mode=None):
     """方式を決めて証明書を用意する。切り替えのときも使う。"""
     mode = mode or cfg["cert_mode"]
-    fqdn = cfg["fqdn"]
+    names = W.server_names(cfg)
     # 自前CA はどちらの方式でも作っておく(切り替えたときに作り直さなくて済むように)
-    ensure_ca(fqdn)
+    ensure_ca(names)
     if mode == "letsencrypt":
         le_obtain(cfg)
-    elif not os.path.exists(OWN_CERT) or cert_subject_cn(OWN_CERT) != fqdn:
-        issue_own(fqdn)
+    elif not os.path.exists(OWN_CERT) or cert_names(OWN_CERT) != names:
+        issue_own(names)
     cfg["cert_mode"] = mode
     C.save(cfg)
     deploy(cfg)
@@ -161,6 +255,9 @@ def info(cfg):
         "days_left": days,
         "ca_key_present": os.path.exists(CA_KEY),
         "ca_present": os.path.exists(CA_CERT),
+        "names": W.server_names(cfg),
+        "cert_names": cert_names(cert) if os.path.exists(cert) else [],
+        "ca_allows": ca_allows(W.server_names(cfg)),
     }
 
 
@@ -173,7 +270,7 @@ def renew_if_needed(cfg, threshold_days=45):
         return False
     if not os.path.exists(CA_KEY):
         return False   # CA の秘密鍵を取り外している場合は自動更新できない(画面で知らせる)
-    issue_own(cfg["fqdn"])
+    issue_own(W.server_names(cfg))
     deploy(cfg)
     return True
 

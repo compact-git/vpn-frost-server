@@ -162,6 +162,105 @@ const T = {
   }
 };
 
+// 追加・変更した文言
+Object.assign(T.ja, {
+  tab_vpn: 'VPN の方式',
+  update_avail: '新しい版 v{v} があります。', upd_title: '更新', upd_check: '最新版か確かめる', upd_run: '更新する', upd_close: '閉じる',
+  upd_state: 'いまの版: v{v} / 最新の版: {l}', upd_latest: 'v{v}', upd_unknown: '確かめられませんでした', upd_is_latest: '最新版です',
+  upd_confirm: 'v{v} に更新します。設定はそのまま残ります。途中で画面が一度切れますが、終わると自動でつながり直します。続けますか?',
+  upd_confirm_same: '最新版をもう一度入れ直します。設定はそのまま残ります。続けますか?',
+  upd_running: '更新しています。終わるまでこの画面を開いたままにしてください(数分かかります)。',
+  upd_restarting: '画面が入れ直されています。つながり直すのを待っています…',
+  upd_done: 'v{v} に更新しました。', upd_failed: '更新に失敗しました。下の記録を確かめてください。', update_running: 'いま更新しています',
+  vpn_ipsec_title: 'IKEv2 と SoftEther の IPsec(どちらか一方)',
+  vpn_ipsec_hint: 'IKEv2 と、SoftEther の IPsec(L2TP over IPsec、EtherIP / L2TPv3 over IPsec)は同じポート(UDP 500 / 4500)を使うので、どちらか一方だけを使えます。',
+  vpn_ikev2: 'IKEv2', vpn_ipsec: 'SoftEther の IPsec',
+  vpn_now: 'いまの方式: {m}', vpn_unsaved: 'まだ反映していません。下の「この設定にする」を押すと変わります。',
+  vpn_l2tp: 'L2TP over IPsec(スマホ・パソコンの L2TP/IPsec 接続)', vpn_etherip: 'EtherIP / L2TPv3 over IPsec(ルーターとの拠点間接続)',
+  vpn_psk: 'IPsec の事前共有キー', vpn_l2tp_hub: 'L2TP でつなぐ仮想 HUB(ユーザー名に @HUB 名を付けなかったとき)',
+  vpn_l2tp_note: 'L2TP/IPsec の端末には、サーバー名・ユーザー名・パスワード・事前共有キーを入れてつなぎます。Android 12 以降は L2TP/IPsec を使えません(IKEv2 を使ってください)。',
+  vpn_ikev2_note: 'IKEv2 の端末用の設定ファイルは「ユーザー」画面から受け取れます。',
+  vpn_other_title: '一緒に使える方式', vpn_other_hint: 'OpenVPN と MS-SSTP は、上でどちらを選んでいても一緒に使えます。',
+  vpn_openvpn_ports: 'OpenVPN の UDP ポート(カンマ区切り)', vpn_openvpn_dl: 'OpenVPN の接続設定ファイル',
+  vpn_guard_hint: 'ここで決めた設定は、このサーバーが守ります。Server Manager やコマンドなど、この画面以外から変えられたときは、1 分以内に元に戻して、どこが変えられたかを画面の一番上でお知らせします。',
+  vpn_apply: 'この設定にする', vpn_confirm: 'VPN の方式の設定を変えます。いまつながっている端末は一度切れることがあります。続けますか?',
+  vpn_users_ipsec: 'いまは SoftEther の IPsec(L2TP など)を使っています。ここの IKEv2 用の設定ファイルは、「VPN の方式」で IKEv2 に切り替えたときに使えます。',
+  bad_psk: '事前共有キーは 8〜64 文字にしてください', bad_ports: 'ポート番号が正しくありません', need_psk: '事前共有キーを入れてください',
+  secret_set: '●●●●●●●●(入力済み)', secret_keep: '変えるときだけ入力してください。空のまま保存すると、いまの値のまま使います。',
+  guard_title: 'Web 画面以外から設定が変えられていたので、元に戻しました({t})',
+  guard_err_auth: 'SoftEther の管理パスワードが変わったため、設定を確かめられません。新しい管理パスワードでログインし直すと、確かめるのを再開します。',
+  guard_err_connect: 'SoftEther に接続できないため、設定を確かめられません。',
+  guard_ack: '確認しました', guard_psk_changed: '事前共有キー: 変えられていました → 元のキーに戻しました',
+  g_ikev2: 'IKEv2(strongSwan)', g_l2tp_ipsec: 'L2TP over IPsec', g_etherip: 'EtherIP / L2TPv3 over IPsec', g_l2tp_raw: 'L2TP(IPsec なし)',
+  g_l2tp_hub: 'L2TP の仮想 HUB', g_openvpn: 'OpenVPN', g_openvpn_ports: 'OpenVPN のポート', g_sstp: 'MS-SSTP',
+  v_on: 'オン', v_off: 'オフ', v_running: '動いていた', v_stopped: '止めた',
+  names_title: 'つなぐ先の名前', names_main: 'メインの名前(端末用の設定ファイルと案内はこの名前で作ります)',
+  names_hint: 'MyDNS の名前、自分のドメイン、または固定のグローバル IP アドレスです。ほかの名前でもつなげるようにするときは、下に 1 行に 1 つずつ書いてください(自前CA の証明書に両方の名前を入れます)。',
+  names_alt: 'ほかに受け付ける名前(任意)', names_le_note: 'Let\'s Encrypt のときは、メインの名前でだけ使えます(IP アドレスでは使えません)。',
+  need_new_ca: '新しい名前を入れるには、自前CA を作り直す必要があります。作り直すと、端末に CA 証明書を入れ直してもらう必要があります。作り直しますか?',
+  le_ip: 'Let\'s Encrypt は IP アドレスでは使えません。自前CA に切り替えてください。', bad_name: '名前が正しくありません',
+  ddns_title: 'SoftEther のダイナミック DNS', ddns_name_now: '名前', ddns_ip: 'いまの IP', ddns_err: 'エラー', ddns_off_state: '使っていません',
+  ddns_hint: 'MyDNS を使っている場合や、固定のグローバル IP を持っている場合は、SoftEther のダイナミック DNS は要りません。止めてもかまいません。',
+  ddns_use: '使う', ddns_nouse: '使わない', ddns_name: '名前を変える(○○.softether.net の ○○ の部分)', ddns_rename: '名前を変える',
+  ddns_confirm_off: 'SoftEther のダイナミック DNS を止めます。切り替えのため SoftEther を一度止めるので、つながっている端末はすべて一度切れます。続けますか?',
+  ddns_confirm_on: 'SoftEther のダイナミック DNS を使うようにします。切り替えのため SoftEther を一度止めるので、つながっている端末はすべて一度切れます。続けますか?',
+  ddns_no_toggle: 'SoftEther がサービスとして登録されていないため、ここでは切り替えられません。', bad_ddns_name: '名前は英小文字・数字・- で 3〜32 文字です',
+  client_dns_label: 'カンマ区切り', dns_hint: '空白で保存すると、LAN の DHCP サーバーが配っている DNS({d})を入れます。書いた場合は、書いた DNS だけを VPN の端末に配ります。',
+  mydns_pw: 'パスワード',
+  cert_mode_now: 'いまの方式: {m}', cert_unsaved: 'まだ反映していません。「適用」を押すと切り替わります。',
+  term_hint: 'SSH と同じように使えます(入力を待つコマンド・nano・top なども使えます)。使い始めた時刻と終わった時刻は記録に残ります。',
+  term_reconnect: 'つなぎ直す', term_connecting: 'つないでいます…', term_connected: 'つながっています', term_closed: '終わりました(「つなぎ直す」で新しく始められます)',
+  term_failed: 'つなげませんでした'
+});
+Object.assign(T.en, {
+  tab_vpn: 'VPN protocols',
+  update_avail: 'Version v{v} is available.', upd_title: 'Update', upd_check: 'Check for updates', upd_run: 'Update', upd_close: 'Close',
+  upd_state: 'Installed: v{v} / Latest: {l}', upd_latest: 'v{v}', upd_unknown: 'could not check', upd_is_latest: 'Up to date',
+  upd_confirm: 'Update to v{v}? Settings are kept. The page reconnects by itself when done.',
+  upd_confirm_same: 'Reinstall the latest version? Settings are kept.',
+  upd_running: 'Updating. Keep this page open (takes a few minutes).', upd_restarting: 'The web UI is restarting. Waiting to reconnect…',
+  upd_done: 'Updated to v{v}.', upd_failed: 'The update failed. See the log below.', update_running: 'An update is already running',
+  vpn_ipsec_title: 'IKEv2 or SoftEther IPsec (one of them)',
+  vpn_ipsec_hint: 'IKEv2 and SoftEther IPsec (L2TP over IPsec, EtherIP / L2TPv3 over IPsec) use the same ports (UDP 500 / 4500), so only one can be used.',
+  vpn_ikev2: 'IKEv2', vpn_ipsec: 'SoftEther IPsec',
+  vpn_now: 'Current: {m}', vpn_unsaved: 'Not applied yet. Press "Apply" below.',
+  vpn_l2tp: 'L2TP over IPsec (phones and PCs)', vpn_etherip: 'EtherIP / L2TPv3 over IPsec (site-to-site with routers)',
+  vpn_psk: 'IPsec pre-shared key', vpn_l2tp_hub: 'Virtual HUB for L2TP (when the user name has no @HUB)',
+  vpn_l2tp_note: 'L2TP/IPsec clients need the server name, user name, password and pre-shared key. Android 12 and later cannot use L2TP/IPsec (use IKEv2).',
+  vpn_ikev2_note: 'IKEv2 client files are on the Users page.',
+  vpn_other_title: 'Protocols that work together', vpn_other_hint: 'OpenVPN and MS-SSTP work with either choice above.',
+  vpn_openvpn_ports: 'OpenVPN UDP ports (comma separated)', vpn_openvpn_dl: 'OpenVPN config files',
+  vpn_guard_hint: 'This server keeps these settings. If they are changed elsewhere (Server Manager, commands), they are restored within a minute and the changes are shown at the top of the page.',
+  vpn_apply: 'Apply', vpn_confirm: 'Change the VPN protocol settings? Connected clients may be disconnected once.',
+  vpn_users_ipsec: 'SoftEther IPsec (L2TP etc.) is selected now. These IKEv2 files work after switching to IKEv2 on the VPN protocols page.',
+  bad_psk: 'Use 8 to 64 characters for the pre-shared key', bad_ports: 'Invalid port number', need_psk: 'Enter a pre-shared key',
+  secret_set: '●●●●●●●● (saved)', secret_keep: 'Type only to change it. Leaving it empty keeps the current value.',
+  guard_title: 'Settings were changed outside this web UI and have been restored ({t})',
+  guard_err_auth: 'The SoftEther admin password was changed, so settings cannot be checked. Log in again with the new password to resume.',
+  guard_err_connect: 'Cannot reach SoftEther, so settings cannot be checked.',
+  guard_ack: 'OK', guard_psk_changed: 'Pre-shared key: was changed → restored',
+  g_ikev2: 'IKEv2 (strongSwan)', g_l2tp_ipsec: 'L2TP over IPsec', g_etherip: 'EtherIP / L2TPv3 over IPsec', g_l2tp_raw: 'L2TP (no IPsec)',
+  g_l2tp_hub: 'L2TP virtual HUB', g_openvpn: 'OpenVPN', g_openvpn_ports: 'OpenVPN ports', g_sstp: 'MS-SSTP',
+  v_on: 'on', v_off: 'off', v_running: 'was running', v_stopped: 'stopped',
+  names_title: 'Server names', names_main: 'Main name (used for client files and guides)',
+  names_hint: 'A MyDNS name, your own domain, or a fixed global IP address. To accept other names too, list them below, one per line (the own-CA certificate includes all of them).',
+  names_alt: 'Other names (optional)', names_le_note: 'With Let\'s Encrypt only the main name works (not an IP address).',
+  need_new_ca: 'Adding this name requires a new own CA. Clients must install the new CA certificate. Recreate the CA?',
+  le_ip: 'Let\'s Encrypt cannot be used with an IP address. Switch to the own CA.', bad_name: 'Invalid name',
+  ddns_title: 'SoftEther dynamic DNS', ddns_name_now: 'Name', ddns_ip: 'Current IP', ddns_err: 'Error', ddns_off_state: 'Not used',
+  ddns_hint: 'If you use MyDNS or have a fixed global IP, SoftEther dynamic DNS is not needed and can be turned off.',
+  ddns_use: 'Use', ddns_nouse: 'Do not use', ddns_name: 'New name (the xxx in xxx.softether.net)', ddns_rename: 'Rename',
+  ddns_confirm_off: 'Turn off SoftEther dynamic DNS? SoftEther restarts, so all connected clients are disconnected once.',
+  ddns_confirm_on: 'Turn on SoftEther dynamic DNS? SoftEther restarts, so all connected clients are disconnected once.',
+  ddns_no_toggle: 'SoftEther is not registered as a service, so this cannot be switched here.', bad_ddns_name: 'Use 3–32 lowercase letters, digits or -',
+  client_dns_label: 'Comma separated', dns_hint: 'If saved empty, the DNS from the LAN DHCP server ({d}) is used. If you enter DNS servers, only those are given to VPN clients.',
+  mydns_pw: 'Password',
+  cert_mode_now: 'Current: {m}', cert_unsaved: 'Not applied yet. Press "Apply" to switch.',
+  term_hint: 'Works like SSH (interactive commands, nano, top and so on work). Start and end times are logged.',
+  term_reconnect: 'Reconnect', term_connecting: 'Connecting…', term_connected: 'Connected', term_closed: 'Ended (press "Reconnect" to start again)',
+  term_failed: 'Could not connect'
+});
+
 // ---------- 言語 ----------
 function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
 let LANG = store('vfse-lang') || ((navigator.languages || [navigator.language || 'en']).some(l => /^ja/i.test(l)) ? 'ja' : 'en');
@@ -187,6 +286,24 @@ function el(tag, attrs, ...kids) {
   }
   for (const c of kids.flat()) if (c !== null && c !== undefined) e.append(c.nodeType ? c : document.createTextNode(String(c)));
   return e;
+}
+// シーソー式の切り替えスイッチ(どちらか一方)。onChange(value)
+function seesaw(left, right, value, onChange) {
+  const bL = el('button', { type: 'button', class: 'ss-l', role: 'radio' }, left[1]);
+  const bR = el('button', { type: 'button', class: 'ss-r', role: 'radio' }, right[1]);
+  const knob = el('button', { type: 'button', class: 'ss-track' }, el('span', { class: 'ss-knob' }));
+  const box = el('div', { class: 'seesaw', role: 'radiogroup' }, bL, knob, bR);
+  let v = value;
+  const draw = () => {
+    box.classList.toggle('right', v === right[0]);
+    bL.classList.toggle('on', v === left[0]); bR.classList.toggle('on', v === right[0]);
+    bL.setAttribute('aria-checked', v === left[0]); bR.setAttribute('aria-checked', v === right[0]);
+  };
+  const set = (nv, quiet) => { v = nv; draw(); if (!quiet && onChange) onChange(v); };
+  bL.onclick = () => set(left[0]); bR.onclick = () => set(right[0]);
+  knob.onclick = () => set(v === left[0] ? right[0] : left[0]);
+  draw();
+  return { el: box, get: () => v, set };
 }
 let toastTimer;
 function toast(msg, err) {
@@ -283,6 +400,8 @@ function showTab(name) {
   if (name === 'users') loadUsers();
   if (name === 'sessions') loadSessions();
   if (name === 'net') loadNet();
+  if (name === 'vpn') { VPN_SEL = null; if (STATE) renderVpn(); loadState().then(renderVpn); }
+  if (name === 'term' && XFIT) setTimeout(() => { try { XFIT.fit(); } catch (e) { /* */ } }, 50);
   if (name === 'status' || name === 'cert' || name === 'settings') loadState();
 }
 
@@ -291,7 +410,7 @@ let STATE = null;
 async function loadState() {
   try { STATE = await api('state'); renderAll(); } catch (e) { if (e.message !== 'login') toast(e.message, true); }
 }
-function renderAll() { renderStatus(); renderCert(); renderSettings(); }
+function renderAll() { renderStatus(); renderCert(); renderSettings(); if (TAB === 'vpn') renderVpn(); drawNotice(STATE.vpn); }
 
 function tile(k, v, s, dot, extra) {
   return el('div', { class: 'tile glass' }, el('div', { class: 'k' }, k),
@@ -307,13 +426,12 @@ function svcTile(label, unit) {
 function renderStatus() {
   const s = STATE; if (!s) return;
   const up = $('#update-note');
-  if (s.latest && s.latest !== s.version && cmpVer(s.latest, s.version) > 0) {
+  if (s.latest && cmpVer(s.latest, s.version) > 0) {
     up.textContent = '';
     up.append(el('p', {}, t('update_avail', { v: s.latest })),
-      el('code', {}, 'curl -fsSL https://raw.githubusercontent.com/compact-git/vpn-frost-server/main/install.sh | sudo bash'));
+      el('button', { class: 'primary small', onclick: () => runUpdate(s.latest) }, t('upd_run')));
     up.classList.remove('hidden');
   } else up.classList.add('hidden');
-  $('#l2tp-note').classList.toggle('hidden', !(s.softether.l2tp || s.softether.etherip));
 
   const g = $('#status-cards'); g.textContent = '';
   const units = Object.keys(s.services);
@@ -329,6 +447,12 @@ function renderStatus() {
     g.append(tile(t('wifi'), w.connected ? t('wifi_ok') : t('wifi_ng'), sub, w.connected ? (w.rejects_boot >= 3 && !w.fix ? 'wn' : 'ok') : 'ng'));
   }
   if (units.includes('vfse-wifi-watch')) g.append(svcTile(t('s_wifiwatch'), 'vfse-wifi-watch'));
+  if (s.vpn) {
+    const v = s.vpn, parts = [];
+    if (v.mode === 'ipsec') { if (v.l2tp) parts.push('L2TP/IPsec'); if (v.etherip) parts.push('EtherIP/L2TPv3'); }
+    if (v.openvpn) parts.push('OpenVPN'); if (v.sstp) parts.push('MS-SSTP');
+    g.append(tile(t('tab_vpn'), v.mode === 'ikev2' ? t('vpn_ikev2') : t('vpn_ipsec'), parts.join(' / '), 'ok'));
+  }
   g.append(tile(t('ikev2_now'), String((s.ikev2 || []).length) + ' ' + t('devices'), s.fqdn, (s.ikev2 || []).length ? 'ok' : ''));
   const c = s.cert, warn = c.days_left !== null && c.days_left < 30;
   g.append(tile(t('cert'), c.mode === 'ownca' ? t('ownca') : "Let's Encrypt",
@@ -354,9 +478,6 @@ function cmpVer(a, b) {
   for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); }
   return 0;
 }
-$('#l2tp-off').addEventListener('click', async () => {
-  try { await api('l2tp', {}); toast(t('done')); loadState(); } catch (e) { toast(e.message, true); }
-});
 
 // ---------- ユーザー ----------
 const OSES = ['ios', 'mac', 'windows', 'android', 'linux'];
@@ -385,6 +506,7 @@ async function loadUsers() {
       u.ikev2 ? dl : null));
   }
   if (d.users.some(u => u.ikev2)) box.append(el('p', { class: 'hint' }, t('dl_hint')));
+  if (STATE && STATE.vpn && STATE.vpn.mode === 'ipsec') box.prepend(el('div', { class: 'note warn' }, el('p', {}, t('vpn_users_ipsec'))));
 }
 $('#user-add-btn').addEventListener('click', async () => {
   const v = await dialog(t('add_user'), [
@@ -453,7 +575,7 @@ document.addEventListener('click', async ev => {
 });
 
 // ---------- 証明書 ----------
-let certSel = null;
+let certSel = null, CERT_SW = null;
 function renderCert() {
   const s = STATE; if (!s) return;
   const c = s.cert;
@@ -464,8 +586,19 @@ function renderCert() {
   add(t('expires'), c.not_after ? fmtDate(c.not_after) + '(' + t('days_left', { d: c.days_left }) + ')' : '-');
   add(t('ca_key'), c.ca_key_present ? t('present') : t('absent'));
   if (certSel === null) certSel = c.mode;
-  document.querySelectorAll('#cert-mode button').forEach(b => b.classList.toggle('on', b.dataset.mode === certSel));
+  if (!CERT_SW) {
+    CERT_SW = seesaw(['ownca', t('ownca')], ['letsencrypt', "Let's Encrypt"], certSel, v => { certSel = v; renderCert(); });
+    $('#cert-mode-sw').append(CERT_SW.el);
+  }
+  CERT_SW.set(certSel, true);
+  const modeName = m => m === 'ownca' ? t('ownca') : "Let's Encrypt";
+  $('#cert-mode-now').textContent = t('cert_mode_now', { m: modeName(c.mode) }) + (certSel !== c.mode ? ' ' + t('cert_unsaved') : '');
+  $('#cert-mode-now').classList.toggle('changed', certSel !== c.mode);
   $('#le-opts').classList.toggle('hidden', certSel !== 'letsencrypt');
+  // つなぐ先の名前
+  if (document.activeElement !== $('#names-main')) $('#names-main').value = s.fqdn || '';
+  if (document.activeElement !== $('#names-alt')) $('#names-alt').value = (s.alt_names || []).join('\n');
+  $('#names-le-note').classList.toggle('hidden', c.mode !== 'letsencrypt');
   $('#le-challenge').value = s.le_challenge || 'mydns';
   if (!$('#le-email').value) $('#le-email').value = s.le_email || '';
   $('#cakey-state').textContent = c.ca_key_present ? t('present') : t('absent');
@@ -473,7 +606,16 @@ function renderCert() {
   $('#cakey-rm').classList.toggle('hidden', !c.ca_key_present);
   $('#cakey-import').classList.toggle('hidden', c.ca_key_present);
 }
-document.querySelectorAll('#cert-mode button').forEach(b => b.addEventListener('click', () => { certSel = b.dataset.mode; renderCert(); }));
+async function saveNames(recreate) {
+  const body = { main: $('#names-main').value.trim(), alt_names: $('#names-alt').value.split(/[\s,]+/).filter(Boolean) };
+  if (recreate) body.recreate_ca = true;
+  try { await api('names', body); toast(t('saved')); loadState(); }
+  catch (e) {
+    if (e.data && e.data.error === 'need_new_ca' && !recreate) { if (await confirmBox(t('need_new_ca'))) saveNames(true); return; }
+    toast(e.message, true);
+  }
+}
+$('#names-save').addEventListener('click', () => saveNames(false));
 $('#cert-apply').addEventListener('click', async () => {
   if (!await confirmBox(t('confirm_switch'))) return;
   const btn = $('#cert-apply'); btn.disabled = true;
@@ -505,6 +647,12 @@ function renderSettings() {
   $('#md-v6').checked = !!m.ipv6;
   $('#md-state').textContent = m.status ? t('mydns_last', { t: fmtDate(m.status.time), ip: m.status.ip || '-' }) + ' — ' + (m.status.ok ? 'OK' : 'NG') : '';
   if (document.activeElement !== $('#dns')) $('#dns').value = (s.dns || []).join(', ');
+  $('#dns-hint').textContent = t('dns_hint', { d: (s.dhcp_dns || []).join(', ') || '-' });
+  // 保存済みのパスワードは「入力済み」と出す(値そのものは画面に来ない)
+  $('#md-pw').placeholder = m.has_password ? t('secret_set') : '';
+  $('#md-pw-hint').classList.toggle('hidden', !m.has_password);
+  renderDdns(s.ddns || {});
+  renderUpdate(s);
   $('#web-allow').value = s.web_allow || 'private';
   $('#term-en').checked = !!s.term_enabled;
   $('#tab-term-btn').classList.toggle('hidden', !s.term_enabled);
@@ -658,41 +806,203 @@ $('#wifi-scan').addEventListener('click', async () => {
   }
 });
 
-// ---------- ターミナル(上級者向け) ----------
-let TERM_CWD = '/root'; const TERM_HIST = []; let TERM_HI = 0;
-function termPrompt() { $('#term-prompt').textContent = 'root@' + ((STATE && STATE.fqdn) || 'server') + ':' + TERM_CWD + '#'; }
-function termWrite(text, cls) { const o = $('#term-out'); o.append(el('span', cls ? { class: cls } : {}, text)); o.scrollTop = o.scrollHeight; }
-$('#term-unlock').addEventListener('click', async () => {
-  try {
-    const r = await api('term/unlock', { password: $('#term-pw').value });
-    $('#term-pw').value = ''; TERM_CWD = r.cwd || '/root';
-    $('#term-lock').classList.add('hidden'); $('#term-box').classList.remove('hidden'); termPrompt(); $('#term-in').focus();
-  } catch (e) { toast(e.message, true); }
+// ---------- VPN の方式 ----------
+let VPN_SW = null, VPN_SEL = null;
+function renderVpn() {
+  const s = STATE; if (!s || !s.vpn) return;
+  const v = s.vpn;
+  if (VPN_SEL === null) VPN_SEL = v.mode;
+  if (!VPN_SW) {
+    VPN_SW = seesaw(['ikev2', t('vpn_ikev2')], ['ipsec', t('vpn_ipsec')], VPN_SEL, x => { VPN_SEL = x; drawVpnSel(); });
+    $('#vpn-mode-sw').append(VPN_SW.el);
+  }
+  VPN_SW.set(VPN_SEL, true);
+  $('#vpn-l2tp').checked = !!v.l2tp; $('#vpn-etherip').checked = !!v.etherip;
+  $('#vpn-psk').value = ''; $('#vpn-psk').placeholder = v.has_psk ? t('secret_set') : '';
+  $('#vpn-psk-hint').textContent = v.has_psk ? t('secret_keep') : '';
+  const hub = $('#vpn-hub'); hub.textContent = '';
+  for (const h of (s.hubs || [])) hub.append(el('option', { value: h }, h));
+  hub.value = v.l2tp_hub || s.hub;
+  $('#vpn-openvpn').checked = !!v.openvpn; $('#vpn-ovports').value = v.openvpn_ports || '1194';
+  $('#vpn-sstp').checked = !!v.sstp;
+  drawVpnSel();
+}
+function drawVpnSel() {
+  const v = STATE.vpn;
+  const name = m => m === 'ikev2' ? t('vpn_ikev2') : t('vpn_ipsec');
+  $('#vpn-mode-now').textContent = t('vpn_now', { m: name(v.mode) }) + (VPN_SEL !== v.mode ? ' ' + t('vpn_unsaved') : '');
+  $('#vpn-mode-now').classList.toggle('changed', VPN_SEL !== v.mode);
+  $('#vpn-ipsec-opts').classList.toggle('hidden', VPN_SEL !== 'ipsec');
+  $('#vpn-ikev2-note').classList.toggle('hidden', VPN_SEL !== 'ikev2');
+}
+$('#vpn-save').addEventListener('click', async () => {
+  if (!await confirmBox(t('vpn_confirm'))) return;
+  const btn = $('#vpn-save'); btn.disabled = true;
+  const body = { mode: VPN_SEL, l2tp: $('#vpn-l2tp').checked, etherip: $('#vpn-etherip').checked,
+    l2tp_hub: $('#vpn-hub').value, openvpn: $('#vpn-openvpn').checked, openvpn_ports: $('#vpn-ovports').value,
+    sstp: $('#vpn-sstp').checked };
+  if ($('#vpn-psk').value) body.psk = $('#vpn-psk').value;
+  try { await api('vpn', body); toast(t('done')); VPN_SEL = null; await loadState(); renderVpn(); checkNotice(); }
+  catch (e) { toast(e.message, true); } finally { btn.disabled = false; }
 });
+
+// ---------- Web 画面以外から変えられたときの知らせ(どの画面でも出す) ----------
+function fmtVal(item, v) {
+  if (typeof v === 'boolean') return item === 'ikev2' ? (v ? t('v_running') : t('v_stopped')) : (v ? t('v_on') : t('v_off'));
+  return v === '' || v === null || v === undefined ? '-' : String(v);
+}
+function drawNotice(vpn) {
+  const bar = $('#guard-note'), items = $('#guard-items');
+  const n = vpn && vpn.notice, err = vpn && vpn.error;
+  items.textContent = '';
+  if (n && (n.items || []).length) {
+    $('#guard-title').textContent = t('guard_title', { t: fmtDate(n.time) });
+    for (const c of n.items) {
+      if (c.item === 'psk') { items.append(el('li', {}, t('guard_psk_changed'))); continue; }
+      if (c.item === 'ikev2') { items.append(el('li', {}, t('g_ikev2') + ': ' + t('v_running') + ' → ' + t('v_stopped'))); continue; }
+      items.append(el('li', {}, t('g_' + c.item) + ': ' + fmtVal(c.item, c.found) + ' → ' + fmtVal(c.item, c.restored)));
+    }
+    $('#guard-ack').classList.remove('hidden');
+  } else if (err) {
+    $('#guard-title').textContent = t(err.reason === 'auth' ? 'guard_err_auth' : 'guard_err_connect');
+    $('#guard-ack').classList.add('hidden');
+  }
+  const on = AUTHED && !!((n && (n.items || []).length) || err);
+  bar.classList.toggle('hidden', !on);
+  document.body.style.setProperty('--guard-h', on ? bar.offsetHeight + 'px' : '0px');
+}
+async function checkNotice() {
+  if (!AUTHED) return drawNotice(null);
+  try { const j = await api('notice'); drawNotice(j.vpn); } catch (e) { /* */ }
+}
+$('#guard-ack').addEventListener('click', async () => {
+  try { await api('vpn/ack', {}); drawNotice(null); } catch (e) { toast(e.message, true); }
+});
+
+// ---------- SoftEther のダイナミック DNS ----------
+let DDNS_SW = null;
+function renderDdns(d) {
+  const kv = $('#ddns-info'); kv.textContent = '';
+  const add = (k, v) => { if (v) kv.append(el('div', { class: 'k' }, k), el('div', { class: 'v' }, v)); };
+  if (d.disabled) add(t('ddns_name_now'), t('ddns_off_state'));
+  else { add(t('ddns_name_now'), d.fqdn || '-'); add(t('ddns_ip'), d.ipv4); add(t('ddns_err'), d.error); }
+  const on = !d.disabled;
+  if (!DDNS_SW) {
+    DDNS_SW = seesaw(['on', t('ddns_use')], ['off', t('ddns_nouse')], on ? 'on' : 'off', async v => {
+      const want = v === 'on';
+      if (!await confirmBox(t(want ? 'ddns_confirm_on' : 'ddns_confirm_off'))) { DDNS_SW.set(want ? 'off' : 'on', true); return; }
+      try { await api('ddns/' + (want ? 'enable' : 'disable'), {}); toast(t('done')); loadState(); }
+      catch (e) { toast(e.message, true); DDNS_SW.set(want ? 'off' : 'on', true); }
+    });
+    $('#ddns-sw').append(DDNS_SW.el);
+  }
+  DDNS_SW.set(on ? 'on' : 'off', true);
+  $('#ddns-sw').classList.toggle('hidden', !d.can_toggle);
+  $('#ddns-no-toggle').classList.toggle('hidden', !!d.can_toggle || d.can_toggle === undefined);
+  $('#ddns-rename').classList.toggle('hidden', !!d.disabled);
+  if (document.activeElement !== $('#ddns-name')) $('#ddns-name').value = d.hostname || '';
+}
+$('#ddns-rename-btn').addEventListener('click', async () => {
+  try { await api('ddns/rename', { name: $('#ddns-name').value }); toast(t('done')); loadState(); }
+  catch (e) {
+    if (e.data && e.data.error === 'need_new_ca') {
+      if (await confirmBox(t('need_new_ca'))) { try { await api('ddns/rename', { name: $('#ddns-name').value, recreate_ca: true }); toast(t('done')); loadState(); } catch (e2) { toast(e2.message, true); } }
+      return;
+    }
+    toast(e.message, true);
+  }
+});
+
+// ---------- 更新 ----------
+function renderUpdate(s) {
+  const l = s.latest ? t('upd_latest', { v: s.latest }) : t('upd_unknown');
+  $('#upd-state').textContent = t('upd_state', { v: s.version, l }) + (s.latest && cmpVer(s.latest, s.version) <= 0 ? ' — ' + t('upd_is_latest') : '');
+}
+$('#upd-check').addEventListener('click', async () => {
+  try { const j = await api('update/check'); STATE.latest = j.latest; renderUpdate(STATE); renderStatus(); }
+  catch (e) { toast(e.message, true); }
+});
+$('#upd-run').addEventListener('click', () => runUpdate(STATE && STATE.latest));
+async function runUpdate(latest) {
+  const newer = latest && STATE && cmpVer(latest, STATE.version) > 0;
+  if (!await confirmBox(newer ? t('upd_confirm', { v: latest }) : t('upd_confirm_same'))) return;
+  const from = STATE ? STATE.version : '';
+  try { await api('update', {}); } catch (e) { toast(e.message, true); return; }
+  $('#upd').classList.remove('hidden'); $('#upd-close').classList.add('hidden');
+  $('#upd-msg').textContent = t('upd_running'); $('#upd-log').textContent = '';
+  const started = Date.now();
+  let seenDown = false;
+  for (;;) {
+    await new Promise(r => setTimeout(r, 2500));
+    let j = null;
+    try {
+      const r = await fetch('api/update', { credentials: 'same-origin' });
+      if (r.ok) j = await r.json();
+    } catch (e) { seenDown = true; }
+    if (!j) { $('#upd-msg').textContent = t('upd_restarting'); if (Date.now() - started > 20 * 60000) break; continue; }
+    $('#upd-log').textContent = j.log || ''; $('#upd-log').scrollTop = $('#upd-log').scrollHeight;
+    if (!j.running && j.result) {
+      if (j.result.exit === 0) {
+        $('#upd-msg').textContent = t('upd_done', { v: j.result.to || j.version });
+        // 新しい画面を読み込み直す
+        setTimeout(() => location.reload(), 2500);
+      } else $('#upd-msg').textContent = t('upd_failed');
+      break;
+    }
+    if (!j.running && !j.result && (seenDown || Date.now() - started > 60000) && j.version !== from) {
+      $('#upd-msg').textContent = t('upd_done', { v: j.version }); setTimeout(() => location.reload(), 2500); break;
+    }
+  }
+  $('#upd-close').classList.remove('hidden');
+}
+$('#upd-close').addEventListener('click', () => { $('#upd').classList.add('hidden'); loadState(); });
+
+// ---------- ターミナル(上級者向け。SSH と同じように使える) ----------
+let XT = null, XFIT = null, WS = null;
+function loadScript(src) {
+  return new Promise((ok, ng) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = ng; document.head.append(sc); });
+}
+async function ensureXterm() {
+  if (XT) return;
+  if (!window.Terminal) { await loadScript('vendor/xterm.js'); await loadScript('vendor/addon-fit.js'); }
+  XT = new window.Terminal({ cursorBlink: true, fontSize: 14, scrollback: 5000, convertEol: false,
+    fontFamily: '"Cascadia Mono", "Consolas", "Menlo", "DejaVu Sans Mono", "Noto Sans Mono CJK JP", monospace',
+    theme: { background: '#06101c', foreground: '#e6f1ff', cursor: '#8fdcff', selectionBackground: 'rgba(143,220,255,.35)' } });
+  XFIT = new window.FitAddon.FitAddon();
+  XT.loadAddon(XFIT);
+  XT.open($('#term-screen'));
+  XT.onData(d => { if (WS && WS.readyState === 1) WS.send(JSON.stringify({ i: d })); });
+  XT.onResize(sz => { if (WS && WS.readyState === 1) WS.send(JSON.stringify({ r: [sz.cols, sz.rows] })); });
+  window.addEventListener('resize', () => { if (TAB === 'term' && XFIT) try { XFIT.fit(); } catch (e) { /* */ } });
+}
+async function termConnect() {
+  try { await ensureXterm(); } catch (e) { toast(t('term_failed'), true); return; }
+  if (WS) { try { WS.close(); } catch (e) { /* */ } WS = null; }
+  try { XFIT.fit(); } catch (e) { /* */ }
+  XT.reset();
+  $('#term-state').textContent = t('term_connecting');
+  const ws = new WebSocket('wss://' + location.host + '/api/term/ws?c=' + XT.cols + '&r=' + XT.rows);
+  ws.binaryType = 'arraybuffer';
+  WS = ws;
+  ws.onopen = () => { $('#term-state').textContent = t('term_connected'); XT.focus(); };
+  ws.onmessage = ev => { XT.write(typeof ev.data === 'string' ? ev.data : new Uint8Array(ev.data)); };
+  ws.onclose = () => { if (WS === ws) { WS = null; $('#term-state').textContent = t('term_closed'); } };
+  ws.onerror = () => { $('#term-state').textContent = t('term_failed'); };
+}
+function showTermBox() {
+  $('#term-lock').classList.add('hidden'); $('#term-box').classList.remove('hidden');
+  termConnect();
+}
+$('#term-unlock').addEventListener('click', async () => {
+  try { await api('term/unlock', { password: $('#term-pw').value }); $('#term-pw').value = ''; showTermBox(); }
+  catch (e) { toast(e.message, true); }
+});
+$('#term-pw').addEventListener('keydown', ev => { if (ev.key === 'Enter') $('#term-unlock').click(); });
+$('#term-reconnect').addEventListener('click', () => termConnect());
 $('#term-lock-btn').addEventListener('click', async () => {
   try { await api('term/lock', {}); } catch (e) { /* */ }
+  if (WS) { try { WS.close(); } catch (e) { /* */ } WS = null; }
   $('#term-box').classList.add('hidden'); $('#term-lock').classList.remove('hidden');
-});
-$('#term-clear').addEventListener('click', () => { $('#term-out').textContent = ''; });
-$('#term-in').addEventListener('keydown', ev => {
-  if (ev.key === 'ArrowUp' && TERM_HI > 0) { TERM_HI--; ev.target.value = TERM_HIST[TERM_HI]; ev.preventDefault(); }
-  if (ev.key === 'ArrowDown') { if (TERM_HI < TERM_HIST.length - 1) { TERM_HI++; ev.target.value = TERM_HIST[TERM_HI]; } else { TERM_HI = TERM_HIST.length; ev.target.value = ''; } ev.preventDefault(); }
-});
-$('#term-form').addEventListener('submit', async ev => {
-  ev.preventDefault();
-  const inp = $('#term-in'); const cmd = inp.value; if (!cmd.trim()) return;
-  inp.value = ''; TERM_HIST.push(cmd); TERM_HI = TERM_HIST.length;
-  termWrite($('#term-prompt').textContent + ' ' + cmd + '\n', 'cmd');
-  inp.disabled = true; $('#term-prompt').textContent = t('running_cmd');
-  try {
-    const r = await api('term/run', { cmd });
-    termWrite(r.output.endsWith('\n') || !r.output ? r.output : r.output + '\n');
-    if (r.rc) termWrite('[exit ' + r.rc + ']\n', 'err');
-    TERM_CWD = r.cwd;
-  } catch (e) {
-    termWrite(e.message + '\n', 'err');
-    if (e.data && e.data.error === 'term_locked') { $('#term-box').classList.add('hidden'); $('#term-lock').classList.remove('hidden'); }
-  } finally { inp.disabled = false; termPrompt(); inp.focus(); }
 });
 
 // ---------- 起動 ----------
@@ -703,7 +1013,11 @@ function start() {
   showTab(TAB);
   clearInterval(timer);
   timer = setInterval(() => { if (!document.hidden && TAB === 'status') loadState(); }, 15000);
+  clearInterval(noticeTimer);
+  checkNotice();
+  noticeTimer = setInterval(() => { if (!document.hidden && TAB !== 'status') checkNotice(); }, 30000);
 }
+let noticeTimer;
 (async () => {
   applyLang();
   try {

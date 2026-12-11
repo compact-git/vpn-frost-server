@@ -25,11 +25,10 @@ DEFAULTS = {
     "pool": "10.211.0.0/24",          # IKEv2 の端末に配るアドレス
     "tap": "vfse",                    # SoftEther のローカルブリッジ(tap_vfse)。空なら使わない
     "tap_subnet": "10.210.0.0/24",    # 新規モードで SoftEther の端末に配るアドレス
-    "dns": ["1.1.1.1", "8.8.8.8"],
+    "dns": [],                        # 端末に配る DNS(セットアップで LAN の DHCP サーバーが配る DNS を入れる)
     "wan_if": "",                     # 空なら既定の経路から自動で決める
     "web_port": 9443,
     "web_allow": "private",           # private = LAN と VPN からのみ / any = どこからでも
-    "auto_disable_l2tp": True,
     "term_enabled": False,            # 上級者向けのターミナル(初期はオフ)        # SoftEther の L2TP/IPsec がオンになったら自動で切る(ポートが重なるため)
 }
 

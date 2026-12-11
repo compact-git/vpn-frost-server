@@ -8,8 +8,8 @@ import subprocess
 from . import certs
 from . import config as C
 from . import net
-from . import softether as S
 from . import strongswan as W
+from . import vpnmode
 
 log = logging.getLogger("vfse.watchdog")
 WIFI_WATCH = "/usr/local/sbin/vfse-wifi-watch"
@@ -24,7 +24,9 @@ def restart(unit):
 
 
 def services(cfg):
-    units = [u for u in (cfg.get("softether_service"), W.service_name(), "vfse-web") if u]
+    # SoftEther の IPsec を選んでいるときは、strongSwan は止めておくもの(起こさない)
+    sw = W.service_name() if vpnmode.get(cfg)["mode"] == "ikev2" else None
+    units = [u for u in (cfg.get("softether_service"), sw, "vfse-web") if u]
     if cfg["mode"] == "new" and cfg.get("tap"):
         units.append("vfse-dnsmasq")
     if os.path.exists("/etc/systemd/system/vfse-wifi-watch.service"):
@@ -57,20 +59,15 @@ def run(cfg=None):
     if not net.tap_ok(cfg):
         net.up(cfg, wait=5)
         events.append("net-up")
-    # SoftEther の L2TP/IPsec がオンだと、UDP 500/4500 の取り合いになり IKEv2 が使えなくなる
-    conflict = None
+    # 選んでいる VPN の方式を守る(Web UI 以外から変えられたら元に戻して知らせる)
     try:
-        se = S.SoftEther(cfg["admin_password"], cfg["rpc_port"])
-        if se.ipsec_conflict():
-            if cfg.get("auto_disable_l2tp", True):
-                se.set_ipsec(l2tp_ipsec=False, etherip=False)
-                subprocess.run(["systemctl", "restart", W.service_name()], capture_output=True)
-                events.append("l2tp-disabled")
-                conflict = "disabled"
-            else:
-                conflict = "on"
-    except S.SoftEtherError as e:
-        events.append("softether:%s" % e)
+        changes = vpnmode.guard(cfg)
+        if changes is None:
+            events.append("guard-unreadable")
+        elif changes:
+            events.append("guard-restored:" + ",".join(c["item"] for c in changes))
+    except Exception as e:  # noqa
+        events.append("guard:%s" % e)
     try:
         if certs.renew_if_needed(cfg):
             events.append("cert-renewed")
@@ -80,6 +77,6 @@ def run(cfg=None):
     prev = C.load_status().get("events", [])
     for e in events:
         log.warning(e)
-    C.update_status(watchdog={"time": now, "services": st, "l2tp": conflict},
+    C.update_status(watchdog={"time": now, "services": st},
                     events=([{"time": now, "event": e} for e in events] + prev)[:50])
     return st, events

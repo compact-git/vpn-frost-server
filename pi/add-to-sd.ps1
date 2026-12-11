@@ -125,8 +125,8 @@ $dir = Join-Path $drive 'vfse'
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
 $answers = [ordered]@{
     admin_password = $admin; hub = 'VPN'; fqdn = $fqdn; mydns = $useMydns
-    mydns_id = $mydnsId; mydns_password = $mydnsPw; cert = 'ownca'; dns = '1.1.1.1,8.8.8.8'
-    first_user = $firstUser; first_password = $firstPw; l2tp_off = $true
+    mydns_id = $mydnsId; mydns_password = $mydnsPw; cert = 'ownca'
+    first_user = $firstUser; first_password = $firstPw
 }
 WriteText (Join-Path $dir 'answers.json') ($answers | ConvertTo-Json)
 WriteText (Join-Path $dir 'network.env') ("# VPN Frost SE Pi キット`nWIFI_FIX=" + ($(if ($wifiFix) { 1 } else { 0 })) + "`n")

@@ -268,7 +268,12 @@ install -m 644 "$KIT"/systemd/*.service "$KIT"/systemd/*.timer /etc/systemd/syst
 mkdir -p /etc/swanctl/conf.d /etc/swanctl/x509 /etc/swanctl/x509ca /etc/swanctl/private
 systemctl daemon-reload
 SW_SVC=strongswan
-systemctl enable --now "$SW_SVC.service" >/dev/null 2>&1 || true
+# SoftEther の IPsec(L2TP など)を選んでいるときは、strongSwan は止めたままにする(同じポートを使うため)
+VPN_MODE=$(python3 -c 'import json;print((json.load(open("/etc/vpn-frost-se/config.json")).get("vpn") or {}).get("mode","ikev2"))' 2>/dev/null || echo ikev2)
+# 既存の SoftEther に追加するとき(初回)は、セットアップで方式を決めてから動かす
+if [[ "$VPN_MODE" != ipsec && ! ( "$MODE" == add && $UPGRADE == 0 ) ]]; then
+  systemctl enable --now "$SW_SVC.service" >/dev/null 2>&1 || true
+fi
 
 # Raspberry Pi で無線 LAN を使うとき: Wi-Fi の見張りと、Wi-Fi の省電力オフ(WIRES-X Pi キットと同じ対策)
 if grep -qs "Raspberry Pi" /proc/device-tree/model && [[ -d /sys/class/net/wlan0 ]] && command -v nmcli >/dev/null; then

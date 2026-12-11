@@ -12,12 +12,15 @@ import sys
 from . import __version__
 from . import certs
 from . import config as C
+from . import ddns
+from . import dhcpdns
 from . import mydns
 from . import net
 from . import profiles
 from . import softether as S
 from . import strongswan as W
 from . import sync
+from . import vpnmode
 from . import watchdog
 
 
@@ -34,6 +37,8 @@ def _ask(key, prompt, default=""):
     v = _ans(key)
     if v is not None:
         return v if not isinstance(v, list) else ",".join(v)
+    if ANSWERS:
+        return default      # 答えファイルで動いているとき、書かれていない項目は初期値にする
     return _tty_input(prompt, default)
 
 
@@ -41,6 +46,8 @@ def _ask_yes(key, prompt, default=True):
     v = _ans(key)
     if v is not None:
         return v if isinstance(v, bool) else str(v).lower() in ("1", "y", "yes", "true")
+    if ANSWERS:
+        return default
     return _yes(prompt, default)
 
 
@@ -190,22 +197,37 @@ def setup(args):
     else:
         cfg["tap"] = ""
 
-    # L2TP/IPsec(UDP 500/4500 が重なる)
-    cur = se.ipsec()
-    if cur.get("L2TP_IPsec_bool") or cur.get("EtherIP_IPsec_bool"):
-        print("\n注意: SoftEther の L2TP/IPsec がオンです。IKEv2 と同じポート(UDP 500/4500)を使うため、オフにします。")
-        print("      L2TP/IPsec で接続している端末は使えなくなります(SoftEther / OpenVPN / SSTP はそのまま使えます)。")
-        print("Note: SoftEther L2TP/IPsec is on. It uses the same UDP ports as IKEv2 and will be turned off.")
-        if not _ask_yes("l2tp_off", "オフにして続けますか / Turn it off and continue?"):
-            sys.exit(1)
-    se.set_ipsec(l2tp_ipsec=False, etherip=False)
+    # VPN の方式: 新しく入れたときは IKEv2。既存の SoftEther に追加したときは、いまの方式を引き継ぐ
+    v = vpnmode.capture(cfg, se, cfg["mode"])
+    if v["mode"] == "ipsec":
+        print("\nSoftEther の L2TP/IPsec(または EtherIP)を使っているので、その方式のまま引き継ぎます。")
+        print("IKEv2 は、Web 画面の「VPN の方式」で切り替えると使えます(同じポートを使うため、どちらか一方)。")
+        print("SoftEther L2TP/IPsec (or EtherIP) is in use and is kept. Switch to IKEv2 in the Web UI when needed.")
 
     # 名前と MyDNS
-    cfg["fqdn"] = _ask("fqdn", "\nVPN サーバーの名前(例: myvpn.mydns.jp)/ Server host name", cfg.get("fqdn", "")).strip().lower()
-    if not re.match(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$", cfg["fqdn"]):
+    # SoftEther のダイナミック DNS(既存の SoftEther に追加したとき、使っていればその名前も受け付ける)
+    se_ddns = ""
+    if cfg["mode"] == "add":
+        try:
+            d = ddns.status(cfg)
+            se_ddns = (d.get("fqdn") or "").lower() if not d.get("disabled") else ""
+        except Exception:  # noqa
+            se_ddns = ""
+        if se_ddns:
+            print("\nSoftEther のダイナミック DNS の名前 / SoftEther DDNS: " + se_ddns)
+            print("この名前でも IKEv2 でつながるようにします(いまの端末はそのまま使えます)。")
+    print("\nつなぐ先の名前を入れてください。MyDNS の名前、自分のドメイン、または固定のグローバル IP アドレス。")
+    cfg["fqdn"] = _ask("fqdn", "VPN サーバーの名前か IP アドレス(例: myvpn.mydns.jp)/ Server host name or fixed IP",
+                       cfg.get("fqdn", "") or se_ddns).strip().lower()
+    fixed_ip = certs.is_ip(cfg["fqdn"])
+    if not fixed_ip and not re.match(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$", cfg["fqdn"]):
         sys.exit("名前が正しくありません / Invalid host name")
+    cfg["alt_names"] = [se_ddns] if se_ddns and se_ddns != cfg["fqdn"] else []
     m = cfg["mydns"]
-    if _ask_yes("mydns", "MyDNS で IP を通知しますか / Use MyDNS IP notification?", cfg["fqdn"].endswith("mydns.jp") or m.get("enabled")):
+    if fixed_ip:
+        print("固定の IP アドレスなので、MyDNS は使いません。証明書は自前CA で作ります。")
+        m["enabled"] = False
+    elif _ask_yes("mydns", "MyDNS で IP を通知しますか / Use MyDNS IP notification?", cfg["fqdn"].endswith("mydns.jp") or m.get("enabled")):
         m["enabled"] = True
         m["master_id"] = _ask("mydns_id", "MyDNS のマスターID / MyDNS master ID", m.get("master_id", ""))
         m["password"] = (_ans("mydns_password") if _ans("mydns_password") is not None
@@ -214,17 +236,22 @@ def setup(args):
         m["enabled"] = False
 
     # 証明書
-    print("\n証明書 / Certificate:")
-    print("  1) 自前CA(おすすめ。端末に CA 証明書を一度入れる)/ Own CA (recommended)")
-    print("  2) Let's Encrypt(端末側の作業なし。発行数の制限あり)/ Let's Encrypt")
-    c = _ask("cert", "番号 / Number", "2" if cfg["cert_mode"] == "letsencrypt" else "1")
-    cfg["cert_mode"] = "letsencrypt" if c in ("2", "letsencrypt") else "ownca"
+    if fixed_ip:
+        cfg["cert_mode"] = "ownca"
+    else:
+        print("\n証明書 / Certificate:")
+        print("  1) 自前CA(おすすめ。端末に CA 証明書を一度入れる)/ Own CA (recommended)")
+        print("  2) Let's Encrypt(端末側の作業なし。発行数の制限あり)/ Let's Encrypt")
+        c = _ask("cert", "番号 / Number", "2" if cfg["cert_mode"] == "letsencrypt" else "1")
+        cfg["cert_mode"] = "letsencrypt" if c in ("2", "letsencrypt") else "ownca"
     if cfg["cert_mode"] == "letsencrypt":
         cfg["le_challenge"] = "mydns" if m["enabled"] and _ask_yes("le_mydns", "MyDNS の DNS 認証を使いますか / Use MyDNS DNS-01?") else "http"
         cfg["le_email"] = _ask("le_email", "メールアドレス(任意)/ E-mail (optional)", cfg.get("le_email", ""))
 
-    dns = _ask("dns", "端末に配る DNS / DNS for clients", ",".join(cfg.get("dns") or []))
-    cfg["dns"] = [d.strip() for d in dns.split(",") if d.strip()]
+    # 端末に配る DNS: 初期値は LAN の DHCP サーバー(ふつうはルーター)が配っている DNS
+    default_dns = ",".join(cfg.get("dns") or dhcpdns.lookup(use_cache=False))
+    dns = _ask("dns", "端末に配る DNS / DNS for clients", default_dns)
+    cfg["dns"] = [d.strip() for d in dns.split(",") if d.strip()] or dhcpdns.lookup(use_cache=False)
     C.save(cfg)
 
     if m["enabled"]:
@@ -256,8 +283,8 @@ def setup(args):
     units += ["vfse-web.service", "vfse-sync.timer", "vfse-mydns.timer", "vfse-watchdog.timer"]
     for unit in units:
         subprocess.run(["systemctl", "enable", "--now", unit], capture_output=True)
-    subprocess.run(["systemctl", "restart", W.service_name()], capture_output=True)
-    W.reload_all()
+    # 選んだ方式で動かす(IKEv2 なら strongSwan を、SoftEther の IPsec なら SoftEther 側を)
+    vpnmode.apply(cfg, se)
     sync.run(cfg, force=True)
     print_summary(cfg)
 
@@ -281,7 +308,7 @@ def print_summary(cfg):
     print("Web UI: " + "  ".join("https://%s:%d/" % (ip, cfg["web_port"]) for ip in ips[:3]))
     print("ログインは SoftEther の管理パスワードです / Log in with the SoftEther admin password.")
     print("ルーターで次のポートをこのサーバーへ転送してください / Forward these ports to this server:")
-    print("  UDP 500, UDP 4500(IKEv2)")
+    print("  UDP 500, UDP 4500(IKEv2 / L2TP over IPsec)")
     print("  TCP 443 / 992 / 5555, UDP 1194(SoftEther / SSTP / OpenVPN を使う場合)")
 
 
@@ -329,7 +356,7 @@ def cmd_cert(args):
         certs.setup(cfg, args.mode)
     elif args.action == "renew":
         if cfg["cert_mode"] == "ownca":
-            certs.issue_own(cfg["fqdn"])
+            certs.issue_own(W.server_names(cfg))
             certs.deploy(cfg)
         else:
             subprocess.run(["certbot", "renew", "--cert-name", certs.LE_NAME, "--force-renewal"], check=True)

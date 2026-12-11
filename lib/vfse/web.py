@@ -10,6 +10,7 @@ import json
 import logging
 import mimetypes
 import os
+import re
 import secrets
 import socket
 import ssl
@@ -22,7 +23,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from . import __version__
 from . import certs
+from . import ddns
 from . import config as C
+from . import dhcpdns
 from . import mydns
 from . import net
 from . import netui
@@ -31,6 +34,7 @@ from . import profiles
 from . import softether as S
 from . import strongswan as W
 from . import sync
+from . import vpnmode
 from . import watchdog
 
 log = logging.getLogger("vfse.web")
@@ -39,7 +43,7 @@ WEB_DIR = os.environ.get("VFSE_WEB_DIR", os.path.join(C.APP_DIR, "web"))
 SESSION_TTL = 12 * 3600
 REPO = "compact-git/vpn-frost-server"
 
-_sessions = {}            # token -> {"exp": 期限, "term": ターミナルの解錠, "cwd": 作業フォルダー}
+_sessions = {}            # token -> {"exp": 期限, "term": ターミナルの解錠}
 _fails = {}               # ip -> [回数, 最後の時刻]
 _lock = threading.Lock()
 _update_cache = {"time": 0, "latest": None}
@@ -60,20 +64,74 @@ def _allowed(ip, cfg):
     return a.is_private or a.is_loopback or a.is_link_local
 
 
-def _latest_version():
-    """GitHub の最新リリースを 6 時間に 1 回だけ確認する。"""
+def _latest_version(force=False):
+    """GitHub にある最新の版(main の VERSION)を確認する。ふだんは 6 時間に 1 回だけ。"""
     now = time.time()
-    if now - _update_cache["time"] < 6 * 3600:
+    if not force and now - _update_cache["time"] < 6 * 3600:
         return _update_cache["latest"]
     _update_cache["time"] = now
     try:
-        req = urllib.request.Request("https://api.github.com/repos/%s/releases/latest" % REPO,
-                                     headers={"User-Agent": "vpn-frost-se"})
+        req = urllib.request.Request("https://raw.githubusercontent.com/%s/main/VERSION?t=%d" % (REPO, now),
+                                     headers={"User-Agent": "vpn-frost-se", "Cache-Control": "no-cache"})
         with urllib.request.urlopen(req, timeout=8) as r:
-            _update_cache["latest"] = json.loads(r.read()).get("tag_name", "").lstrip("v") or None
+            v = r.read().decode("utf-8", "replace").strip()
+        if re.fullmatch(r"\d+(\.\d+){1,3}", v):
+            _update_cache["latest"] = v
     except Exception:
         pass
     return _update_cache["latest"]
+
+
+# ---------- Web UI からの更新 ----------
+UPDATE_UNIT = "vfse-update"
+LOG_DIR = "/var/log/vpn-frost-se"
+UPDATE_LOG = os.path.join(LOG_DIR, "update.log")
+UPDATE_RESULT = os.path.join(C.STATE_DIR, "update.result")
+SESSION_HANDOFF = "/run/vpn-frost-se/sessions.json"
+
+
+def _update_running():
+    r = subprocess.run(["systemctl", "is-active", UPDATE_UNIT + ".service"], capture_output=True, text=True)
+    return r.stdout.strip() in ("active", "activating")
+
+
+def _save_sessions_for_restart():
+    """更新で Web UI が入れ直されてもログインが切れないよう、ログイン状態を一時的に渡す(メモリ上の /run だけ)。"""
+    os.makedirs(os.path.dirname(SESSION_HANDOFF), mode=0o700, exist_ok=True)
+    with _lock:
+        data = {k: {"exp": v["exp"]} for k, v in _sessions.items() if v.get("exp", 0) > time.time()}
+    C.write_private(SESSION_HANDOFF, json.dumps(data))
+
+
+def _load_sessions_after_restart():
+    try:
+        with open(SESSION_HANDOFF, encoding="utf-8") as f:
+            data = json.load(f)
+        os.unlink(SESSION_HANDOFF)
+    except (OSError, ValueError):
+        return
+    now = time.time()
+    for k, v in data.items():
+        if isinstance(v, dict) and v.get("exp", 0) > now:
+            # ターミナルの解錠は引き継がない
+            _sessions[k] = {"exp": v["exp"], "term": False}
+
+
+def _update_log_tail(n=60):
+    try:
+        with open(UPDATE_LOG, encoding="utf-8", errors="replace") as f:
+            lines = f.read().splitlines()
+    except OSError:
+        return ""
+    return "\n".join(re.sub(r"\x1b\[[0-9;]*m", "", x) for x in lines[-n:])
+
+
+def _update_result():
+    try:
+        with open(UPDATE_RESULT, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
 
 
 class ApiError(Exception):
@@ -105,8 +163,11 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Referrer-Policy", "no-referrer")
+        # ターミナル(xterm.js)は画面の中で style を作るので、style だけはインラインを許す(スクリプトは自分のものだけ)
+        host = re.sub(r"[^A-Za-z0-9.:\[\]-]", "", self.headers.get("Host") or "")
         self.send_header("Content-Security-Policy",
-                         "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'")
+                         "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
+                         "script-src 'self'; connect-src 'self' wss://%s" % host)
         self.send_header("Strict-Transport-Security", "max-age=31536000")
         for k, v in (headers or {}).items():
             self.send_header(k, v)
@@ -160,7 +221,10 @@ class Handler(BaseHTTPRequestHandler):
         cfg = self._guard("GET")
         if cfg is None:
             return
-        path = urllib.parse.urlparse(self.path).path
+        u = urllib.parse.urlparse(self.path)
+        path = u.path
+        if path == "/api/term/ws":
+            return self._term_ws(cfg, urllib.parse.parse_qs(u.query))
         if not path.startswith("/api/"):
             return self._static(path)
         self._api("GET", path, cfg)
@@ -244,11 +308,12 @@ class Handler(BaseHTTPRequestHandler):
         with _lock:
             _fails.pop(ip, None)
             tok = secrets.token_urlsafe(32)
-            _sessions[tok] = {"exp": time.time() + SESSION_TTL, "term": False, "cwd": "/root"}
+            _sessions[tok] = {"exp": time.time() + SESSION_TTL, "term": False}
         self._send(200, {"ok": True}, headers={
             "Set-Cookie": "vfse=%s; Path=/; HttpOnly; Secure; SameSite=Strict" % tok})
 
     def api_post_logout(self, cfg, parts):
+        term.close_for(self._token())
         with _lock:
             _sessions.pop(self._token(), None)
         self._send(200, {"ok": True}, headers={"Set-Cookie": "vfse=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict"})
@@ -259,11 +324,11 @@ class Handler(BaseHTTPRequestHandler):
         se = S.SoftEther(cfg["admin_password"], cfg["rpc_port"])
         services = {u: watchdog.active(u) for u in watchdog.services(cfg)}
         try:
-            ipsec = se.ipsec()
             info = se.server_info()
+            hubs = se.hubs()
             se_ok = True
         except S.SoftEtherError:
-            ipsec, info, se_ok = {}, {}, False
+            info, hubs, se_ok = {}, [], False
         latest = _latest_version()
         return {
             "version": __version__,
@@ -274,14 +339,18 @@ class Handler(BaseHTTPRequestHandler):
             "pool": cfg["pool"],
             "tap_subnet": cfg["tap_subnet"] if cfg.get("tap") else "",
             "dns": cfg.get("dns", []),
+            "dhcp_dns": dhcpdns.lookup(),
             "services": services,
             "softether": {"ok": se_ok, "version": info.get("ServerProductVer_u32"),
-                          "build": info.get("ServerBuildInt_u32"),
-                          "l2tp": bool(ipsec.get("L2TP_IPsec_bool")), "etherip": bool(ipsec.get("EtherIP_IPsec_bool")),
-                          "l2tp_raw": bool(ipsec.get("L2TP_Raw_bool"))},
+                          "build": info.get("ServerBuildInt_u32")},
+            "vpn": vpnmode.status(cfg),
+            "hubs": hubs,
+            "ddns": ddns.status(cfg) if se_ok else {},
+            "alt_names": cfg.get("alt_names") or [],
             "cert": certs.info(cfg),
             "mydns": {"enabled": cfg["mydns"]["enabled"], "master_id": cfg["mydns"]["master_id"],
-                      "ipv6": cfg["mydns"].get("ipv6", False), "status": st.get("mydns")},
+                      "ipv6": cfg["mydns"].get("ipv6", False), "status": st.get("mydns"),
+                      "has_password": bool(cfg["mydns"].get("password"))},
             "sync": st.get("sync"),
             "watchdog": st.get("watchdog"),
             "events": st.get("events", [])[:20],
@@ -383,7 +452,8 @@ class Handler(BaseHTTPRequestHandler):
                     ipaddress.ip_address(d)
                 except ValueError:
                     raise ApiError(400, "bad_dns")
-            cfg["dns"] = dns
+            # 空白で保存したら、LAN の DHCP サーバーが配っている DNS を読み直して入れる
+            cfg["dns"] = dns or dhcpdns.lookup(use_cache=False)
         if "web_allow" in body and body["web_allow"] in ("private", "any"):
             cfg["web_allow"] = body["web_allow"]
         if "term_enabled" in body:
@@ -428,7 +498,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise ApiError(500, "cert_failed: %s" % e, 500)
         elif action == "renew":
             if cfg["cert_mode"] == "ownca":
-                certs.issue_own(cfg["fqdn"])
+                certs.issue_own(W.server_names(cfg))
                 certs.deploy(cfg)
             else:
                 r = subprocess.run(["certbot", "renew", "--cert-name", certs.LE_NAME, "--force-renewal"],
@@ -453,10 +523,94 @@ class Handler(BaseHTTPRequestHandler):
         subprocess.run(["systemctl", "restart", unit], capture_output=True, timeout=60)
         return {"ok": True, "active": watchdog.active(unit)}
 
-    def api_post_l2tp(self, cfg, parts):
-        se = S.SoftEther(cfg["admin_password"], cfg["rpc_port"])
-        se.set_ipsec(l2tp_ipsec=False, etherip=False)
-        subprocess.run(["systemctl", "restart", W.service_name()], capture_output=True, timeout=60)
+    # ---- VPN の方式 ----
+    def api_get_notice(self, cfg, parts):
+        """どの画面でも出す知らせ(Web UI 以外から設定が変えられたとき)。"""
+        st = C.load_status()
+        return {"vpn": {"notice": st.get("guard_notice"), "error": st.get("guard_error")}}
+
+    def api_post_vpn(self, cfg, parts):
+        if parts and parts[0] == "ack":
+            vpnmode.ack()
+            return {"ok": True}
+        try:
+            vpnmode.update(cfg, self._json())
+        except ValueError as e:
+            raise ApiError(400, str(e))
+        except S.SoftEtherError as e:
+            raise ApiError(500, "softether: %s" % e, 500)
+        return {"ok": True, "vpn": vpnmode.status(cfg)}
+
+    def api_get_openvpn(self, cfg, parts):
+        try:
+            data = S.SoftEther(cfg["admin_password"], cfg["rpc_port"]).openvpn_config_zip()
+        except S.SoftEtherError as e:
+            raise ApiError(500, "softether: %s" % e, 500)
+        name = "openvpn-config_%s.zip" % re.sub(r"[^a-z0-9.-]", "-", cfg.get("fqdn") or "server")
+        self._send(200, data, "application/zip",
+                   headers={"Content-Disposition": "attachment; filename=\"%s\"" % name})
+
+    # ---- SoftEther のダイナミック DNS ----
+    def api_post_ddns(self, cfg, parts):
+        body = self._json()
+        action = parts[0] if parts else ""
+        try:
+            if action == "rename":
+                old = (ddns.status(cfg).get("fqdn") or "").lower()
+                ddns.change(cfg, str(body.get("name", "")))
+                new = (ddns.status(cfg).get("fqdn") or "").lower()
+                # 証明書の名前に入れていたら、新しい名前に入れ替える
+                alts = cfg.get("alt_names") or []
+                if old and old in alts and new:
+                    cfg["alt_names"] = [new if a == old else a for a in alts]
+                    self._apply_names(cfg, bool(body.get("recreate_ca")))
+            elif action in ("disable", "enable"):
+                ddns.set_disabled(cfg, action == "disable")
+            else:
+                raise ApiError(404, "not_found", 404)
+        except ValueError as e:
+            raise ApiError(400, str(e))
+        except S.SoftEtherError as e:
+            raise ApiError(400, "softether: %s" % e)
+        except RuntimeError as e:
+            raise ApiError(500, str(e), 500)
+        return {"ok": True, "ddns": ddns.status(cfg)}
+
+    # ---- つなぐ先の名前(メインの名前と、ほかに受け付ける名前)----
+    def _apply_names(self, cfg, recreate_ca=False):
+        names = W.server_names(cfg)
+        # 自前CA の証明書は、Let's Encrypt を使っているときも作っておく(切り替えたとき用)
+        if not certs.ca_allows(names):
+            if not recreate_ca:
+                raise ApiError(409, "need_new_ca", 409)
+            certs.recreate_ca(cfg)
+        elif certs.cert_names(certs.OWN_CERT) != names:
+            certs.issue_own(names)
+        C.save(cfg)
+        if cfg["cert_mode"] == "ownca":
+            certs.deploy(cfg)
+        W.write_conn(cfg)
+        if vpnmode.strongswan_active():
+            W.reload_all()
+
+    def api_post_names(self, cfg, parts):
+        body = self._json()
+        main = str(body.get("main", cfg["fqdn"])).strip().lower()
+        alts = [str(a).strip().lower() for a in (body.get("alt_names") or []) if str(a).strip()]
+        for n in [main] + alts:
+            if not (certs.is_ip(n) or re.fullmatch(r"[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+", n)):
+                raise ApiError(400, "bad_name: " + n)
+        if cfg["cert_mode"] == "letsencrypt" and certs.is_ip(main):
+            raise ApiError(400, "le_ip")
+        old_main = cfg["fqdn"]
+        cfg["fqdn"] = main
+        cfg["alt_names"] = [a for a in dict.fromkeys(alts) if a != main]
+        self._apply_names(cfg, bool(body.get("recreate_ca")))
+        if cfg["cert_mode"] == "letsencrypt" and main != old_main:
+            try:
+                certs.setup(cfg)
+            except Exception as e:
+                raise ApiError(500, "cert_failed: %s" % e, 500)
         return {"ok": True}
 
     def api_post_sync(self, cfg, parts):
@@ -464,6 +618,42 @@ class Handler(BaseHTTPRequestHandler):
         return {"ok": True, "users": len({n.lower() for n, _ in users}), "skipped": len(skipped)}
 
     # ---- ネットワーク ----
+    def api_get_update(self, cfg, parts):
+        return {"version": __version__, "latest": _latest_version(force=bool(parts and parts[0] == "check")),
+                "running": _update_running(), "result": _update_result(), "log": _update_log_tail()}
+
+    def api_post_update(self, cfg, parts):
+        if _update_running():
+            raise ApiError(409, "update_running")
+        os.makedirs(LOG_DIR, exist_ok=True)
+        try:
+            os.unlink(UPDATE_RESULT)
+        except FileNotFoundError:
+            pass
+        url = "https://raw.githubusercontent.com/%s/main/install.sh" % REPO
+        # systemd がコマンドの中の $ や % を置き換えないよう、手順はファイルにして渡す
+        script = "\n".join([
+            "#!/bin/bash",
+            "set -o pipefail",
+            'echo "== $(date "+%F %T") 更新を始めます / Update started (v__OLD__)"',
+            'curl -fsSL "__URL__" | bash',
+            "rc=$?",
+            'v=$(cat /opt/vpn-frost-se/VERSION 2>/dev/null || echo "?")',
+            'echo "== $(date "+%F %T") 終わりました / Finished (exit $rc)"',
+            'printf \'{"exit": %d, "from": "__OLD__", "to": "%s", "time": %d}\' "$rc" "$v" "$(date +%s)" > "__RES__"',
+            ""]).replace("__URL__", url).replace("__OLD__", __version__).replace("__RES__", UPDATE_RESULT)
+        runner = os.path.join(C.STATE_DIR, "update.sh")
+        C.write_private(runner, script)
+        _save_sessions_for_restart()
+        subprocess.run(["systemctl", "reset-failed", UPDATE_UNIT + ".service"], capture_output=True)
+        r = subprocess.run(["systemd-run", "--unit=" + UPDATE_UNIT, "--collect",
+                            "--setenv=HOME=/root", "--property=StandardOutput=append:" + UPDATE_LOG,
+                            "--property=StandardError=append:" + UPDATE_LOG,
+                            "/bin/bash", runner], capture_output=True, text=True)
+        if r.returncode != 0:
+            raise ApiError(500, "update_failed: " + (r.stderr.strip() or "systemd-run"))
+        return {"ok": True}
+
     def api_get_net(self, cfg, parts):
         if not netui.available():
             return {"available": False}
@@ -521,23 +711,46 @@ class Handler(BaseHTTPRequestHandler):
                 raise ApiError(403, "wrong_password", 403)   # 401 にすると画面がログアウト扱いになる
             with _lock:
                 st["term"] = True
-            term.log(self.client_address[0], "-", "(unlock)")
-            return {"ok": True, "cwd": st.get("cwd", "/root")}
-        if not st.get("term"):
-            raise ApiError(403, "term_locked", 403)
-        if action == "run":
-            cmd = str(body.get("cmd", ""))
-            if len(cmd) > 4000:
-                raise ApiError(400, "too_long")
-            out, rc, cwd = term.run(cmd, st.get("cwd", "/root"), self.client_address[0])
-            with _lock:
-                st["cwd"] = cwd
-            return {"ok": True, "output": out, "rc": rc, "cwd": cwd}
+            term.log(self.client_address[0], "(unlock)")
+            return {"ok": True}
         if action == "lock":
             with _lock:
                 st["term"] = False
+            term.close_for(self._token())
             return {"ok": True}
         raise ApiError(404, "not_found", 404)
+
+    def _term_ws(self, cfg, query):
+        """ターミナルの WebSocket。ログイン済み・ターミナルの解錠済み・同じサイトからの接続だけ受け付ける。"""
+        try:
+            if not self._authed():
+                raise ApiError(401, "login", 401)
+            self._term_allowed(cfg)
+            if not self._sess().get("term"):
+                raise ApiError(403, "term_locked", 403)
+            origin = self.headers.get("Origin") or ""
+            if urllib.parse.urlparse(origin).netloc != (self.headers.get("Host") or ""):
+                raise ApiError(403, "bad_origin", 403)
+            key = self.headers.get("Sec-WebSocket-Key") or ""
+            if (self.headers.get("Upgrade") or "").lower() != "websocket" or not key:
+                raise ApiError(400, "not_websocket")
+        except ApiError as e:
+            return self._send(e.status, {"error": e.key})
+        self.protocol_version = "HTTP/1.1"     # WebSocket の返事は HTTP/1.1 で返す決まり
+        self.send_response(101)
+        self.send_header("Upgrade", "websocket")
+        self.send_header("Connection", "Upgrade")
+        self.send_header("Sec-WebSocket-Accept", term.ws_accept(key))
+        self.end_headers()
+        self.wfile.flush()
+        self.close_connection = True
+        self.connection.settimeout(None)        # 打たずに見ているだけの時間でも切らない
+        try:
+            cols = int((query.get("c") or ["80"])[0])
+            rows = int((query.get("r") or ["24"])[0])
+        except ValueError:
+            cols, rows = 80, 24
+        term.Session(self.rfile, self.connection, self.client_address[0], self._token()).run(cols, rows)
 
 
 class TLSServer(ThreadingHTTPServer):
@@ -583,5 +796,6 @@ def serve(port=None):
     except OSError:
         httpd = TLSServer(("0.0.0.0", port), Handler)
     httpd.ctx = ctx
+    _load_sessions_after_restart()
     log.info("listening on :%d", port)
     httpd.serve_forever()

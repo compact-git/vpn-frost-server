@@ -38,13 +38,23 @@ def service_name():
     return "strongswan"
 
 
-def render_conn(cfg):
-    fqdn = cfg["fqdn"]
-    dns = ", ".join(cfg.get("dns") or [])
-    lines = [
-        "# VPN Frost SE が作ったファイルです。直接書き換えず、Web UI か vfse コマンドで変更してください。",
-        "connections {",
-        "    vfse-ikev2 {",
+def server_names(cfg):
+    """IKEv2 で受け付ける名前(先頭がメインの名前)。"""
+    out = []
+    for n in [cfg.get("fqdn", "")] + list(cfg.get("alt_names") or []):
+        n = (n or "").strip().lower()
+        if n and n not in out:
+            out.append(n)
+    return out
+
+
+def conn_name(i):
+    return "vfse-ikev2" if i == 0 else "vfse-ikev2-%d" % (i + 1)
+
+
+def _conn_block(name, server_id):
+    return [
+        "    %s {" % name,
         "        version = 2",
         "        local_addrs = %any",
         "        pools = vfse-pool",
@@ -59,7 +69,7 @@ def render_conn(cfg):
         "        local {",
         "            auth = pubkey",
         "            certs = " + SERVER_CERT,
-        '            id = "%s"' % fqdn,
+        '            id = "%s"' % server_id,
         "        }",
         "        remote {",
         "            auth = eap-mschapv2",
@@ -74,6 +84,19 @@ def render_conn(cfg):
         "            }",
         "        }",
         "    }",
+    ]
+
+
+def render_conn(cfg):
+    dns = ", ".join(cfg.get("dns") or [])
+    lines = [
+        "# VPN Frost SE が作ったファイルです。直接書き換えず、Web UI か vfse コマンドで変更してください。",
+        "# 名前ごとに接続の設定を分けている(端末が求めた名前で、サーバーが名乗るため)。",
+        "connections {",
+    ]
+    for i, n in enumerate(server_names(cfg)):
+        lines += _conn_block(conn_name(i), n)
+    lines += [
         "}",
         "",
         "pools {",
@@ -134,13 +157,16 @@ def reload_creds():
 
 def list_sas():
     """接続中の IKEv2 端末の一覧(ユーザー名と割り当てアドレス)。"""
-    r = swanctl("--list-sas", "--ike", "vfse-ikev2")
+    r = swanctl("--list-sas")
     out, cur = [], None
     for line in r.stdout.splitlines():
-        m = re.match(r"^vfse-ikev2: #(\d+), (\w+), IKEv2", line)
+        m = re.match(r"^vfse-ikev2(?:-\d+)?: #(\d+), (\w+), IKEv2", line)
         if m:
             cur = {"id": m.group(1), "state": m.group(2), "user": "", "remote": "", "vip": "", "established": ""}
             out.append(cur)
+            continue
+        if line and not line[0].isspace():
+            cur = None          # ほかの接続の行
             continue
         if cur is None:
             continue

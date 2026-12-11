@@ -70,3 +70,50 @@ class T(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class T2(unittest.TestCase):
+    def test_names_and_conns(self):
+        c = cfg(fqdn="ms-vpn.mydns.jp", alt_names=["vpn123.softether.net", "MS-VPN.mydns.jp", "203.0.113.5"])
+        self.assertEqual(W.server_names(c), ["ms-vpn.mydns.jp", "vpn123.softether.net", "203.0.113.5"])
+        conn = W.render_conn(c)
+        self.assertIn("    vfse-ikev2 {", conn)
+        self.assertIn("    vfse-ikev2-2 {", conn)
+        self.assertIn('id = "203.0.113.5"', conn)
+        self.assertEqual(conn.count("pools = vfse-pool"), 3)
+
+    def test_dhcp_parse(self):
+        import struct
+        from vfse import dhcpdns
+        xid = 0x12345678
+        pkt = dhcpdns._inform_packet(xid, b"\x01\x02\x03\x04\x05\x06", "192.168.16.35")
+        self.assertEqual(len(pkt), 240 + 8)
+        # DHCPACK に見立てた返事(DNS 2 つ)
+        ack = bytearray(pkt[:240]) + b"\x35\x01\x05" + b"\x06\x08" + bytes([192, 168, 16, 5, 192, 168, 16, 1]) + b"\xff"
+        ack[0] = 2
+        self.assertEqual(dhcpdns._parse_dns(bytes(ack), xid), ["192.168.16.5", "192.168.16.1"])
+        self.assertIsNone(dhcpdns._parse_dns(bytes(ack), xid + 1))
+        self.assertTrue(dhcpdns._ok("192.168.16.1"))
+        self.assertFalse(dhcpdns._ok("127.0.0.1"))
+        self.assertEqual(struct.unpack("!I", pkt[4:8])[0], xid)
+
+    def test_vpnmode_wanted(self):
+        from vfse import vpnmode
+        c = cfg(hub="VPN", vpn={"mode": "ipsec", "l2tp": True, "etherip": False, "psk": "abcdefgh",
+                                "l2tp_hub": "", "openvpn": False, "openvpn_ports": "1194, 1195", "sstp": True})
+        w = vpnmode.wanted(c)
+        self.assertFalse(w["ikev2"])
+        self.assertTrue(w["l2tp_ipsec"])
+        self.assertEqual(w["l2tp_hub"], "VPN")
+        self.assertEqual(w["openvpn_ports"], "1194,1195")
+        c["vpn"]["mode"] = "ikev2"
+        w = vpnmode.wanted(c)
+        self.assertTrue(w["ikev2"])
+        self.assertFalse(w["l2tp_ipsec"])
+
+    def test_ddns_disabled_flag(self):
+        from vfse import ddns
+        d = tempfile.mkdtemp()
+        with open(os.path.join(d, "vpn_server.config"), "w", encoding="utf-8-sig") as f:
+            f.write("declare root\n{\n\tdeclare DDnsClient\n\t{\n\t\tbool Disabled true\n\t\tstring LocalHostname vm\n\t}\n}\n")
+        self.assertTrue(ddns.disabled({"softether_dir": d}))
