@@ -81,6 +81,15 @@ Web UI の「設定」→「更新」で「更新する」を押すと、最新�
 進み具合が画面に出て、終わると画面が自動で読み込み直されます。
 
 
+状態の画面
+----------
+「状態」は、IKEv2(strongSwan)・SoftEther VPN・このサーバー(共通)の 3 つに分かれています。
+- IKEv2: スマホ・PC の標準の IKEv2 でつなぐ側
+- SoftEther VPN: L2TP/IPsec・OpenVPN・MS-SSTP・SoftEther のクライアントでつなぐ側。
+  「仮想 DHCP」は、この端末たちにアドレスを配る仕組みです(LAN のルーターの DHCP とは別)
+- このサーバー: 名前・ネットワーク・Wi-Fi・設定の見張り・版
+
+
 VPN の方式
 ----------
 Web UI の「VPN の方式」で、IKEv2 と SoftEther の IPsec(L2TP/IPsec など)を切り替えられます。

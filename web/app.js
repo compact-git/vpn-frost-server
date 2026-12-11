@@ -216,6 +216,30 @@ Object.assign(T.ja, {
   guard_err_auth: 'Web 管理画面のパスワード(SoftEther VPN の管理パスワード)が Web 画面以外で変えられたため、設定を確かめられません。新しいパスワードでログインし直すと、確かめるのを再開します。',
   psk_show: 'キーを表示する', psk_ask: '事前共有キーを表示します。Web 管理画面のパスワードを入れてください。', psk_is: '事前共有キー: {k}',
   wifi_unused: '使っていません(有線 LAN で接続中)',
+  rg_title: 'VPN の端末のアドレス', rg_hint: 'VPN でつないだ端末に配るアドレスの範囲です。LAN やほかのネットワークと重ならない範囲にしてください(重なる値は保存できません)。変えると、つながっている端末は一度切れます。',
+  rg_used: 'このサーバーが知っているネットワーク(重ねられません): {n}', rg_pool: 'IKEv2 の端末', rg_tap: 'SoftEther の方式の端末', rg_start: '配る範囲の始まり', rg_end: '配る範囲の終わり',
+  rg_lease: '貸し出す時間(時間)', rg_range_hint: '「配る範囲」は空なら、SoftEther の方式の範囲の 10 番目から最後までです(1 番目はこのサーバーが使います)。',
+  rg_suggest: '重ならない範囲を提案する', rg_save: 'この範囲にする', rg_confirm: 'アドレスの範囲を変えます。つながっている端末は一度切れます。続けますか?', rg_suggested: '提案した範囲を入れました。よければ「この範囲にする」を押してください。',
+  bad_range: '範囲が正しくありません(例: 10.210.0.0/24。/16〜/29 のプライベートアドレス)', range_overlap_self: 'IKEv2 と SoftEther の方式の範囲が重なっています',
+  range_overlap_lan: 'LAN やほかのネットワークと重なっています', bad_dhcp_range: '配る範囲が正しくありません(SoftEther の方式の範囲の中で、1 番目を含まない範囲にしてください)',
+  dhcp_use: '使う', dhcp_nouse: '使わない',
+  dhcp_when_off: '次の場合は「使わない」にしてください。',
+  dhcp_off_etherip: 'EtherIP / L2TPv3 で、相手の拠点の LAN を仮想 HUB につないでいるとき(相手の拠点の機器にまでアドレスを配ってしまい、相手のルーターの DHCP とぶつかります)',
+  dhcp_off_bridge: '仮想 HUB を家の LAN にもつなぎ(ブリッジ)、ルーターの DHCP を使うとき(DHCP が 2 つになります)',
+  dhcp_off_securenat: 'SoftEther の SecureNAT を使うとき(SecureNAT にも DHCP があり、2 つになります)',
+  dhcp_off_warn: '「使わない」にすると、L2TP/IPsec・OpenVPN・MS-SSTP の端末は、ほかの DHCP からアドレスをもらう必要があります。ほかに何もないと、つながっても通信できません。',
+  dhcp_confirm_off: '仮想 DHCP を止めます。SoftEther の方式の端末は、ほかの DHCP からアドレスをもらう必要があります。続けますか?',
+  dhcp_confirm_on: '仮想 DHCP を動かします。仮想 HUB にほかの DHCP があるとぶつかります。続けますか?',
+  secert_title: 'SoftEther VPN の証明書', secert_on: 'SoftEther VPN(MS-SSTP・OpenVPN・SoftEther のクライアント)にも同じ証明書を使う',
+  secert_hint: 'MS-SSTP(Windows)は、信頼できて名前の合う証明書でないとつながりません。オンにすると、この画面の証明書を SoftEther VPN にも入れます(更新したときも自動で入れ直します)。既存の SoftEther に追加したときは、いまの証明書を残すため初期はオフです。',
+  s_dhcp: '仮想 DHCP(SoftEther の方式の端末にアドレスを配る)', s_softether: 'SoftEther VPN', s_ikev2: 'IKEv2(strongSwan)',
+  d_service: '動作', d_connected: '接続中', d_addr: '端末のアドレス', d_addr_ike: 'IKEv2 の端末に配る範囲',
+  d_stopped_by_mode: '止めています', d_off_ipsec: '使っていません(SoftEther の IPsec を使用中)',
+  d_methods: '使っている方式', d_methods_none: 'なし(SoftEther のクライアントだけ)', d_methods_sub: '「VPN の方式」で切り替え',
+  d_dhcp_off: '使っていません', d_dhcp_idle: 'SoftEther のクライアントでつなぐときだけ使います',
+  d_name: 'つなぐ先の名前', d_net: 'このサーバーのアドレス', d_guard: '設定の見張り', d_guard_ok: '守っています', d_guard_ng: '確かめられません',
+  d_server: 'このサーバー(共通)', d_server_sub: '名前・ネットワーク・見張り・版',
+  f_client: '端末', f_server: 'このサーバーが中継', f_lan: 'LAN・インターネット', f_hub: '仮想 HUB「{h}」', f_dhcp: '仮想 DHCP({n})', f_existing: 'いまの SoftEther の設定どおり',
   term_warn: '上級者向けの機能です。コマンドはこのサーバーのユーザーとして動きます。sudo で管理者の権限を使うときは、操作を誤るとサーバーが動かなくなることがあるので注意してください。',
   term_hint: 'SSH と同じように使えます(入力を待つコマンド・nano・top なども使えます)。最初に「{u}」のパスワードを聞かれます。管理者の権限が要るときは sudo を使ってください。使い始め・終わりの時刻とユーザーは記録に残ります。',
   term_user: 'ターミナルで入るユーザー(空なら、最初に作られたユーザー)', bad_term_user: 'そのユーザーはこのサーバーにいません(普通のユーザーを指定してください)',
@@ -287,6 +311,30 @@ Object.assign(T.en, {
   guard_err_auth: 'The web console password (SoftEther VPN admin password) was changed elsewhere, so settings cannot be checked. Log in again with the new password to resume.',
   psk_show: 'Show key', psk_ask: 'Enter the web console password to show the pre-shared key.', psk_is: 'Pre-shared key: {k}',
   wifi_unused: 'Not used (wired LAN connected)',
+  rg_title: 'Client addresses', rg_hint: 'Address ranges given to VPN clients. Use ranges that do not overlap the LAN or other networks (overlapping values cannot be saved). Changing them disconnects clients once.',
+  rg_used: 'Networks known to this server (cannot overlap): {n}', rg_pool: 'IKEv2 clients', rg_tap: 'SoftEther clients', rg_start: 'DHCP range start', rg_end: 'DHCP range end',
+  rg_lease: 'Lease time (hours)', rg_range_hint: 'Empty DHCP range = from the 10th address to the last (the first address is used by this server).',
+  rg_suggest: 'Suggest free ranges', rg_save: 'Apply ranges', rg_confirm: 'Change the address ranges? Connected clients are disconnected once.', rg_suggested: 'Suggested ranges were filled in. Press "Apply ranges" if they look fine.',
+  bad_range: 'Invalid range (e.g. 10.210.0.0/24; private /16–/29)', range_overlap_self: 'The IKEv2 and SoftEther ranges overlap',
+  range_overlap_lan: 'Overlaps the LAN or another network', bad_dhcp_range: 'Invalid DHCP range (inside the SoftEther range, excluding the first address)',
+  dhcp_use: 'Use', dhcp_nouse: 'Do not use',
+  dhcp_when_off: 'Turn it off in these cases:',
+  dhcp_off_etherip: 'EtherIP / L2TPv3 joins a remote site LAN to the virtual HUB (it would hand out addresses to remote devices and clash with the remote DHCP)',
+  dhcp_off_bridge: 'The virtual HUB is also bridged to your LAN and uses the router DHCP (two DHCP servers)',
+  dhcp_off_securenat: 'SoftEther SecureNAT is used (it has its own DHCP)',
+  dhcp_off_warn: 'When off, L2TP/IPsec, OpenVPN and MS-SSTP clients need another DHCP server; otherwise they connect but cannot communicate.',
+  dhcp_confirm_off: 'Stop the virtual DHCP? SoftEther clients will need another DHCP server.',
+  dhcp_confirm_on: 'Start the virtual DHCP? It clashes if the virtual HUB has another DHCP server.',
+  secert_title: 'SoftEther VPN certificate', secert_on: 'Use the same certificate for SoftEther VPN (MS-SSTP, OpenVPN, SoftEther clients)',
+  secert_hint: 'MS-SSTP (Windows) only connects with a trusted certificate that matches the name. When on, the certificate from this page is also installed in SoftEther VPN (and again on renewal). Off by default when added to an existing SoftEther, to keep its current certificate.',
+  s_dhcp: 'Virtual DHCP (addresses for SoftEther clients)', s_softether: 'SoftEther VPN', s_ikev2: 'IKEv2 (strongSwan)',
+  d_service: 'Service', d_connected: 'Connected', d_addr: 'Client addresses', d_addr_ike: 'Range for IKEv2 clients',
+  d_stopped_by_mode: 'Stopped', d_off_ipsec: 'Not used (SoftEther IPsec selected)',
+  d_methods: 'Protocols', d_methods_none: 'None (SoftEther clients only)', d_methods_sub: 'Change on the VPN protocols page',
+  d_dhcp_off: 'Not used', d_dhcp_idle: 'Used only by SoftEther clients',
+  d_name: 'Server name', d_net: 'Server address', d_guard: 'Settings guard', d_guard_ok: 'Protecting', d_guard_ng: 'Cannot check',
+  d_server: 'This server (common)', d_server_sub: 'Name, network, guard, version',
+  f_client: 'Client', f_server: 'Relayed by this server', f_lan: 'LAN / Internet', f_hub: 'Virtual HUB "{h}"', f_dhcp: 'Virtual DHCP ({n})', f_existing: 'As configured in SoftEther',
   term_warn: 'Advanced feature. Commands run as a user of this server. Be careful with sudo: a mistake with administrator rights can break the server.',
   term_hint: 'Works like SSH (interactive commands, nano, top and so on work). You are asked for the password of "{u}" first. Use sudo for administrator tasks. Start/end times and the user are logged.',
   term_user: 'User for the terminal (empty = the first user created)', bad_term_user: 'No such user on this server (choose a normal user)',
@@ -484,41 +532,77 @@ function renderStatus() {
 
   const g = $('#status-cards'); g.textContent = '';
   const units = Object.keys(s.services);
-  const sw = units.find(u => /strongswan/.test(u));
-  const se = units.find(u => u !== sw && u !== 'vfse-web' && u !== 'vfse-dnsmasq');
-  if (sw) g.append(svcTile(t('s_ikev2'), sw));
-  if (se) g.append(svcTile(t('s_softether'), se));
-  else g.append(tile(t('s_softether'), s.softether.ok ? t('running') : t('stopped'), 'build ' + (s.softether.build || '-'), s.softether.ok ? 'ok' : 'ng'));
-  if (units.includes('vfse-dnsmasq')) g.append(svcTile(t('s_dhcp'), 'vfse-dnsmasq'));
+  const v = s.vpn || {};
+  const swUnit = units.find(u => /strongswan/.test(u));
+  const seUnit = units.find(u => u !== swUnit && !/^vfse-/.test(u));
+  const flow = (...xs) => el('div', { class: 'flow' }, ...xs.flatMap((x, i) => i ? [el('span', { class: 'arrow' }, '→'), el('span', { class: 'node' }, x)] : [el('span', { class: 'node' }, x)]));
+  const pillar = (title, sub, off, offText, tiles) => el('section', { class: 'pillar panel glass' + (off ? ' off' : '') },
+    el('div', { class: 'pillar-h' }, el('h3', {}, title), off ? el('span', { class: 'pill' }, offText) : null), sub,
+    el('div', { class: 'grid tight' }, ...tiles));
+
+  // ① IKEv2(strongSwan)
+  const ikeOff = v.mode === 'ipsec';
+  const c = s.cert, warn = c.days_left !== null && c.days_left < 30;
+  const sy = s.sync || {};
+  const ikeTiles = [
+    swUnit ? svcTile(t('d_service'), swUnit) : tile(t('d_service'), ikeOff ? t('d_stopped_by_mode') : t('stopped'), 'strongswan', ikeOff ? '' : 'ng'),
+    tile(t('d_connected'), String((s.ikev2 || []).length) + ' ' + t('devices'), '', (s.ikev2 || []).length ? 'ok' : ''),
+    tile(t('d_addr'), s.pool, t('d_addr_ike'), ''),
+    tile(t('sync'), t('sync_users', { n: sy.users === undefined ? '-' : sy.users }), ago(sy.time), sy.time ? 'ok' : 'wn',
+      el('div', { class: 'row left' }, el('button', { class: 'ghost small', onclick: async () => {
+        try { await api('sync', {}); toast(t('done')); loadState(); } catch (e) { toast(e.message, true); }
+      } }, t('sync_now')))),
+    tile(t('cert'), c.mode === 'ownca' ? t('ownca') : "Let's Encrypt",
+      c.days_left === null ? '-' : t('days_left', { d: c.days_left }) + ' (' + fmtDate(c.not_after) + ')', warn ? 'ng' : 'ok')];
+  g.append(pillar(t('s_ikev2'), flow(t('f_client'), 'IKEv2', t('f_server'), t('f_lan')), ikeOff, t('d_off_ipsec'), ikeTiles));
+
+  // ② SoftEther VPN(仮想 DHCP はこの配下)
+  const methods = [];
+  if (v.mode === 'ipsec') { if (v.l2tp) methods.push('L2TP/IPsec'); if (v.etherip) methods.push('EtherIP/L2TPv3'); }
+  if (v.openvpn) methods.push('OpenVPN'); if (v.sstp) methods.push('MS-SSTP');
+  const seTiles = [
+    seUnit ? svcTile(t('d_service'), seUnit) : tile(t('d_service'), s.softether.ok ? t('running') : t('stopped'), 'build ' + (s.softether.build || '-'), s.softether.ok ? 'ok' : 'ng'),
+    tile(t('d_methods'), methods.length ? methods.join(' / ') : t('d_methods_none'), t('d_methods_sub'), methods.length ? 'ok' : ''),
+    tile(t('d_connected'), String(s.softether.sessions || 0) + ' ' + t('devices'), t('hub') + ': ' + s.hub, s.softether.sessions ? 'ok' : '')];
+  const d = s.dhcp || {};
+  if (d.available) {
+    const idle = !methods.length;     // SoftEther の方式を何も使っていない(SoftEther のクライアントだけ)
+    const st = !d.enabled ? t('d_dhcp_off') : (s.services['vfse-dnsmasq'] ? t('running') : t('stopped'));
+    const tl = tile(t('s_dhcp'), st, (d.range || []).join(' 〜 ') + (idle && d.enabled ? ' / ' + t('d_dhcp_idle') : ''),
+      !d.enabled ? '' : (s.services['vfse-dnsmasq'] ? 'ok' : 'ng'),
+      d.enabled ? el('div', { class: 'row left' }, el('button', { class: 'ghost small', onclick: async () => {
+        try { await api('service/vfse-dnsmasq', {}); toast(t('done')); loadState(); } catch (e) { toast(e.message, true); }
+      } }, t('restart'))) : null);
+    if (idle || !d.enabled) tl.classList.add('dim');
+    seTiles.push(tl);
+  }
+  const seFlow = d.available ? flow(t('f_client'), t('f_hub', { h: s.hub }), t('f_dhcp', { n: d.subnet }), t('f_server'), t('f_lan'))
+    : flow(t('f_client'), t('f_hub', { h: s.hub }), t('f_existing'));
+  g.append(pillar(t('s_softether'), seFlow, false, '', seTiles));
+
+  // ③ このサーバー(共通)
+  const comTiles = [];
+  const m = s.mydns;
+  const names = [s.fqdn].concat(s.alt_names || []).join(', ');
+  if (!m.enabled) comTiles.push(tile(t('d_name'), s.fqdn, t('mydns') + ': ' + t('mydns_off'), ''));
+  else {
+    const ok = m.status && m.status.ok;
+    comTiles.push(tile(t('d_name'), s.fqdn, (names !== s.fqdn ? names + ' / ' : '') + 'MyDNS: ' + (ok ? t('mydns_ok') : t('mydns_ng')) +
+      (m.status ? ' (' + t('mydns_last', { t: ago(m.status.time), ip: m.status.ip || '-' }) + ')' : ''), ok ? 'ok' : 'ng'));
+  }
+  comTiles.push(tile(t('d_net'), s.lan_ip || '-', s.uplink ? (/^wl/.test(s.uplink) ? 'Wi-Fi' : t('dev_ethernet')) + ' (' + s.uplink + ')' : '', s.lan_ip ? 'ok' : 'ng'));
   if (s.wifi && s.wifi.wlan) {
     const w = s.wifi;
     const sub = [w.ssid, t('wifi_rej', { n: w.rejects_boot }), w.fix ? t('wifi_fix') : '', w.watch === 'wiresx' ? t('wifi_by_wx') : ''].filter(Boolean).join(' / ');
     const unused = !w.connected && s.uplink && !/^wl/.test(s.uplink);   // 有線 LAN でつながっていて、Wi-Fi は使っていない
-    if (unused) g.append(tile(t('wifi'), t('wifi_unused'), w.fix ? t('wifi_fix') : '', ''));
-    else g.append(tile(t('wifi'), w.connected ? t('wifi_ok') : t('wifi_ng'), sub, w.connected ? (w.rejects_boot >= 3 && !w.fix ? 'wn' : 'ok') : 'ng'));
+    if (unused) comTiles.push(tile(t('wifi'), t('wifi_unused'), w.fix ? t('wifi_fix') : '', ''));
+    else comTiles.push(tile(t('wifi'), w.connected ? t('wifi_ok') : t('wifi_ng'), sub, w.connected ? (w.rejects_boot >= 3 && !w.fix ? 'wn' : 'ok') : 'ng'));
   }
-  if (units.includes('vfse-wifi-watch')) g.append(svcTile(t('s_wifiwatch'), 'vfse-wifi-watch'));
-  if (s.vpn) {
-    const v = s.vpn, parts = [];
-    if (v.mode === 'ipsec') { if (v.l2tp) parts.push('L2TP/IPsec'); if (v.etherip) parts.push('EtherIP/L2TPv3'); }
-    if (v.openvpn) parts.push('OpenVPN'); if (v.sstp) parts.push('MS-SSTP');
-    g.append(tile(t('tab_vpn'), v.mode === 'ikev2' ? t('vpn_ikev2') : t('vpn_ipsec'), parts.join(' / '), 'ok'));
-  }
-  g.append(tile(t('ikev2_now'), String((s.ikev2 || []).length) + ' ' + t('devices'), s.fqdn, (s.ikev2 || []).length ? 'ok' : ''));
-  const c = s.cert, warn = c.days_left !== null && c.days_left < 30;
-  g.append(tile(t('cert'), c.mode === 'ownca' ? t('ownca') : "Let's Encrypt",
-    c.days_left === null ? '-' : t('days_left', { d: c.days_left }) + ' (' + fmtDate(c.not_after) + ')', warn ? 'ng' : 'ok'));
-  const m = s.mydns;
-  if (!m.enabled) g.append(tile(t('mydns'), t('mydns_off'), '', ''));
-  else {
-    const ok = m.status && m.status.ok;
-    g.append(tile(t('mydns'), ok ? t('mydns_ok') : t('mydns_ng'), m.status ? t('mydns_last', { t: ago(m.status.time), ip: m.status.ip || '-' }) : '', ok ? 'ok' : 'ng'));
-  }
-  const sy = s.sync || {};
-  g.append(tile(t('sync'), t('sync_users', { n: sy.users === undefined ? '-' : sy.users }), ago(sy.time), sy.time ? 'ok' : 'wn',
-    el('div', { class: 'row left' }, el('button', { class: 'ghost small', onclick: async () => {
-      try { await api('sync', {}); toast(t('done')); loadState(); } catch (e) { toast(e.message, true); }
-    } }, t('sync_now')))));
+  if (units.includes('vfse-wifi-watch')) comTiles.push(svcTile(t('s_wifiwatch'), 'vfse-wifi-watch'));
+  const gd = v.error ? t('d_guard_ng') : t('d_guard_ok');
+  comTiles.push(tile(t('d_guard'), gd, s.watchdog ? ago(s.watchdog.time) : '', v.error ? 'ng' : 'ok'));
+  comTiles.push(tile(t('version'), 'v' + s.version, s.latest && cmpVer(s.latest, s.version) > 0 ? t('update_avail', { v: s.latest }) : t('upd_is_latest'), ''));
+  g.append(pillar(t('d_server'), flow(t('d_server_sub')), false, '', comTiles));
 
   const ev = $('#events'); ev.textContent = '';
   if (!(s.events || []).length) ev.append(el('li', { class: 'empty' }, t('no_events')));
@@ -650,6 +734,7 @@ function renderCert() {
   if (document.activeElement !== $('#names-main')) $('#names-main').value = s.fqdn || '';
   if (document.activeElement !== $('#names-alt')) $('#names-alt').value = (s.alt_names || []).join('\n');
   $('#names-le-note').classList.toggle('hidden', c.mode !== 'letsencrypt');
+  $('#secert-on').checked = !!s.softether_cert;
   $('#le-challenge').value = s.le_challenge || 'mydns';
   if (!$('#le-email').value) $('#le-email').value = s.le_email || '';
   $('#cakey-state').textContent = c.ca_key_present ? t('present') : t('absent');
@@ -890,6 +975,7 @@ function renderVpn() {
   $('#vpn-sstp').checked = !!v.sstp;
   $('#vpn-psk-show').classList.toggle('hidden', !v.has_psk);
   drawVpnSel();
+  renderRanges();
   renderPorts();
 }
 function drawVpnSel() {
@@ -900,6 +986,52 @@ function drawVpnSel() {
   $('#vpn-ipsec-opts').classList.toggle('hidden', VPN_SEL !== 'ipsec');
   $('#vpn-ikev2-note').classList.toggle('hidden', VPN_SEL !== 'ikev2');
 }
+let DHCP_SW = null;
+function renderRanges() {
+  const s = STATE; if (!s) return;
+  const d = s.dhcp || {};
+  document.querySelectorAll('.rg-se').forEach(x => x.classList.toggle('hidden', !d.available));
+  $('#rg-used').textContent = t('rg_used', { n: (s.used_networks || []).join(', ') || '-' });
+  const set = (id, val) => { if (document.activeElement !== $(id)) $(id).value = val || ''; };
+  set('#rg-pool', s.pool); set('#rg-tap', d.subnet); set('#rg-lease', d.lease_hours || 12);
+  set('#rg-start', (d.range || [])[0]); set('#rg-end', (d.range || [])[1]);
+  if (d.available) {
+    if (!DHCP_SW) {
+      DHCP_SW = seesaw(['on', t('dhcp_use')], ['off', t('dhcp_nouse')], d.enabled ? 'on' : 'off', async x => {
+        const on = x === 'on';
+        if (!await confirmBox(t(on ? 'dhcp_confirm_on' : 'dhcp_confirm_off'))) { DHCP_SW.set(on ? 'off' : 'on', true); return; }
+        try { await api('dhcp', { enabled: on }); toast(t('done')); loadState(); }
+        catch (e) { toast(e.message, true); DHCP_SW.set(on ? 'off' : 'on', true); }
+      });
+      $('#dhcp-sw').append(DHCP_SW.el);
+    }
+    DHCP_SW.set(d.enabled ? 'on' : 'off', true);
+  }
+}
+$('#rg-suggest').addEventListener('click', async () => {
+  try {
+    const r = await api('ranges/suggest', {});
+    const sg = r.suggest || [];
+    if (sg[1]) $('#rg-pool').value = sg[1];
+    if (sg[0] && STATE.dhcp && STATE.dhcp.available) { $('#rg-tap').value = sg[0]; $('#rg-start').value = ''; $('#rg-end').value = ''; }
+    toast(t('rg_suggested'));
+  } catch (e) { toast(e.message, true); }
+});
+$('#rg-save').addEventListener('click', async () => {
+  if (!await confirmBox(t('rg_confirm'))) return;
+  try {
+    await api('ranges', { pool: $('#rg-pool').value, tap_subnet: $('#rg-tap').value, dhcp_start: $('#rg-start').value,
+      dhcp_end: $('#rg-end').value, dhcp_lease_hours: $('#rg-lease').value });
+    toast(t('done')); await loadState(); renderVpn();
+  } catch (e) {
+    const k = e.data && String(e.data.error || '');
+    toast(k && k.startsWith('range_overlap_lan') ? t('range_overlap_lan') + ' (' + k.split(':')[1] + ')' : e.message, true);
+  }
+});
+$('#secert-on').addEventListener('change', async () => {
+  try { await api('cert/softether', { on: $('#secert-on').checked }); toast(t('done')); loadState(); }
+  catch (e) { toast(e.message, true); $('#secert-on').checked = !$('#secert-on').checked; }
+});
 function renderPorts() {
   const s = STATE; if (!s || !s.vpn) return;
   const v = s.vpn, list = $('#ports-list'); list.textContent = '';

@@ -201,7 +201,38 @@ def deploy(cfg):
     with open(key, encoding="utf-8") as f:
         C.write_private(os.path.join(C.ETC_DIR, "web.key"), f.read())
     W.reload_creds()
+    try:
+        to_softether(cfg)
+    except Exception:  # noqa  SoftEther に入れられなくても、IKEv2 と Web UI は続ける
+        pass
     subprocess.run(["systemctl", "try-restart", "vfse-web.service"], capture_output=True)
+
+
+def softether_uses(cfg):
+    """SoftEther VPN にも同じ証明書を使うか(新しく入れたときは使う。既存の SoftEther は、いまの証明書を残す)。"""
+    v = cfg.get("softether_cert")
+    return (cfg.get("mode") == "new") if v is None else bool(v)
+
+
+def to_softether(cfg):
+    """キットの証明書を SoftEther VPN にも入れる(MS-SSTP は、信頼できて名前の合う証明書でないとつながらないため)。"""
+    if not softether_uses(cfg):
+        return False
+    from . import softether as S
+    cert, key, chain = current_files(cfg)
+    cert_der = _run(["openssl", "x509", "-in", cert, "-outform", "der"]).stdout
+    key_der = _run(["openssl", "pkey", "-in", key, "-outform", "der"]).stdout
+    S.SoftEther(cfg["admin_password"], cfg["rpc_port"]).set_server_cert(cert_der, key_der)
+    # Let's Encrypt のときは中間証明書も送るように、SoftEther の chain_certs に置く
+    d = os.path.join(cfg.get("softether_dir", ""), "chain_certs")
+    if os.path.isdir(cfg.get("softether_dir", "")):
+        os.makedirs(d, exist_ok=True)
+        target = os.path.join(d, "vfse-chain.crt")
+        if cfg["cert_mode"] == "letsencrypt":
+            shutil.copyfile(chain, target)
+        elif os.path.exists(target):
+            os.unlink(target)
+    return True
 
 
 def setup(cfg, mode=None):

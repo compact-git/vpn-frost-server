@@ -117,3 +117,20 @@ class T2(unittest.TestCase):
         with open(os.path.join(d, "vpn_server.config"), "w", encoding="utf-8-sig") as f:
             f.write("declare root\n{\n\tdeclare DDnsClient\n\t{\n\t\tbool Disabled true\n\t\tstring LocalHostname vm\n\t}\n}\n")
         self.assertTrue(ddns.disabled({"softether_dir": d}))
+
+
+class T3(unittest.TestCase):
+    def test_ranges(self):
+        self.assertIsNone(net.check_ranges("10.211.0.0/24", "10.210.0.0/24", "10.210.0.10", "10.210.0.254", ["192.168.16.0/24"]))
+        self.assertEqual(net.check_ranges("10.211.0.0/24", "10.211.0.0/25", "", "", []), "range_overlap_self")
+        self.assertTrue(net.check_ranges("192.168.16.0/24", "10.210.0.0/24", "", "", ["192.168.16.0/24"]).startswith("range_overlap_lan"))
+        self.assertEqual(net.check_ranges("10.211.0.0/24", "10.210.0.0/24", "10.210.0.1", "10.210.0.50", []), "bad_dhcp_range")
+        self.assertEqual(net.check_ranges("8.8.8.0/24", "", "", "", []), "bad_range")
+
+    def test_dnsmasq_range(self):
+        c = cfg(mode="new", tap="vfse", tap_subnet="10.220.0.0/24", dhcp_start="10.220.0.100", dhcp_end="10.220.0.150", dhcp_lease_hours=6)
+        txt = net.render_dnsmasq(c)
+        self.assertIn("dhcp-range=10.220.0.100,10.220.0.150,255.255.255.0,6h", txt)
+        self.assertTrue(net.dhcp_on(c))
+        c["dhcp_enabled"] = False
+        self.assertFalse(net.dhcp_on(c))

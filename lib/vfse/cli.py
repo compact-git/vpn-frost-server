@@ -197,6 +197,23 @@ def setup(args):
     else:
         cfg["tap"] = ""
 
+    # VPN の端末のアドレスの範囲: LAN などと重ならない値を提案し、ユーザーが決める
+    used = net.used_networks(cfg)
+    sug = net.suggest(cfg)
+    if cfg["mode"] == "new":
+        print("\nVPN の端末に配るアドレスの範囲を決めます(LAN と重ならないものを提案しています)。")
+        cfg["tap_subnet"] = _ask("tap_subnet", "SoftEther の方式(L2TP/IPsec・OpenVPN・SSTP)の端末 / Range for SoftEther clients",
+                                 sug[0] if len(sug) > 0 else cfg["tap_subnet"]).strip()
+        cfg["pool"] = _ask("pool", "IKEv2 の端末 / Range for IKEv2 clients",
+                           sug[1] if len(sug) > 1 else cfg["pool"]).strip()
+    else:
+        free = [x for x in sug if not net.overlaps(x, [cfg.get("tap_subnet", "")])] or sug
+        cfg["pool"] = _ask("pool", "\nIKEv2 の端末に配るアドレスの範囲 / Range for IKEv2 clients",
+                           free[0] if free else cfg["pool"]).strip()
+    err = net.check_ranges(cfg["pool"], cfg["tap_subnet"] if cfg["mode"] == "new" else "", "", "", used)
+    if err:
+        sys.exit("アドレスの範囲が正しくないか、LAN と重なっています / Invalid or overlapping range: " + err)
+
     # VPN の方式: 新しく入れたときは IKEv2。既存の SoftEther に追加したときは、いまの方式を引き継ぐ
     v = vpnmode.capture(cfg, se, cfg["mode"])
     if v["mode"] == "ipsec":
@@ -278,7 +295,7 @@ def setup(args):
 
     apply(cfg)
     units = ["vfse-net.service"]
-    if cfg["mode"] == "new" and cfg.get("tap"):
+    if net.dhcp_on(cfg):
         units.append("vfse-dnsmasq.service")
     units += ["vfse-web.service", "vfse-sync.timer", "vfse-mydns.timer", "vfse-watchdog.timer"]
     for unit in units:

@@ -27,7 +27,7 @@ def services(cfg):
     # SoftEther の IPsec を選んでいるときは、strongSwan は止めておくもの(起こさない)
     sw = W.service_name() if vpnmode.get(cfg)["mode"] == "ikev2" else None
     units = [u for u in (cfg.get("softether_service"), sw, "vfse-web") if u]
-    if cfg["mode"] == "new" and cfg.get("tap"):
+    if net.dhcp_on(cfg):
         units.append("vfse-dnsmasq")
     if os.path.exists("/etc/systemd/system/vfse-wifi-watch.service"):
         units.append("vfse-wifi-watch")

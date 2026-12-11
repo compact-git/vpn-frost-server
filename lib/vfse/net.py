@@ -69,11 +69,25 @@ def render_nft(cfg):
     return "\n".join(lines)
 
 
+def dhcp_on(cfg):
+    """仮想 DHCP(SoftEther の方式の端末にアドレスを配る)を動かすか。"""
+    return cfg["mode"] == "new" and bool(cfg.get("tap")) and cfg.get("dhcp_enabled", True)
+
+
+def dhcp_range(cfg):
+    """配る範囲(始まり・終わり)。決めていなければ、ネットワークの 10 番目から最後まで。"""
+    net = ipaddress.ip_network(cfg["tap_subnet"])
+    hosts = list(net.hosts())
+    start = cfg.get("dhcp_start") or str(hosts[min(9, len(hosts) - 1)])
+    end = cfg.get("dhcp_end") or str(hosts[-1])
+    return start, end
+
+
 def render_dnsmasq(cfg):
     gw, _ = tap_gateway(cfg)
     net = ipaddress.ip_network(cfg["tap_subnet"])
-    hosts = list(net.hosts())
-    start, end = hosts[min(9, len(hosts) - 1)], hosts[-1]
+    start, end = dhcp_range(cfg)
+    lease = int(cfg.get("dhcp_lease_hours") or 12)
     dns = ",".join(cfg.get("dns") or [gw])
     return "\n".join([
         "# VPN Frost SE(SoftEther の端末に配るアドレス)",
@@ -81,7 +95,7 @@ def render_dnsmasq(cfg):
         "interface=%s" % tap_if(cfg),
         "bind-interfaces",
         "dhcp-authoritative",
-        "dhcp-range=%s,%s,%s,12h" % (start, end, net.netmask),
+        "dhcp-range=%s,%s,%s,%dh" % (start, end, net.netmask, lease),
         "dhcp-option=option:router,%s" % gw,
         "dhcp-option=option:dns-server,%s" % dns,
         "dhcp-leasefile=%s" % os.path.join(C.STATE_DIR, "dnsmasq.leases"),
@@ -118,6 +132,8 @@ def up(cfg, wait=30):
     gw, plen = tap_gateway(cfg)
     have = subprocess.run(["ip", "-o", "-4", "addr", "show", "dev", tap], capture_output=True, text=True).stdout
     if "%s/%d" % (gw, plen) not in have:
+        # 範囲を変えたときは、前のアドレスを外してから付け直す
+        subprocess.run(["ip", "-4", "addr", "flush", "dev", tap], capture_output=True)
         subprocess.run(["ip", "addr", "add", "%s/%d" % (gw, plen), "dev", tap], capture_output=True)
     subprocess.run(["ip", "link", "set", tap, "up"], capture_output=True)
     return True
@@ -131,3 +147,86 @@ def tap_ok(cfg):
     gw, plen = tap_gateway(cfg)
     have = subprocess.run(["ip", "-o", "-4", "addr", "show", "dev", tap_if(cfg)], capture_output=True, text=True).stdout
     return "%s/%d" % (gw, plen) in have
+
+
+# ---------- VPN の端末のアドレスの範囲(重なりの確認と提案) ----------
+CANDIDATES = ["10.210.0.0/24", "10.211.0.0/24", "10.212.0.0/24", "10.213.0.0/24", "10.214.0.0/24",
+              "10.215.0.0/24", "172.30.210.0/24", "172.30.211.0/24", "192.168.210.0/24", "192.168.211.0/24"]
+
+
+def used_networks(cfg=None):
+    """このサーバーが知っているネットワーク(LAN・Wi-Fi・ほかの経路)。VPN の端末用の範囲は除く。"""
+    mine = set()
+    if cfg:
+        mine.add(cfg.get("pool", ""))
+        if cfg.get("tap_subnet"):
+            mine.add(cfg["tap_subnet"])
+    tap = tap_if(cfg) if cfg else ""
+    out = []
+    r = subprocess.run(["ip", "-4", "-o", "addr", "show"], capture_output=True, text=True)
+    for line in r.stdout.splitlines():
+        parts = line.split()
+        if len(parts) < 4 or parts[1] in ("lo", tap):
+            continue
+        try:
+            n = ipaddress.ip_interface(parts[3]).network
+        except ValueError:
+            continue
+        if str(n) not in mine and not n.is_loopback:
+            out.append(str(n))
+    r = subprocess.run(["ip", "-4", "route", "show"], capture_output=True, text=True)
+    for line in r.stdout.splitlines():
+        dst = line.split()[0] if line.split() else ""
+        if dst in ("default", "") or (tap and (" dev %s " % tap) in line + " "):
+            continue
+        try:
+            n = ipaddress.ip_network(dst if "/" in dst else dst + "/32", strict=False)
+        except ValueError:
+            continue
+        if str(n) not in mine and str(n) not in out and n.prefixlen < 32:
+            out.append(str(n))
+    return out
+
+
+def overlaps(net, others):
+    a = ipaddress.ip_network(net, strict=False)
+    return [o for o in others if a.overlaps(ipaddress.ip_network(o, strict=False))]
+
+
+def suggest(cfg=None, count=2):
+    """重ならない範囲を提案する(SoftEther の方式用、IKEv2 用の順)。"""
+    used = used_networks(cfg)
+    out = []
+    for c in CANDIDATES:
+        if not overlaps(c, used + out):
+            out.append(c)
+        if len(out) == count:
+            break
+    return out
+
+
+def check_ranges(pool, tap_subnet, dhcp_start, dhcp_end, used):
+    """範囲が正しいか確かめる。問題があれば理由の文字列、なければ None。"""
+    try:
+        p = ipaddress.ip_network(pool, strict=True)
+        t = ipaddress.ip_network(tap_subnet, strict=True) if tap_subnet else None
+    except ValueError:
+        return "bad_range"
+    for n in [p] + ([t] if t else []):
+        if n.version != 4 or not n.is_private or n.prefixlen > 29 or n.prefixlen < 16:
+            return "bad_range"
+    if t and p.overlaps(t):
+        return "range_overlap_self"
+    for n in [p] + ([t] if t else []):
+        if overlaps(str(n), used):
+            return "range_overlap_lan:" + ",".join(overlaps(str(n), used))
+    if t and (dhcp_start or dhcp_end):
+        try:
+            a, b = ipaddress.ip_address(dhcp_start), ipaddress.ip_address(dhcp_end)
+        except ValueError:
+            return "bad_dhcp_range"
+        gw = next(t.hosts())
+        if a not in t or b not in t or a > b or a == gw or b == gw or (a <= gw <= b) \
+                or a == t.network_address or b == t.broadcast_address:
+            return "bad_dhcp_range"
+    return None

@@ -121,6 +121,11 @@ class SoftEther:
     def set_server_password(self, password):
         return self.call("SetServerPassword", {"PlainTextPassword_str": password})
 
+    def set_server_cert(self, cert_der, key_der):
+        """SoftEther のサーバー証明書(MS-SSTP・OpenVPN・SoftEther のクライアントが見る証明書)を入れ替える。"""
+        return self.call("SetServerCert", {"Cert_bin": base64.b64encode(cert_der).decode(),
+                                           "Key_bin": base64.b64encode(key_der).decode(), "Flag1_u32": 0})
+
     # --- OpenVPN / MS-SSTP ---
     def openvpn_sstp(self):
         return self.call("GetOpenVpnSstpConfig")

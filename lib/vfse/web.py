@@ -327,9 +327,10 @@ class Handler(BaseHTTPRequestHandler):
             info = se.server_info()
             hubs = se.hubs()
             listeners = se.listeners()
+            se_sessions = len(se.sessions(cfg["hub"]))
             se_ok = True
         except S.SoftEtherError:
-            info, hubs, listeners, se_ok = {}, [], [], False
+            info, hubs, listeners, se_sessions, se_ok = {}, [], [], 0, False
         uplink, _gw, lan_ip = dhcpdns.default_route()
         latest = _latest_version()
         return {
@@ -344,7 +345,12 @@ class Handler(BaseHTTPRequestHandler):
             "dhcp_dns": dhcpdns.lookup(),
             "services": services,
             "softether": {"ok": se_ok, "version": info.get("ServerProductVer_u32"),
-                          "build": info.get("ServerBuildInt_u32")},
+                          "build": info.get("ServerBuildInt_u32"), "sessions": se_sessions},
+            "softether_cert": certs.softether_uses(cfg),
+            "dhcp": {"available": cfg["mode"] == "new" and bool(cfg.get("tap")), "enabled": net.dhcp_on(cfg),
+                     "subnet": cfg.get("tap_subnet", ""), "range": list(net.dhcp_range(cfg)) if cfg.get("tap_subnet") else [],
+                     "lease_hours": int(cfg.get("dhcp_lease_hours") or 12)},
+            "used_networks": net.used_networks(cfg),
             "vpn": vpnmode.status(cfg),
             "hubs": hubs,
             "ddns": ddns.status(cfg) if se_ok else {},
@@ -496,6 +502,15 @@ class Handler(BaseHTTPRequestHandler):
     def api_post_cert(self, cfg, parts):
         body = self._json()
         action = parts[0] if parts else ""
+        if action == "softether":
+            cfg["softether_cert"] = bool(body.get("on"))
+            C.save(cfg)
+            if cfg["softether_cert"]:
+                try:
+                    certs.to_softether(cfg)
+                except Exception as e:  # noqa
+                    raise ApiError(500, "cert_failed: %s" % e, 500)
+            return {"ok": True}
         if action == "mode":
             mode = body.get("mode")
             if mode not in ("ownca", "letsencrypt"):
@@ -534,6 +549,50 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError(400, "bad_service")
         subprocess.run(["systemctl", "restart", unit], capture_output=True, timeout=60)
         return {"ok": True, "active": watchdog.active(unit)}
+
+    # ---- VPN の端末のアドレスの範囲と、仮想 DHCP ----
+    def api_post_ranges(self, cfg, parts):
+        body = self._json()
+        if parts and parts[0] == "suggest":
+            return {"suggest": net.suggest(cfg)}
+        pool = str(body.get("pool", cfg["pool"])).strip()
+        has_tap = cfg["mode"] == "new" and bool(cfg.get("tap"))
+        tap_subnet = str(body.get("tap_subnet", cfg["tap_subnet"])).strip() if has_tap else ""
+        start = str(body.get("dhcp_start", "")).strip()
+        end = str(body.get("dhcp_end", "")).strip()
+        try:
+            lease = int(body.get("dhcp_lease_hours") or 12)
+        except ValueError:
+            raise ApiError(400, "bad_dhcp_range")
+        if not 1 <= lease <= 720:
+            raise ApiError(400, "bad_dhcp_range")
+        err = net.check_ranges(pool, tap_subnet, start, end, net.used_networks(cfg))
+        if err:
+            raise ApiError(400, err)
+        cfg["pool"] = pool
+        if has_tap:
+            cfg["tap_subnet"], cfg["dhcp_start"], cfg["dhcp_end"] = tap_subnet, start, end
+            cfg["dhcp_lease_hours"] = lease
+        C.save(cfg)
+        net.up(cfg, wait=5)
+        if net.dhcp_on(cfg):
+            subprocess.run(["systemctl", "restart", "vfse-dnsmasq.service"], capture_output=True)
+        W.write_conn(cfg)
+        if vpnmode.strongswan_active():
+            W.reload_all()
+        return {"ok": True}
+
+    def api_post_dhcp(self, cfg, parts):
+        on = bool(self._json().get("enabled"))
+        cfg["dhcp_enabled"] = on
+        C.save(cfg)
+        if on:
+            net.up(cfg, wait=5)
+            subprocess.run(["systemctl", "enable", "--now", "vfse-dnsmasq.service"], capture_output=True)
+            subprocess.run(["systemctl", "restart", "vfse-dnsmasq.service"], capture_output=True)
+        else:
+            subprocess.run(["systemctl", "disable", "--now", "vfse-dnsmasq.service"], capture_output=True)
+        return {"ok": True}
 
     # ---- VPN の方式 ----
     def api_get_notice(self, cfg, parts):

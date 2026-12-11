@@ -184,3 +184,18 @@ main { max-width: 1040px; margin: 0 auto; padding: 16px; display: block; }
 /* ルーターで転送するポート */
 .notes { margin: 10px 0 0; padding-left: 20px; font-size: 13px; color: var(--ink2); }
 .notes li { margin: 4px 0; }
+
+/* ダッシュボード(IKEv2 / SoftEther VPN / このサーバー) */
+#status-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+#status-cards > .pillar:last-child { grid-column: 1 / -1; }
+@media (max-width: 900px) { #status-cards { grid-template-columns: 1fr; } }
+.pillar { display: flex; flex-direction: column; gap: 10px; }
+.pillar-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pillar-h h3 { margin: 0; }
+.pillar.off > .grid, .pillar.off > .flow { opacity: .45; }
+.grid.tight { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.grid.tight .tile { background: rgba(255, 255, 255, .04); border: 1px solid var(--line); }
+.tile.dim { opacity: .5; }
+.flow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; color: var(--ink2); }
+.flow .node { padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); background: rgba(143, 220, 255, .08); }
+.flow .arrow { color: var(--ice); }

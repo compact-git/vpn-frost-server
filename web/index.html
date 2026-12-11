@@ -131,6 +131,34 @@
         <div class="row left"><a class="ghost small btn" href="api/openvpn" download data-t="vpn_openvpn_dl"></a></div>
         <label class="check"><input type="checkbox" id="vpn-sstp"><span>MS-SSTP</span></label>
       </div>
+      <div class="panel glass form" id="ranges-panel">
+        <h3 data-t="rg_title"></h3>
+        <p class="hint" data-t="rg_hint"></p>
+        <p class="hint" id="rg-used"></p>
+        <div class="grid4">
+          <label><span data-t="rg_pool"></span><input id="rg-pool" spellcheck="false"></label>
+          <label class="rg-se"><span data-t="rg_tap"></span><input id="rg-tap" spellcheck="false"></label>
+          <label class="rg-se"><span data-t="rg_start"></span><input id="rg-start" spellcheck="false"></label>
+          <label class="rg-se"><span data-t="rg_end"></span><input id="rg-end" spellcheck="false"></label>
+        </div>
+        <label class="rg-se"><span data-t="rg_lease"></span><input id="rg-lease" inputmode="numeric"></label>
+        <p class="hint rg-se" data-t="rg_range_hint"></p>
+        <div class="row left">
+          <button class="ghost small" id="rg-suggest" data-t="rg_suggest"></button>
+          <button class="primary small" id="rg-save" data-t="rg_save"></button>
+        </div>
+        <div id="dhcp-box" class="rg-se">
+          <h3 class="mt" data-t="s_dhcp"></h3>
+          <div id="dhcp-sw"></div>
+          <p class="hint" data-t="dhcp_when_off"></p>
+          <ul class="notes">
+            <li data-t="dhcp_off_etherip"></li>
+            <li data-t="dhcp_off_bridge"></li>
+            <li data-t="dhcp_off_securenat"></li>
+          </ul>
+          <p class="hint" data-t="dhcp_off_warn"></p>
+        </div>
+      </div>
       <div class="panel glass" id="ports-panel">
         <h3 data-t="ports_title"></h3>
         <p class="hint" id="ports-to"></p>
@@ -199,6 +227,11 @@
           <label><span data-t="le_email"></span><input id="le-email" type="email" autocomplete="email"></label>
         </div>
         <button class="primary" id="cert-apply" data-t="apply"></button>
+      </div>
+      <div class="panel glass form">
+        <h3 data-t="secert_title"></h3>
+        <label class="check"><input type="checkbox" id="secert-on"><span data-t="secert_on"></span></label>
+        <p class="hint" data-t="secert_hint"></p>
       </div>
       <div class="panel glass">
         <h3 data-t="ca_title"></h3>

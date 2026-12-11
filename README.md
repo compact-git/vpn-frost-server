@@ -23,6 +23,10 @@ Android 12 以降のように、標準で選べる VPN の種類が限られる�
 | つなぐ先の名前 | MyDNS の名前・自分のドメイン・固定のグローバル IP アドレス。ほかの名前(SoftEther のダイナミック DNS の名前など)も一緒に受け付けられます(自前CA の証明書に両方入れます) |
 | SoftEther のダイナミック DNS | 状態の表示、名前の変更、使う / 使わないの切り替え(MyDNS や固定 IP なら不要) |
 | 端末に配る DNS | 初期値は LAN の DHCP サーバー(ふつうはルーター)が配っている DNS。空白で保存すると読み直します |
+| 端末のアドレス | IKEv2 の端末と SoftEther の方式の端末に配る範囲を、LAN などと重ならない値で提案(決めるのは導入者)。Web UI でいつでも変えられ、重なる値は保存できません |
+| 仮想 DHCP | 新規のとき、SoftEther の方式(L2TP/IPsec・OpenVPN・MS-SSTP など)の端末にアドレスを配ります。EtherIP の拠点間接続・LAN へのブリッジ・SecureNAT を使うときのために、止めることもできます |
+| SoftEther VPN の証明書 | キットの証明書(自前CA / Let's Encrypt)を SoftEther VPN にも入れ、MS-SSTP などでも同じ証明書を使えます(新規は初期でオン) |
+| 状態の画面 | IKEv2(strongSwan)・SoftEther VPN(仮想 DHCP を含む)・このサーバーの 3 つに分けて表示。使っていない側は灰色 |
 | 死活監視 | SoftEther・strongSwan などが止まったら自動で再起動。証明書(自前CA)の自動更新 |
 | 更新 | Web UI の「更新する」ボタンで最新版に更新(設定はそのまま。進み具合を画面に表示) |
 | Wi-Fi(Raspberry Pi) | 無線 LAN で動かすときだけ: 切れたままなら1分ごとにつなぎ直す見張りと、Wi-Fi の省電力オフ。Wi-Fi の部品(brcmfmac)が認証の途中で時間切れになる症状(`status_code=16`)が続くときだけ、部品の設定(`feature_disable=0x82000`)を自動で切り替えます(WIRES-X Pi キットと同じ対策) |
