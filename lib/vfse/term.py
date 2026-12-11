@@ -1,11 +1,12 @@
 """上級者向け: Web UI の中のターミナル(SSH と同じように使える)。
 
 - 初期はオフ。設定でオンにしたときだけ使える
-- 使い始めに管理パスワードをもう一度入れる
 - LAN と VPN の中からだけ(Web UI をどこからでも開ける設定でも、ここは使えない)
-- 本物の端末(PTY)で root のシェルを動かし、ブラウザとは WebSocket でつなぐ。
+- 決めたユーザー(Raspberry Pi Imager で作ったユーザーなど)のパスワードを聞き、そのユーザーで入る。
+  パスワードの確認は OS(su と PAM)が行う。管理者の権限が要るときは sudo / su を使う
+- 本物の端末(PTY)を使い、ブラウザとは WebSocket でつなぐ。
   入力を待つコマンド(パスワードの確認、Y/n、nano、top など)も使える
-- 始めた時刻・終わった時刻と接続元を /var/log/vpn-frost-se/terminal.log に残す(打った内容は残さない)
+- 始めた時刻・終わった時刻・ユーザー・接続元を /var/log/vpn-frost-se/terminal.log に残す(打った内容は残さない)
 """
 import base64
 import datetime
@@ -13,6 +14,7 @@ import fcntl
 import hashlib
 import json
 import os
+import pwd
 import pty
 import select
 import signal
@@ -38,6 +40,26 @@ def log(ip, what):
         pass
 
 
+def default_user():
+    """ターミナルで入るユーザーの初期値: 最初に作られた普通のユーザー(ユーザー番号 1000。Imager で作ったユーザー)。"""
+    try:
+        return pwd.getpwuid(1000).pw_name
+    except KeyError:
+        pass
+    for p in sorted(pwd.getpwall(), key=lambda x: x.pw_uid):
+        if 1000 <= p.pw_uid < 60000 and p.pw_shell not in ("/usr/sbin/nologin", "/bin/false"):
+            return p.pw_name
+    return ""
+
+
+def valid_user(name):
+    try:
+        p = pwd.getpwnam(name)
+    except KeyError:
+        return False
+    return p.pw_uid >= 1000 and p.pw_shell not in ("/usr/sbin/nologin", "/bin/false", "/usr/bin/false")
+
+
 def ws_accept(key):
     return base64.b64encode(hashlib.sha1((key + WS_GUID).encode()).digest()).decode()
 
@@ -57,8 +79,8 @@ def _locale():
 class Session:
     """ブラウザ 1 枚分のターミナル。"""
 
-    def __init__(self, rfile, sock, ip, token):
-        self.rfile, self.sock, self.ip, self.token = rfile, sock, ip, token
+    def __init__(self, rfile, sock, ip, token, user):
+        self.rfile, self.sock, self.ip, self.token, self.user = rfile, sock, ip, token, user
         self.send_lock = threading.Lock()
         self.pid = None
         self.fd = None
@@ -116,14 +138,27 @@ class Session:
 
     # ---- 端末 ----
     def _spawn(self, cols, rows):
+        pw = pwd.getpwnam(self.user)
         pid, fd = pty.fork()
         if pid == 0:
-            os.chdir("/root")
-            env = {"PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "HOME": "/root",
-                   "USER": "root", "LOGNAME": "root", "SHELL": "/bin/bash", "TERM": "xterm-256color",
-                   "COLORTERM": "truecolor", "LANG": _locale()}
             try:
-                os.execve("/bin/bash", ["-bash", "-l"], env)
+                # 端末をそのユーザーのものにする(sudo などが /dev/tty を開けるように)
+                tty = os.ttyname(0)
+                try:
+                    import grp
+                    tty_gid = grp.getgrnam("tty").gr_gid
+                except KeyError:
+                    tty_gid = pw.pw_gid
+                os.chown(tty, pw.pw_uid, tty_gid)
+                os.chmod(tty, 0o620)
+                os.chdir("/")
+                env = {"PATH": "/usr/local/bin:/usr/bin:/bin", "TERM": "xterm-256color",
+                       "COLORTERM": "truecolor", "LANG": _locale()}
+                # 権限のないユーザー(nobody)から su を動かす。こうすると su が必ずパスワードを聞き、OS が確かめる
+                os.setgroups([])
+                os.setgid(65534)
+                os.setuid(65534)
+                os.execve("/bin/su", ["su", "-", self.user], env)
             finally:
                 os._exit(127)
         self.pid, self.fd = pid, fd
@@ -183,7 +218,7 @@ class Session:
         self._spawn(cols, rows)
         with _active_lock:
             _active.setdefault(self.token, set()).add(self)
-        log(self.ip, "(start)")
+        log(self.ip, "(start) user=%s" % self.user)
         t = threading.Thread(target=self._pump_out, daemon=True)
         t.start()
         try:
@@ -213,7 +248,7 @@ class Session:
                 s = _active.get(self.token)
                 if s:
                     s.discard(self)
-            log(self.ip, "(end)")
+            log(self.ip, "(end) user=%s" % self.user)
 
 
 def close_for(token):

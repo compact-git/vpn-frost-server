@@ -114,6 +114,13 @@ class SoftEther:
             "EtherIP_IPsec_bool": bool(etherip), "IPsec_Secret_str": secret or "",
             "L2TP_DefaultHub_str": default_hub or ""})
 
+    def listeners(self):
+        """SoftEther が待ち受けている TCP ポート(使っているもの)。"""
+        return [x["Ports_u32"] for x in self.call("EnumListener").get("ListenerList", []) if x.get("Enables_bool")]
+
+    def set_server_password(self, password):
+        return self.call("SetServerPassword", {"PlainTextPassword_str": password})
+
     # --- OpenVPN / MS-SSTP ---
     def openvpn_sstp(self):
         return self.call("GetOpenVpnSstpConfig")

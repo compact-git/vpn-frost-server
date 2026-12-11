@@ -210,7 +210,30 @@ Object.assign(T.ja, {
   cert_mode_now: 'いまの方式: {m}', cert_unsaved: 'まだ反映していません。「適用」を押すと切り替わります。',
   term_hint: 'SSH と同じように使えます(入力を待つコマンド・nano・top なども使えます)。使い始めた時刻と終わった時刻は記録に残ります。',
   term_reconnect: 'つなぎ直す', term_connecting: 'つないでいます…', term_connected: 'つながっています', term_closed: '終わりました(「つなぎ直す」で新しく始められます)',
-  term_failed: 'つなげませんでした'
+  term_failed: 'つなげませんでした',
+  admin_password: 'Web 管理画面のパスワード',
+  login_hint: 'SoftEther VPN をすでに使っている場合は、SoftEther VPN の管理パスワードでログインできます。ログインしたあと「設定」で変えられます。',
+  guard_err_auth: 'Web 管理画面のパスワード(SoftEther VPN の管理パスワード)が Web 画面以外で変えられたため、設定を確かめられません。新しいパスワードでログインし直すと、確かめるのを再開します。',
+  psk_show: 'キーを表示する', psk_ask: '事前共有キーを表示します。Web 管理画面のパスワードを入れてください。', psk_is: '事前共有キー: {k}',
+  wifi_unused: '使っていません(有線 LAN で接続中)',
+  term_warn: '上級者向けの機能です。コマンドはこのサーバーのユーザーとして動きます。sudo で管理者の権限を使うときは、操作を誤るとサーバーが動かなくなることがあるので注意してください。',
+  term_hint: 'SSH と同じように使えます(入力を待つコマンド・nano・top なども使えます)。最初に「{u}」のパスワードを聞かれます。管理者の権限が要るときは sudo を使ってください。使い始め・終わりの時刻とユーザーは記録に残ります。',
+  term_user: 'ターミナルで入るユーザー(空なら、最初に作られたユーザー)', bad_term_user: 'そのユーザーはこのサーバーにいません(普通のユーザーを指定してください)',
+  term_no_user: 'ターミナルで入るユーザーが見つかりません(設定で指定してください)',
+  term_enable_hint: 'このサーバーのユーザー(Raspberry Pi Imager で作ったユーザーなど)のパスワードで入ります。使うときだけオンにしてください。LAN と VPN の中からだけ使えます。',
+  pw_title: 'Web 管理画面のパスワードを変える',
+  pw_hint: 'このパスワードは SoftEther VPN の管理パスワードと同じものです。ここで変えると、Server Manager で使うパスワードも同じものに変わります。',
+  pw_current: 'いまのパスワード', pw_new: '新しいパスワード(8 文字以上)', pw_new2: '新しいパスワード(もう一度)', pw_save: 'パスワードを変える', pw_done: 'パスワードを変えました',
+  ip_addr: 'IP アドレス', prefix: 'プレフィックス長', dns_opt: 'DNS',
+  static_hint: 'プレフィックス長は、255.255.255.0 なら 24 です。DNS はカンマ区切りで、空ならゲートウェイを使います。',
+  ports_title: 'ルーターで転送するポート', ports_to: 'ルーターのポート転送(ポートマッピング)で、次のポートをこのサーバー({ip})に向けてください。いま使っている方式に合わせて出しています。',
+  ports_link: 'ルーターで転送するポートは「VPN の方式」の画面に出ています。', ports_go: '見る',
+  p_ikev2: 'IKEv2', p_ipsec: 'L2TP over IPsec / EtherIP・L2TPv3 over IPsec', p_openvpn: 'OpenVPN', p_sstp: 'MS-SSTP',
+  p_softether: 'SoftEther のクライアント・拠点間接続(使う場合だけ)', p_le: 'Let\'s Encrypt の認証(80 番ポートの方法のとき)', p_web: 'Web 管理画面(どこからでも開ける設定のとき)',
+  pn_web: 'Web 管理画面のポート(9443)は、ふつうは転送しないでください(LAN と VPN の中から開く作りです)。',
+  pn_softether: 'SoftEther の待ち受けポートは、Server Manager の管理の入口も兼ねています。SoftEther のクライアント・SSTP・拠点間接続を使わないなら、転送しないほうが安全です。',
+  pn_router_vpn: 'ルーター自身の VPN 機能(IPsec・L2TP)がオンだと、UDP 500・4500 をルーターが受け取ってしまいます。その場合はオフにしてください。',
+  pn_hairpin: '家の中の Wi-Fi から外向きの名前で試すと、ルーターによってはつながりません。試すときはモバイル回線でつないでください。'
 });
 Object.assign(T.en, {
   tab_vpn: 'VPN protocols',
@@ -258,7 +281,30 @@ Object.assign(T.en, {
   cert_mode_now: 'Current: {m}', cert_unsaved: 'Not applied yet. Press "Apply" to switch.',
   term_hint: 'Works like SSH (interactive commands, nano, top and so on work). Start and end times are logged.',
   term_reconnect: 'Reconnect', term_connecting: 'Connecting…', term_connected: 'Connected', term_closed: 'Ended (press "Reconnect" to start again)',
-  term_failed: 'Could not connect'
+  term_failed: 'Could not connect',
+  admin_password: 'Web console password',
+  login_hint: 'If you already use SoftEther VPN, log in with the SoftEther VPN admin password. You can change it in Settings after logging in.',
+  guard_err_auth: 'The web console password (SoftEther VPN admin password) was changed elsewhere, so settings cannot be checked. Log in again with the new password to resume.',
+  psk_show: 'Show key', psk_ask: 'Enter the web console password to show the pre-shared key.', psk_is: 'Pre-shared key: {k}',
+  wifi_unused: 'Not used (wired LAN connected)',
+  term_warn: 'Advanced feature. Commands run as a user of this server. Be careful with sudo: a mistake with administrator rights can break the server.',
+  term_hint: 'Works like SSH (interactive commands, nano, top and so on work). You are asked for the password of "{u}" first. Use sudo for administrator tasks. Start/end times and the user are logged.',
+  term_user: 'User for the terminal (empty = the first user created)', bad_term_user: 'No such user on this server (choose a normal user)',
+  term_no_user: 'No user for the terminal was found (set one in Settings)',
+  term_enable_hint: 'You log in with a user of this server (such as the one made with Raspberry Pi Imager). Turn it on only while needed. Usable only from the LAN or over the VPN.',
+  pw_title: 'Change the web console password',
+  pw_hint: 'This password is the same as the SoftEther VPN admin password. Changing it here also changes the password used by Server Manager.',
+  pw_current: 'Current password', pw_new: 'New password (8+ characters)', pw_new2: 'New password (again)', pw_save: 'Change password', pw_done: 'Password changed',
+  ip_addr: 'IP address', prefix: 'Prefix length', dns_opt: 'DNS',
+  static_hint: 'Prefix length is 24 for 255.255.255.0. DNS is comma separated; empty means the gateway.',
+  ports_title: 'Ports to forward on the router', ports_to: 'Forward these ports on your router to this server ({ip}). The list follows the protocols in use.',
+  ports_link: 'The ports to forward on your router are listed on the VPN protocols page.', ports_go: 'Show',
+  p_ikev2: 'IKEv2', p_ipsec: 'L2TP over IPsec / EtherIP・L2TPv3 over IPsec', p_openvpn: 'OpenVPN', p_sstp: 'MS-SSTP',
+  p_softether: 'SoftEther clients and site-to-site (only if used)', p_le: 'Let\'s Encrypt validation (port 80 method)', p_web: 'Web console (when open from anywhere)',
+  pn_web: 'Do not forward the web console port (9443) normally; it is meant to be opened from the LAN or over the VPN.',
+  pn_softether: 'SoftEther listener ports are also the Server Manager admin entrance. If you do not use SoftEther clients, SSTP or site-to-site, do not forward them.',
+  pn_router_vpn: 'If the router\'s own VPN (IPsec / L2TP) is on, the router takes UDP 500 / 4500. Turn it off.',
+  pn_hairpin: 'Testing from your home Wi-Fi with the outside name may not work on some routers. Test over mobile data.'
 });
 
 // ---------- 言語 ----------
@@ -401,7 +447,10 @@ function showTab(name) {
   if (name === 'sessions') loadSessions();
   if (name === 'net') loadNet();
   if (name === 'vpn') { VPN_SEL = null; if (STATE) renderVpn(); loadState().then(renderVpn); }
-  if (name === 'term' && XFIT) setTimeout(() => { try { XFIT.fit(); } catch (e) { /* */ } }, 50);
+  if (name === 'term') {
+    document.querySelector('[data-t="term_hint"]').textContent = t('term_hint', { u: (STATE && STATE.term_user) || '' });
+    if (!WS) termConnect(); else if (XFIT) setTimeout(() => { try { XFIT.fit(); } catch (e) { /* */ } }, 50);
+  }
   if (name === 'status' || name === 'cert' || name === 'settings') loadState();
 }
 
@@ -444,7 +493,9 @@ function renderStatus() {
   if (s.wifi && s.wifi.wlan) {
     const w = s.wifi;
     const sub = [w.ssid, t('wifi_rej', { n: w.rejects_boot }), w.fix ? t('wifi_fix') : '', w.watch === 'wiresx' ? t('wifi_by_wx') : ''].filter(Boolean).join(' / ');
-    g.append(tile(t('wifi'), w.connected ? t('wifi_ok') : t('wifi_ng'), sub, w.connected ? (w.rejects_boot >= 3 && !w.fix ? 'wn' : 'ok') : 'ng'));
+    const unused = !w.connected && s.uplink && !/^wl/.test(s.uplink);   // 有線 LAN でつながっていて、Wi-Fi は使っていない
+    if (unused) g.append(tile(t('wifi'), t('wifi_unused'), w.fix ? t('wifi_fix') : '', ''));
+    else g.append(tile(t('wifi'), w.connected ? t('wifi_ok') : t('wifi_ng'), sub, w.connected ? (w.rejects_boot >= 3 && !w.fix ? 'wn' : 'ok') : 'ng'));
   }
   if (units.includes('vfse-wifi-watch')) g.append(svcTile(t('s_wifiwatch'), 'vfse-wifi-watch'));
   if (s.vpn) {
@@ -655,6 +706,7 @@ function renderSettings() {
   renderUpdate(s);
   $('#web-allow').value = s.web_allow || 'private';
   $('#term-en').checked = !!s.term_enabled;
+  if (document.activeElement !== $('#term-user')) $('#term-user').value = s.term_user || '';
   $('#tab-term-btn').classList.toggle('hidden', !s.term_enabled);
   const kv = $('#about'); kv.textContent = '';
   const add = (k, v) => kv.append(el('div', { class: 'k' }, k), el('div', { class: 'v' }, v));
@@ -675,8 +727,17 @@ $('#md-now').addEventListener('click', async () => {
   try { const r = await api('mydns', {}); toast(r.status && r.status.ok ? t('done') : t('mydns_ng'), !(r.status && r.status.ok)); loadState(); } catch (e) { toast(e.message, true); }
 });
 $('#set-save').addEventListener('click', async () => {
-  try { await api('settings', { dns: $('#dns').value, web_allow: $('#web-allow').value, term_enabled: $('#term-en').checked }); toast(t('saved')); loadState(); } catch (e) { toast(e.message, true); }
+  try { await api('settings', { dns: $('#dns').value, web_allow: $('#web-allow').value, term_enabled: $('#term-en').checked, term_user: $('#term-user').value }); toast(t('saved')); loadState(); } catch (e) { toast(e.message, true); }
 });
+$('#pw-save').addEventListener('click', async () => {
+  if ($('#pw-new').value !== $('#pw-new2').value) return toast(t('pw_mismatch'), true);
+  try {
+    await api('password', { current: $('#pw-cur').value, new: $('#pw-new').value });
+    ['#pw-cur', '#pw-new', '#pw-new2'].forEach(x => { $(x).value = ''; });
+    toast(t('pw_done'));
+  } catch (e) { toast(e.message, true); }
+});
+$('#ports-go').addEventListener('click', () => showTab('vpn'));
 
 // ---------- ネットワーク変更の確定待ち(どの画面でも出す) ----------
 let PEND_LEFT = 0, PEND_TIMER = null, AUTHED = false;
@@ -752,9 +813,11 @@ function renderNet() {
     const [ip0, pf0] = cur.split('/');
     const fIp = el('input', { value: ip0 || '' }), fPf = el('input', { value: pf0 || '24', inputmode: 'numeric' });
     const fGw = el('input', { value: c.gateway || d.gateway || '' }), fDns = el('input', { value: (c.dns || '').replace(/ /g, '') });
-    const stat = el('div', { class: 'grid2' },
-      el('label', {}, el('span', {}, t('ip_addr')), fIp), el('label', {}, el('span', {}, t('prefix')), fPf),
-      el('label', {}, el('span', {}, t('gw')), fGw), el('label', {}, el('span', {}, t('dns_opt')), fDns));
+    const stat = el('div', { class: 'static-box' },
+      el('div', { class: 'grid4' },
+        el('label', {}, el('span', {}, t('ip_addr')), fIp), el('label', {}, el('span', {}, t('prefix')), fPf),
+        el('label', {}, el('span', {}, t('gw')), fGw), el('label', {}, el('span', {}, t('dns_opt')), fDns)),
+      el('p', { class: 'hint' }, t('static_hint')));
     let mode = curMode;
     const sync = () => {
       seg.classList.toggle('right', mode === 'manual');
@@ -825,7 +888,9 @@ function renderVpn() {
   hub.value = v.l2tp_hub || s.hub;
   $('#vpn-openvpn').checked = !!v.openvpn; $('#vpn-ovports').value = v.openvpn_ports || '1194';
   $('#vpn-sstp').checked = !!v.sstp;
+  $('#vpn-psk-show').classList.toggle('hidden', !v.has_psk);
   drawVpnSel();
+  renderPorts();
 }
 function drawVpnSel() {
   const v = STATE.vpn;
@@ -835,6 +900,28 @@ function drawVpnSel() {
   $('#vpn-ipsec-opts').classList.toggle('hidden', VPN_SEL !== 'ipsec');
   $('#vpn-ikev2-note').classList.toggle('hidden', VPN_SEL !== 'ikev2');
 }
+function renderPorts() {
+  const s = STATE; if (!s || !s.vpn) return;
+  const v = s.vpn, list = $('#ports-list'); list.textContent = '';
+  $('#ports-to').textContent = t('ports_to', { ip: s.lan_ip || '-' });
+  const add = (k, v2) => list.append(el('div', { class: 'k' }, k), el('div', { class: 'v' }, v2));
+  if (v.mode === 'ikev2') add(t('p_ikev2'), 'UDP 500, UDP 4500');
+  else if (v.l2tp || v.etherip) add(t('p_ipsec'), 'UDP 500, UDP 4500');
+  if (v.openvpn) add(t('p_openvpn'), (v.openvpn_ports || '1194').split(',').map(p => 'UDP ' + p.trim()).join(', '));
+  const lst = (s.listeners || []).slice().sort((a, b) => a - b);
+  if (v.sstp) add(t('p_sstp'), lst.includes(443) ? 'TCP 443' : 'TCP ' + (lst[0] || 443));
+  if (lst.length) add(t('p_softether'), lst.map(p => 'TCP ' + p).join(', '));
+  if (s.cert && s.cert.mode === 'letsencrypt' && s.le_challenge === 'http') add(t('p_le'), 'TCP 80');
+  if (s.web_allow === 'any') add(t('p_web'), 'TCP 9443');
+  const notes = $('#ports-notes'); notes.textContent = '';
+  for (const k of (s.web_allow === 'any' ? [] : ['pn_web']).concat(['pn_softether', 'pn_router_vpn', 'pn_hairpin'])) notes.append(el('li', {}, t(k)));
+}
+$('#vpn-psk-show').addEventListener('click', async () => {
+  const v = await dialog(t('psk_show'), [{ text: t('psk_ask') }, { name: 'password', label: t('admin_password'), type: 'password', ac: 'current-password' }]);
+  if (!v) return;
+  try { const r = await api('psk', { password: v.password }); await dialog(t('vpn_psk'), [{ text: t('psk_is', { k: r.psk }) }]); }
+  catch (e) { toast(e.message, true); }
+});
 $('#vpn-save').addEventListener('click', async () => {
   if (!await confirmBox(t('vpn_confirm'))) return;
   const btn = $('#vpn-save'); btn.disabled = true;
@@ -989,20 +1076,11 @@ async function termConnect() {
   ws.onclose = () => { if (WS === ws) { WS = null; $('#term-state').textContent = t('term_closed'); } };
   ws.onerror = () => { $('#term-state').textContent = t('term_failed'); };
 }
-function showTermBox() {
-  $('#term-lock').classList.add('hidden'); $('#term-box').classList.remove('hidden');
-  termConnect();
-}
-$('#term-unlock').addEventListener('click', async () => {
-  try { await api('term/unlock', { password: $('#term-pw').value }); $('#term-pw').value = ''; showTermBox(); }
-  catch (e) { toast(e.message, true); }
-});
-$('#term-pw').addEventListener('keydown', ev => { if (ev.key === 'Enter') $('#term-unlock').click(); });
 $('#term-reconnect').addEventListener('click', () => termConnect());
 $('#term-lock-btn').addEventListener('click', async () => {
   try { await api('term/lock', {}); } catch (e) { /* */ }
   if (WS) { try { WS.close(); } catch (e) { /* */ } WS = null; }
-  $('#term-box').classList.add('hidden'); $('#term-lock').classList.remove('hidden');
+  $('#term-state').textContent = t('term_closed');
 });
 
 // ---------- 起動 ----------

@@ -174,3 +174,13 @@ main { max-width: 1040px; margin: 0 auto; padding: 16px; display: block; }
 .upd-card { width: min(720px, 94vw); }
 .upd-log { margin: 8px 0; max-height: 50vh; min-height: 160px; overflow: auto; padding: 10px; border-radius: 10px;
   background: #06101c; border: 1px solid var(--line); font-size: 12px; white-space: pre-wrap; word-break: break-all; }
+
+/* 固定 IP の入力欄(見出しを 1 行にして、入力欄の高さをそろえる) */
+.grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: end; }
+.grid4 > label > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 760px) { .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.static-box .hint { margin-top: 8px; }
+
+/* ルーターで転送するポート */
+.notes { margin: 10px 0 0; padding-left: 20px; font-size: 13px; color: var(--ink2); }
+.notes li { margin: 4px 0; }

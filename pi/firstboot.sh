@@ -93,7 +93,7 @@ if [[ $ok == 1 ]]; then
   shred -u "$ANS" 2>/dev/null || rm -f "$ANS"
   touch "$STATE/firstboot.done"
   ip4=$(hostname -I | awk '{print $1}')
-  say "完了しました。PC のブラウザで https://${ip4}:9443/ を開いてください(ログインは SD 作成時に決めた管理パスワード)"
+  say "完了しました。PC のブラウザで https://${ip4}:9443/ を開いてください(ログインは SD 作成時に決めた Web 管理画面のパスワード)"
 else
   say "導入できませんでした。記録: $LOG と /usr/local/src/vpn-frost-se/build.log。やり直すときは: sudo bash $BOOT/firstboot.sh"
   exit 1

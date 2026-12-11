@@ -1,7 +1,7 @@
 """Web UI(管理画面)のサーバー。Python の標準ライブラリだけで動く。
 
 - HTTPS(VPN と同じ証明書)
-- ログインは SoftEther のサーバー管理パスワード
+- ログインは Web 管理画面のパスワード(SoftEther VPN のサーバー管理パスワードと同じもの)
 - 既定では LAN と VPN の中からだけ開ける
 """
 import hmac
@@ -43,7 +43,7 @@ WEB_DIR = os.environ.get("VFSE_WEB_DIR", os.path.join(C.APP_DIR, "web"))
 SESSION_TTL = 12 * 3600
 REPO = "compact-git/vpn-frost-server"
 
-_sessions = {}            # token -> {"exp": 期限, "term": ターミナルの解錠}
+_sessions = {}            # token -> {"exp": 期限}
 _fails = {}               # ip -> [回数, 最後の時刻]
 _lock = threading.Lock()
 _update_cache = {"time": 0, "latest": None}
@@ -326,9 +326,11 @@ class Handler(BaseHTTPRequestHandler):
         try:
             info = se.server_info()
             hubs = se.hubs()
+            listeners = se.listeners()
             se_ok = True
         except S.SoftEtherError:
-            info, hubs, se_ok = {}, [], False
+            info, hubs, listeners, se_ok = {}, [], [], False
+        uplink, _gw, lan_ip = dhcpdns.default_route()
         latest = _latest_version()
         return {
             "version": __version__,
@@ -358,6 +360,10 @@ class Handler(BaseHTTPRequestHandler):
             "wifi": watchdog.wifi_status(),
             "web_allow": cfg.get("web_allow", "private"),
             "term_enabled": bool(cfg.get("term_enabled")),
+            "term_user": cfg.get("term_user") or term.default_user(),
+            "uplink": uplink,
+            "lan_ip": lan_ip,
+            "listeners": listeners,
             "net_pending": netui.pending(),
             "le_challenge": cfg.get("le_challenge"),
             "le_email": cfg.get("le_email", ""),
@@ -460,8 +466,14 @@ class Handler(BaseHTTPRequestHandler):
             cfg["term_enabled"] = bool(body["term_enabled"])
             if not cfg["term_enabled"]:
                 with _lock:
-                    for st in _sessions.values():
-                        st["term"] = False
+                    tokens = list(_sessions.keys())
+                for tk in tokens:
+                    term.close_for(tk)
+        if "term_user" in body:
+            u = str(body["term_user"]).strip()
+            if u and not term.valid_user(u):
+                raise ApiError(400, "bad_term_user")
+            cfg["term_user"] = u
         if "mydns" in body and isinstance(body["mydns"], dict):
             m = body["mydns"]
             cfg["mydns"]["enabled"] = bool(m.get("enabled"))
@@ -540,6 +552,31 @@ class Handler(BaseHTTPRequestHandler):
         except S.SoftEtherError as e:
             raise ApiError(500, "softether: %s" % e, 500)
         return {"ok": True, "vpn": vpnmode.status(cfg)}
+
+    def api_post_psk(self, cfg, parts):
+        """事前共有キーを見る(Web 管理画面のパスワードをもう一度入れたときだけ)。"""
+        pw = str(self._json().get("password", ""))
+        if not hmac.compare_digest(pw.encode(), str(cfg.get("admin_password", "")).encode()):
+            time.sleep(1)
+            raise ApiError(403, "wrong_password", 403)   # 401 にすると画面がログアウト扱いになる
+        return {"psk": vpnmode.get(cfg)["psk"]}
+
+    def api_post_password(self, cfg, parts):
+        """Web 管理画面のパスワード(= SoftEther VPN のサーバー管理パスワード)を変える。"""
+        body = self._json()
+        cur, new = str(body.get("current", "")), str(body.get("new", ""))
+        if not hmac.compare_digest(cur.encode(), str(cfg.get("admin_password", "")).encode()):
+            time.sleep(1)
+            raise ApiError(403, "wrong_password", 403)
+        if len(new) < 8 or len(new) > 255:
+            raise ApiError(400, "short_password")
+        try:
+            S.SoftEther(cfg["admin_password"], cfg["rpc_port"]).set_server_password(new)
+        except S.SoftEtherError as e:
+            raise ApiError(500, "softether: %s" % e, 500)
+        cfg["admin_password"] = new
+        C.save(cfg)
+        return {"ok": True}
 
     def api_get_openvpn(self, cfg, parts):
         try:
@@ -701,21 +738,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def api_post_term(self, cfg, parts):
         self._term_allowed(cfg)
-        body = self._json()
         action = parts[0] if parts else ""
-        st = self._sess()
-        if action == "unlock":
-            pw = str(body.get("password", ""))
-            if not hmac.compare_digest(pw.encode(), str(cfg.get("admin_password", "")).encode()):
-                time.sleep(1)
-                raise ApiError(403, "wrong_password", 403)   # 401 にすると画面がログアウト扱いになる
-            with _lock:
-                st["term"] = True
-            term.log(self.client_address[0], "(unlock)")
-            return {"ok": True}
         if action == "lock":
-            with _lock:
-                st["term"] = False
             term.close_for(self._token())
             return {"ok": True}
         raise ApiError(404, "not_found", 404)
@@ -726,8 +750,9 @@ class Handler(BaseHTTPRequestHandler):
             if not self._authed():
                 raise ApiError(401, "login", 401)
             self._term_allowed(cfg)
-            if not self._sess().get("term"):
-                raise ApiError(403, "term_locked", 403)
+            user = cfg.get("term_user") or term.default_user()
+            if not user or not term.valid_user(user):
+                raise ApiError(400, "term_no_user")
             origin = self.headers.get("Origin") or ""
             if urllib.parse.urlparse(origin).netloc != (self.headers.get("Host") or ""):
                 raise ApiError(403, "bad_origin", 403)
@@ -750,7 +775,7 @@ class Handler(BaseHTTPRequestHandler):
             rows = int((query.get("r") or ["24"])[0])
         except ValueError:
             cols, rows = 80, 24
-        term.Session(self.rfile, self.connection, self.client_address[0], self._token()).run(cols, rows)
+        term.Session(self.rfile, self.connection, self.client_address[0], self._token(), user).run(cols, rows)
 
 
 class TLSServer(ThreadingHTTPServer):

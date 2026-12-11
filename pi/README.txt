@@ -36,7 +36,7 @@ SoftEther VPN Project・strongSwan Project・Raspberry Pi Ltd とは関係あり
    - 「Windows によって PC が保護されました」と出たら「詳細情報」→「実行」
 3) 画面の質問に答えます
    - Wi-Fi の対策を入れるか(Wi-Fi を使う場合だけ。ルーターが WPA3 専用でなければ「Y」)
-   - SoftEther と Web UI の管理パスワード(8 文字以上)
+   - Web 管理画面のパスワード(8 文字以上。SoftEther VPN の管理パスワードにもなります。あとで「設定」で変えられます)
    - VPN サーバーの名前(例: ms-vpn.mydns.jp)
    - MyDNS に IP を通知するか(ほかの機械がすでに通知しているなら「n」)
    - 最初のユーザー名とパスワード(VPN に接続するときに使います)
@@ -55,7 +55,7 @@ SoftEther VPN Project・strongSwan Project・Raspberry Pi Ltd とは関係あり
      https://<ホスト名>.local:9443/
    開けないときは、ルーターの画面で Pi の IP アドレスを調べて https://<IP アドレス>:9443/
    証明書の警告が出たら「詳細設定」→「アクセスする」で進みます
-4) 2. で決めた管理パスワードでログインします
+4) 2. で決めた Web 管理画面のパスワードでログインします
 
 
 4. 固定 IP にする
@@ -93,7 +93,7 @@ Web UI の「VPN の方式」で、IKEv2 と SoftEther の IPsec(L2TP/IPsec な�
 「設定」→「上級者向け」で「ターミナルを使う」をオンにすると、「ターミナル」の画面が出ます。
 SSH を使わずに、サーバーに管理者の権限でコマンドを送れます。
 
-- 使い始めに管理パスワードをもう一度入力します
+- 最初に、Raspberry Pi Imager で作ったユーザーのパスワードを聞かれます。管理者の権限が要るときは sudo を使います
 - LAN と VPN の中からだけ使えます
 - SSH と同じように使えます(入力を待つコマンド・nano・top なども使えます)
 - 使い始めと終わりの時刻は /var/log/vpn-frost-se/terminal.log に残ります

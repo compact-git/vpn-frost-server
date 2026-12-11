@@ -148,7 +148,7 @@ def setup(args):
         sys.exit("SoftEther の管理用ポートに接続できません / Cannot reach SoftEther (JSON-RPC).")
     cfg["rpc_port"] = port
 
-    # 管理パスワード
+    # Web 管理画面のパスワード(= SoftEther VPN のサーバー管理パスワード)
     if cfg["mode"] == "new":
         try:
             S.SoftEther("", port).test()
@@ -156,15 +156,15 @@ def setup(args):
         except S.SoftEtherError:
             fresh = False
         if fresh:
-            pw = _ask_new_password("admin_password", "SoftEther と Web UI の管理パスワードを決めてください / New admin password")
+            pw = _ask_new_password("admin_password", "Web 管理画面のパスワードを決めてください(SoftEther VPN の管理パスワードにもなります)/ New web console password")
             S.SoftEther("", port).call("SetServerPassword", {"PlainTextPassword_str": pw})
             cfg["admin_password"] = pw
     if _ans("admin_password") and not cfg.get("admin_password"):
         cfg["admin_password"] = _ans("admin_password")
     while not cfg.get("admin_password") or not _check_admin(cfg):
         if ANSWERS:
-            sys.exit("管理パスワードが違います / Wrong admin password (answers file)")
-        cfg["admin_password"] = _tty_pass("SoftEther のサーバー管理パスワード / SoftEther admin password")
+            sys.exit("Web 管理画面のパスワードが違います / Wrong web console password (answers file)")
+        cfg["admin_password"] = _tty_pass("Web 管理画面のパスワード(いまの SoftEther VPN の管理パスワード)/ Web console password (current SoftEther VPN admin password)")
         if _check_admin(cfg):
             break
         print("  パスワードが違います / Wrong password")
@@ -306,7 +306,7 @@ def print_summary(cfg):
     ips = _local_ips()
     print("\n=== 完了 / Done ===")
     print("Web UI: " + "  ".join("https://%s:%d/" % (ip, cfg["web_port"]) for ip in ips[:3]))
-    print("ログインは SoftEther の管理パスワードです / Log in with the SoftEther admin password.")
+    print("ログインは Web 管理画面のパスワードです(SoftEther VPN の管理パスワードと同じ)/ Log in with the web console password.")
     print("ルーターで次のポートをこのサーバーへ転送してください / Forward these ports to this server:")
     print("  UDP 500, UDP 4500(IKEv2 / L2TP over IPsec)")
     print("  TCP 443 / 992 / 5555, UDP 1194(SoftEther / SSTP / OpenVPN を使う場合)")

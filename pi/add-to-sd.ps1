@@ -96,7 +96,7 @@ if ($useWifi) {
 }
 
 Head 'VPN サーバーの設定'
-$admin = AskNewPassword 'SoftEther と Web UI の管理パスワード'
+$admin = AskNewPassword 'Web 管理画面のパスワード'
 do {
     $fqdn = (Ask 'VPN サーバーの名前(例: myvpn.mydns.jp)').ToLower()
     $okName = $fqdn -match '^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$'
@@ -165,6 +165,6 @@ $hn = if ($hostName) { $hostName } else { 'raspberrypi' }
 Write-Host "  3. PC のブラウザで https://$hn.local:9443/ を開きます" -ForegroundColor Cyan
 Write-Host '     開けないときは、ルーターの画面で Pi の IP アドレスを調べて https://<IP アドレス>:9443/ を開きます'
 Write-Host '     証明書の警告が出たら「詳細設定」→「アクセスする」で進みます'
-Write-Host '  4. ログインは、いま決めた管理パスワードです。固定 IP は Web UI の「ネットワーク」で設定します'
+Write-Host '  4. ログインは、いま決めた Web 管理画面のパスワードです。固定 IP は Web UI の「ネットワーク」で設定します'
 Note "うまくいかないとき: SSH で入って sudo tail -50 /var/log/vpn-frost-se/firstboot.log"
 Write-Host ''

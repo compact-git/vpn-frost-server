@@ -14,7 +14,7 @@ DEFAULTS = {
     "mode": "new",                    # new = キットで SoftEther を新規導入 / add = 既存の SoftEther に追加
     "softether_dir": "/usr/local/vpnserver",
     "softether_service": "vpnserver",
-    "admin_password": "",             # SoftEther のサーバー管理パスワード(Web UI のログインにも使う)
+    "admin_password": "",             # Web 管理画面のパスワード(= SoftEther VPN のサーバー管理パスワード)
     "rpc_port": 5555,
     "hub": "VPN",
     "fqdn": "",

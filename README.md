@@ -15,7 +15,7 @@ Android 12 以降のように、標準で選べる VPN の種類が限られる�
 | 導入の形 | **新規**:SoftEther VPN もこのキットで入れる / **追加**:すでに動いている SoftEther VPN に IKEv2 を追加する(自動で判別) |
 | IKEv2 の認証 | ユーザー名とパスワード(EAP-MSCHAPv2) |
 | ユーザー管理 | SoftEther の仮想 HUB のユーザーがそのまま IKEv2 でも使えます。Server Manager で追加したユーザーも約 1 分で反映(パスワードの入れ直しは不要) |
-| 管理画面 | ブラウザで開く Web UI(日本語 / 英語。ブラウザの言語で自動切替)。Server Manager や Windows 機は不要 |
+| 管理画面 | ブラウザで開く Web UI(ログインは Web 管理画面のパスワード = SoftEther VPN の管理パスワード)(日本語 / 英語。ブラウザの言語で自動切替)。Server Manager や Windows 機は不要 |
 | 証明書 | **自前CA** と **Let's Encrypt** から導入者ごとに選択。あとから Web UI で切り替え可能 |
 | MyDNS | IP の定期通知(IP が変わったらすぐ、変わらなくても 1 時間ごと)、Let's Encrypt の DNS 認証 |
 | VPN の方式 | IKEv2 と SoftEther の IPsec(L2TP over IPsec、EtherIP / L2TPv3 over IPsec)を Web UI で切り替え(同じポートを使うのでどちらか一方)。OpenVPN・MS-SSTP は一緒に使えます。新規は IKEv2、既存の SoftEther への追加はいまの方式を引き継ぎます |
@@ -27,7 +27,7 @@ Android 12 以降のように、標準で選べる VPN の種類が限られる�
 | 更新 | Web UI の「更新する」ボタンで最新版に更新(設定はそのまま。進み具合を画面に表示) |
 | Wi-Fi(Raspberry Pi) | 無線 LAN で動かすときだけ: 切れたままなら1分ごとにつなぎ直す見張りと、Wi-Fi の省電力オフ。Wi-Fi の部品(brcmfmac)が認証の途中で時間切れになる症状(`status_code=16`)が続くときだけ、部品の設定(`feature_disable=0x82000`)を自動で切り替えます(WIRES-X Pi キットと同じ対策) |
 | ネットワーク | Web UI で、有線 LAN・Wi-Fi の使う/使わない、Wi-Fi の接続先、DHCP / 固定 IP を変えられます(NetworkManager を使う OS)。変更から 2 分以内に新しいアドレスで「確定」しないと、自動で元に戻ります |
-| ターミナル(上級者向け) | Web UI の中で SSH と同じように使える端末(入力を待つコマンド・nano・top なども使えます)。初期はオフ。使い始めに管理パスワードを再入力、LAN と VPN の中からだけ、使い始め・終わりの時刻は記録に残ります |
+| ターミナル(上級者向け) | Web UI の中で SSH と同じように使える端末(入力を待つコマンド・nano・top なども使えます)。初期はオフ。サーバーのユーザー(Imager で作ったユーザーなど)のパスワードで入り、管理者の権限は sudo で使います。LAN と VPN の中からだけ、使い始め・終わりの時刻とユーザーは記録に残ります |
 | 配布ファイル | ユーザーごとに iPhone / iPad・Mac(.mobileconfig)、Windows(設定スクリプト)、Android、Linux 用を Web UI からダウンロード |
 
 ### 動作確認の状況
@@ -62,7 +62,7 @@ curl -fsSL https://raw.githubusercontent.com/compact-git/vpn-frost-server/main/i
 
 質問されること:
 
-1. 管理パスワード(新規の場合は決める。追加の場合は SoftEther のサーバー管理パスワード)
+1. Web 管理画面のパスワード(新規の場合は決める。SoftEther VPN をすでに使っている場合は、その管理パスワード。ログイン後に「設定」で変えられます)
 2. 仮想 HUB
 3. つなぐ先の名前(例:`myvpn.mydns.jp`。自分のドメインや固定のグローバル IP アドレスでも可)と、MyDNS のマスターID・パスワード
 4. 証明書の方式(自前CA / Let's Encrypt。IP アドレスのときは自前CA)
@@ -71,7 +71,7 @@ curl -fsSL https://raw.githubusercontent.com/compact-git/vpn-frost-server/main/i
 
 既存の SoftEther に追加するときは、いま使っている VPN の方式(L2TP/IPsec など)をそのまま引き継ぎます。IKEv2 は Web UI の「VPN の方式」で切り替えると使えます。
 
-終わると Web UI のアドレスが表示されます(`https://サーバーのIP:9443/`)。ログインは SoftEther の管理パスワードです。
+終わると Web UI のアドレスが表示されます(`https://サーバーのIP:9443/`)。ログインは Web 管理画面のパスワードです。
 自前CA の場合、ブラウザに証明書の警告が出ます。Web UI の「証明書」から CA 証明書を入れると出なくなります。
 
 ### ルーターの設定

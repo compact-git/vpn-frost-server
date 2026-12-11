@@ -74,6 +74,7 @@
     <section id="tab-status" class="tab">
       <div id="update-note" class="note hidden"></div>
       <div class="grid" id="status-cards"></div>
+      <div class="note" id="ports-link"><p data-t="ports_link"></p><button class="ghost small" id="ports-go" data-t="ports_go"></button></div>
       <div class="panel glass">
         <h3 data-t="events"></h3>
         <ul id="events" class="list"></ul>
@@ -116,6 +117,7 @@
           <label class="check"><input type="checkbox" id="vpn-etherip"><span data-t="vpn_etherip"></span></label>
           <label><span data-t="vpn_psk"></span><input id="vpn-psk" type="password" autocomplete="new-password"></label>
           <p class="hint" id="vpn-psk-hint"></p>
+          <div class="row left"><button class="ghost small" id="vpn-psk-show" data-t="psk_show"></button></div>
           <label><span data-t="vpn_l2tp_hub"></span><select id="vpn-hub"></select></label>
           <p class="hint" data-t="vpn_l2tp_note"></p>
         </div>
@@ -128,6 +130,12 @@
         <label><span data-t="vpn_openvpn_ports"></span><input id="vpn-ovports" inputmode="numeric" placeholder="1194"></label>
         <div class="row left"><a class="ghost small btn" href="api/openvpn" download data-t="vpn_openvpn_dl"></a></div>
         <label class="check"><input type="checkbox" id="vpn-sstp"><span>MS-SSTP</span></label>
+      </div>
+      <div class="panel glass" id="ports-panel">
+        <h3 data-t="ports_title"></h3>
+        <p class="hint" id="ports-to"></p>
+        <div id="ports-list" class="kv"></div>
+        <ul id="ports-notes" class="notes"></ul>
       </div>
       <div class="panel glass">
         <p class="hint" data-t="vpn_guard_hint"></p>
@@ -148,12 +156,7 @@
     <!-- ターミナル(上級者向け) -->
     <section id="tab-term" class="tab hidden">
       <div class="note warn"><p data-t="term_warn"></p></div>
-      <div id="term-lock" class="panel glass form">
-        <h3 data-t="term_unlock_title"></h3>
-        <label><span data-t="admin_password"></span><input id="term-pw" type="password" autocomplete="current-password"></label>
-        <div class="row left"><button class="primary small" id="term-unlock" data-t="term_unlock"></button></div>
-      </div>
-      <div id="term-box" class="panel glass hidden">
+      <div id="term-box" class="panel glass">
         <div id="term-screen" class="term-screen"></div>
         <p id="term-state" class="sub"></p>
         <div class="row left">
@@ -253,7 +256,16 @@
         <h3 class="mt" data-t="advanced"></h3>
         <label class="check"><input type="checkbox" id="term-en"><span data-t="term_enable"></span></label>
         <p class="hint" data-t="term_enable_hint"></p>
+        <label><span data-t="term_user"></span><input id="term-user" autocapitalize="off" spellcheck="false"></label>
         <div class="row left"><button class="primary small" id="set-save" data-t="save"></button></div>
+      </div>
+      <div class="panel glass form">
+        <h3 data-t="pw_title"></h3>
+        <p class="hint" data-t="pw_hint"></p>
+        <label><span data-t="pw_current"></span><input id="pw-cur" type="password" autocomplete="current-password"></label>
+        <label><span data-t="pw_new"></span><input id="pw-new" type="password" autocomplete="new-password"></label>
+        <label><span data-t="pw_new2"></span><input id="pw-new2" type="password" autocomplete="new-password"></label>
+        <div class="row left"><button class="primary small" id="pw-save" data-t="pw_save"></button></div>
       </div>
       <div class="panel glass">
         <h3 data-t="about"></h3>
