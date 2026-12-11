@@ -22,7 +22,7 @@ Android 12 以降のように、標準で選べる VPN の種類が限られる�
 | 導入の形 | **新規**:SoftEther VPN もこのキットで入れる / **追加**:すでに動いている SoftEther VPN に IKEv2 を追加する(自動で判別) |
 | IKEv2 の認証 | ユーザー名とパスワード(EAP-MSCHAPv2) |
 | ユーザー管理 | SoftEther の仮想 HUB のユーザーがそのまま IKEv2 でも使えます。Server Manager で追加したユーザーも約 1 分で反映(パスワードの入れ直しは不要) |
-| 管理画面 | ブラウザで開く Web UI(ログインは Web 管理画面のパスワード = SoftEther VPN の管理パスワード)(日本語 / 英語。ブラウザの言語で自動切替)。Server Manager や Windows 機は不要 |
+| 管理画面 | ブラウザで開く Web UI(ログインは Web 管理画面のパスワード = SoftEther VPN の管理パスワード)(日本語 / 英語。ブラウザの言語で自動切替)。Server Manager や Windows 機は不要。操作に失敗したときの理由や、証明書の取得中・結果の知らせは、閉じるまで画面の上に残ります |
 | 証明書 | **自前CA** と **Let's Encrypt** から導入者ごとに選択。あとから Web UI で切り替え可能(取得の進み具合と結果を画面に表示)。Let's Encrypt の中間証明書も 1 枚ずつ端末に送ります |
 | MyDNS | IP の定期通知(IP が変わったらすぐ、変わらなくても 1 時間ごと)、Let's Encrypt の DNS 認証 |
 | VPN の方式 | IKEv2 と SoftEther の IPsec(L2TP over IPsec、EtherIP / L2TPv3 over IPsec)を Web UI で切り替え(同じポートを使うのでどちらか一方)。OpenVPN・MS-SSTP は一緒に使えます。新規は IKEv2、既存の SoftEther への追加はいまの方式を引き継ぎます |
@@ -37,11 +37,12 @@ Android 12 以降のように、標準で選べる VPN の種類が限られる�
 | SoftEther VPN の証明書 | キットの証明書(自前CA / Let's Encrypt)を SoftEther VPN にも入れ、MS-SSTP などでも同じ証明書を使えます(新規は初期でオン) |
 | 状態の画面 | IKEv2(strongSwan)・SoftEther VPN(仮想 DHCP を含む)・このサーバーの 3 つに分けて表示。使っていない側は灰色 |
 | 死活監視 | SoftEther・strongSwan などが止まったら自動で再起動。証明書(自前CA)の自動更新 |
-| 更新 | Web UI の「更新する」ボタンで最新版に更新(設定はそのまま。進み具合を画面に表示) |
+| 更新 | Web UI の「更新する」ボタンで最新版に更新(設定はそのまま。進み具合を画面に表示)。Web UI の「ターミナル」から導入・取り外しのコマンドを動かしても、途中で止まりません |
 | Wi-Fi(Raspberry Pi) | 無線 LAN で動かすときだけ: 切れたままなら1分ごとにつなぎ直す見張りと、Wi-Fi の省電力オフ。Wi-Fi の部品(brcmfmac)が認証の途中で時間切れになる症状(`status_code=16`)が続くときだけ、部品の設定(`feature_disable=0x82000`)を自動で切り替えます(WIRES-X Pi キットと同じ対策) |
 | ネットワーク | Web UI で、有線 LAN・Wi-Fi の使う/使わない、Wi-Fi の接続先、DHCP / 固定 IP を変えられます(NetworkManager を使う OS)。変更から 2 分以内に新しいアドレスで「確定」しないと、自動で元に戻ります |
-| ターミナル(上級者向け) | Web UI の中で SSH と同じように使える端末(入力を待つコマンド・nano・top なども使えます)。初期はオフ。サーバーのユーザー(Imager で作ったユーザーなど)のパスワードで入り、管理者の権限は sudo で使います。LAN と VPN の中からだけ、使い始め・終わりの時刻とユーザーは記録に残ります |
+| ターミナル(上級者向け) | Web UI の中で SSH と同じように使える端末(入力を待つコマンド・nano・top なども使えます)。初期はオフ。サーバーのユーザー(Imager で作ったユーザーなど)のパスワードで入り、管理者の権限は sudo で使います。LAN と VPN の中からだけ、使い始め・終わりの時刻とユーザーは記録に残ります。コピー・貼り付けは Ctrl+C / Ctrl+V(Mac は ⌘C / ⌘V)、右クリックのメニュー、画面の下のボタンで |
 | 配布ファイル | ユーザーごとに iPhone / iPad・Mac(.mobileconfig)、Windows(設定スクリプト)、Android、Linux 用を Web UI からダウンロード |
+| ライセンスの表示 | Web UI の「設定」の一番下に、いっしょに使っているソフトウェア(SoftEther VPN・strongSwan など)のライセンスと、このサーバーで使っている版を表示 |
 
 ### 動作確認の状況
 
@@ -66,6 +67,7 @@ GitHub の [Releases](https://github.com/compact-git/vpn-frost-server/releases) 
 
 - 初回起動で、ネットを待ってから(Wi-Fi の立て直しつき)自動で導入します。アドレスはこのときは DHCP
 - 固定 IP は、導入後に Web UI の「ネットワーク」で設定します
+- 配布物(zip と README)は `bash pi/build-kit.sh` で作ります(版の番号は `VERSION` から入ります)
 
 <a id="install-linux"></a>
 ## 導入(すでに動いている Linux に入れる)
@@ -76,7 +78,7 @@ GitHub の [Releases](https://github.com/compact-git/vpn-frost-server/releases) 
 curl -fsSL https://raw.githubusercontent.com/compact-git/vpn-frost-server/main/install.sh | sudo bash
 ```
 
-終わると、Web 画面のアドレスと **設定コード**(8 けたの数字)が表示されます。
+終わると、Web 画面のアドレスと **設定コード**(8 けたの数字。黄色の枠の中)が表示されます。
 ブラウザでそのアドレスを開き、設定コードを入れると、残りの設定(パスワード・サーバーのアドレス・証明書など)をブラウザで行えます。
 画面で質問に答えたいときは、`sudo VFSE_CLI=1 bash` のように `VFSE_CLI=1` を付けて実行します。
 
