@@ -263,6 +263,34 @@ table.lic a { color: var(--ice); }
 .job-inline.ok { background: var(--inl-ok); }
 .job-inline.ng { background: var(--inl-ng); }
 
+/* ネットワーク: 種類ごとのまとまりと、アダプターごとの閉じたカード */
+.nic-group { display: flex; flex-direction: column; gap: 12px; }
+.nic-gh { display: flex; align-items: center; gap: 8px; margin: 0; }
+.nic-ic { display: inline-flex; color: var(--ice); }
+.nic-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.nic { border-radius: 14px; padding: 12px 14px; background: var(--sunk); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.nic.off { opacity: .85; }
+.nic-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.nic-h b { font-size: 15px; }
+.nic-use { margin-left: auto; font-size: 13px; }
+.nic-sum { margin: 0; font-size: 14px; color: var(--ink); word-break: break-all; }
+.nic-here { margin: 0; font-size: 12px; color: var(--ice); }
+.nic-lock { margin: 0; font-size: 12px; padding: 4px 10px; border-radius: 8px; background: var(--warn-bg); border: 1px solid var(--warn-line); color: var(--warn-ink); align-self: flex-start; }
+.nic.locked { border-color: var(--warn-line); }
+.nic-sec { border-top: 1px solid var(--line); padding-top: 6px; }
+.nic-sec > summary { cursor: pointer; font-size: 13px; color: var(--ink2); padding: 4px 0; list-style: none; }
+.nic-sec > summary::-webkit-details-marker { display: none; }
+.nic-sec > summary::before { content: "▸"; display: inline-block; width: 1.1em; transition: transform .15s; }
+.nic-sec[open] > summary::before { transform: rotate(90deg); }
+.nic-sec[open] > summary { color: var(--ink); }
+.nic-fs { border: 0; margin: 0; padding: 6px 0 0; min-width: 0; }
+.nic-fs:disabled { opacity: .6; }
+.mfs-note { background: var(--warn-bg); border-color: var(--warn-line); }
+.mfs-note a { text-decoration: none; }
+.nic .grid4 { grid-template-columns: 1fr 1fr; }
+.nic-lock svg { vertical-align: -2px; margin-right: 4px; }
+.mfs-note p { margin: 0; flex: 1 1 320px; }
+
 /* ---------- テーマ(画面の色)。何も選んでいないときは上の「標準」 ---------- */
 /* ライト: 明るい背景に濃い文字。すりガラスは白く */
 html[data-theme="light"] {

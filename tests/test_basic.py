@@ -134,3 +134,41 @@ class T3(unittest.TestCase):
         self.assertTrue(net.dhcp_on(c))
         c["dhcp_enabled"] = False
         self.assertFalse(net.dhcp_on(c))
+
+
+class T4(unittest.TestCase):
+    """v0.3.5: 実物のアダプターだけを出す / Multi Frost Server が受け持つアダプター"""
+
+    def test_physical(self):
+        import tempfile
+        from vfse import netui
+        d = tempfile.mkdtemp()
+        for name, phys in (("eth0", True), ("wlan0", True), ("veth7114a9b", False), ("docker0", False)):
+            os.makedirs(os.path.join(d, name))
+            if phys:
+                os.makedirs(os.path.join(d, name, "device"))
+        os.environ["VFSE_SYS_NET"] = d
+        try:
+            self.assertTrue(netui.physical("eth0"))
+            self.assertTrue(netui.physical("wlan0"))
+            self.assertFalse(netui.physical("veth7114a9b"))
+            self.assertFalse(netui.physical("docker0"))
+        finally:
+            del os.environ["VFSE_SYS_NET"]
+
+    def test_mfs(self):
+        import importlib
+        import tempfile
+        from vfse import mfs
+        d = tempfile.mkdtemp()
+        os.environ["VFSE_MFS_DIR"] = os.path.join(d, "none")
+        importlib.reload(mfs)
+        self.assertFalse(mfs.present())
+        self.assertFalse(mfs.managed("eth0"))
+        os.environ["VFSE_MFS_DIR"] = d
+        importlib.reload(mfs)
+        self.assertTrue(mfs.managed("eth0"))
+        self.assertTrue(mfs.managed("wlan0"))
+        self.assertFalse(mfs.managed("eth1"))
+        del os.environ["VFSE_MFS_DIR"]
+        importlib.reload(mfs)

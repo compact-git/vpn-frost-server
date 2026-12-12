@@ -39,7 +39,8 @@ Android 12 以降のように、標準で選べる VPN の種類が限られる�
 | 死活監視 | SoftEther・strongSwan などが止まったら自動で再起動。証明書(自前CA)の自動更新 |
 | 更新 | Web UI の「更新する」ボタンで最新版に更新(設定はそのまま。進み具合を画面に表示)。Web UI の「ターミナル」から導入・取り外しのコマンドを動かしても、途中で止まりません |
 | Wi-Fi(Raspberry Pi) | 無線 LAN で動かすときだけ: 切れたままなら1分ごとにつなぎ直す見張りと、Wi-Fi の省電力オフ。Wi-Fi の部品(brcmfmac)が認証の途中で時間切れになる症状(`status_code=16`)が続くときだけ、部品の設定(`feature_disable=0x82000`)を自動で切り替えます(WIRES-X Pi キットと同じ対策) |
-| ネットワーク | Web UI で、有線 LAN・Wi-Fi の使う/使わない、Wi-Fi の接続先、DHCP / 固定 IP を変えられます(NetworkManager を使う OS)。変更から 2 分以内に新しいアドレスで「確定」しないと、自動で元に戻ります |
+| ネットワーク | Web UI で、有線 LAN・Wi-Fi の使う/使わない、Wi-Fi の接続先、DHCP / 固定 IP を変えられます(NetworkManager を使う OS)。実物のアダプターだけを「有線 LAN」「Wi-Fi」に分けて、要約つきのカードで表示します(Docker の veth などの仮想のものは出しません)。変更から 2 分以内に新しいアドレスで「確定」しないと、自動で元に戻ります |
+| Multi Frost Server との同居 | 同じ Pi に [Multi Frost Server](https://github.com/compact-git/multi-frost-server) があるときは、eth0・wlan0 のネットワークと Wi-Fi の見張りは Multi Frost Server が受け持ちます(VPN Frost SE では見るだけ)。MyDNS は VPN Frost SE が受け持ちます |
 | ターミナル(上級者向け) | Web UI の中で SSH と同じように使える端末(入力を待つコマンド・nano・top なども使えます)。初期はオフ。サーバーのユーザー(Imager で作ったユーザーなど)のパスワードで入り、管理者の権限は sudo で使います。LAN と VPN の中からだけ、使い始め・終わりの時刻とユーザーは記録に残ります。コピー・貼り付けは Ctrl+C / Ctrl+V(Mac は ⌘C / ⌘V)、右クリックのメニュー、画面の下のボタンで |
 | 配布ファイル | ユーザーごとに iPhone / iPad・Mac(.mobileconfig)、Windows(設定スクリプト)、Android、Linux 用を Web UI からダウンロード |
 | ライセンスの表示 | Web UI の「設定」の一番下に、いっしょに使っているソフトウェア(SoftEther VPN・strongSwan など)のライセンスと、このサーバーで使っている版を表示 |
@@ -153,9 +154,9 @@ Raspberry Pi の無線 LAN で、起動のときなどに Wi-Fi が何分もつ�
 - NetworkManager が、失敗が続くと「パスワードが無い」と判断して自動の接続をやめてしまう → 見張り(`vfse-wifi-watch`)が1分ごとに確かめ、切れたままならつなぎ直します
 - Wi-Fi の部品(brcmfmac)が、認証の途中で自分から時間切れにする(`CTRL-EVENT-ASSOC-REJECT bssid=00:00:00:00:00:00 status_code=16`)→ 10 分間に 2 回以上出たときだけ、部品の WPA3(SAE)と認証の代行(FWSUP)を止める設定を書いて、部品を読み込み直します。症状が出ない環境では何もしません
 
-- WPA3 だけのルーター(WPA2 を使えない設定)では、この部品の設定でつながらなくなることがあります。元に戻すときは `/etc/modprobe.d/vfse-brcmfmac.conf` を消して再起動してください
+- WPA3 だけのルーター(WPA2 を使えない設定)では、この部品の設定でつながらなくなることがあります。自動で入れた設定でも時間切れが続くときは、見張りが 1 回だけ外して元に戻し、それからは自動で入れません。手で元に戻すときは `/etc/modprobe.d/vfse-brcmfmac.conf` を消して再起動してください
 - 記録: `/var/log/vpn-frost-se/wifi-watch.log`。状態は Web UI の「状態」にも出ます
-- 同じ Pi に WIRES-X Pi キットが入っているときは、WIRES-X 側の見張りに任せます(二重には動きません)
+- 同じ Pi に WIRES-X Pi キットか Multi Frost Server が入っているときは、そちらの見張りに任せます(二重には動きません)
 
 ## アンインストール
 

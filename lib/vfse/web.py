@@ -32,6 +32,7 @@ from . import dhcpdns
 from . import mydns
 from . import net
 from . import netui
+from . import mfs
 from . import term
 from . import profiles
 from . import softether as S
@@ -1021,6 +1022,7 @@ class Handler(BaseHTTPRequestHandler):
         if not netui.available():
             return {"available": False}
         return {"available": True, "devices": netui.devices(), "pending": netui.pending(), "pending_left": netui.pending_left(),
+                "mfs": mfs.info(),
                 "client_device": netui.device_of_client(self.client_address[0].replace("::ffff:", "")),
                 "rollback_sec": netui.ROLLBACK_SEC}
 
@@ -1028,6 +1030,10 @@ class Handler(BaseHTTPRequestHandler):
         body = self._json()
         action = parts[0] if parts else ""
         try:
+            # Multi Frost Server が受け持つアダプターは、ここでは変えない(画面が古いままでも断る)
+            dev = "wlan0" if action == "wifi" else str(body.get("device", ""))
+            if action in ("ipv4", "enable", "wifi") and mfs.managed(dev):
+                raise ApiError(409, "mfs_managed")
             if action == "scan":
                 return {"ok": True, "networks": netui.wifi_scan()}
             if action == "ipv4":

@@ -13,15 +13,22 @@
 # 3) つながっていても、この起動で時間切れが 3 回以上あったら、部品の設定ファイルだけ先に書いておく
 #    (今の接続は切らない。次の起動から有効。起動のたびに最初の接続で失敗をくり返す環境向け)
 #    元に戻す: sudo rm /etc/modprobe.d/vfse-brcmfmac.conf のあと再起動
+# 4) 自動で入れた設定でも時間切れが続くとき(WPA3 専用のルーターなど、この設定が合わない環境)は、
+#    自動で入れた分だけを 1 回外して元に戻し、それ以降は自動では入れない(Multi Frost Server の見張りと同じ安全策)。
+#    もう一度自動で試させるときは: sudo rm /var/lib/vpn-frost-se/wifi-chip-auto-failed
 #
 # WIRES-X Pi キット(wiresx-pi-setup)の wx-wifi-watch と同じ判定・同じ処理です。
-# 同じ Pi に両方のキットが入っているときは、WIRES-X 側の見張りに任せて、こちらは何もしません。
+# 同じ Pi に WIRES-X Pi キットか Multi Frost Server が入っているときは、そちらの見張りに任せて、こちらは何もしません
+# (Multi Frost Server があるときは、ネットワークと Wi-Fi は Multi Frost Server が受け持つ決まり)。
 #
 # Copyright (c) compact / MIT License
 set -uo pipefail
 CONF=/etc/modprobe.d/vfse-brcmfmac.conf
 LOGDIR=/var/log/vpn-frost-se; LOG="$LOGDIR/wifi-watch.log"
 DOWN=/run/vfse-wifi-watch.down
+AUTO_MARK="# vfse-wifi-watch auto"
+AUTO_ON=/run/vfse-wifi-watch.chip-on                 # この起動で自動の設定を入れた(ようすを見ている)
+AUTO_FAILED=/var/lib/vpn-frost-se/wifi-chip-auto-failed   # 自動で入れても効かなかった(次からは自動で入れない)
 mkdir -p "$LOGDIR" 2>/dev/null
 log() { echo "$(date '+%F %T') $*" >>"$LOG" 2>/dev/null; }
 wifi_con() { nmcli -t -f NAME,TYPE con show 2>/dev/null | awk -F: '$2 ~ /wireless/ {print $1; exit}'; }
@@ -30,18 +37,13 @@ rejects() { journalctl -u wpa_supplicant --since "${1:--10min}" --no-pager 2>/de
 rejects_boot() { journalctl -b -u wpa_supplicant --no-pager 2>/dev/null | grep -c 'ASSOC-REJECT bssid=00:00:00:00:00:00 status_code=16'; }
 brcm() { lsmod 2>/dev/null | grep -q '^brcmfmac'; }
 # どのキットが書いたものでも、同じ設定がすでにあれば「設定済み」とみなす
-conf_present() { grep -qs 'feature_disable=0x82000' /etc/modprobe.d/*.conf; }
-conf_file() { grep -ls 'feature_disable=0x82000' /etc/modprobe.d/*.conf 2>/dev/null | head -1; }
+# (Multi Frost Server などが起動時の設定 cmdline.txt に入れたものも含む)
+conf_present() { grep -qs 'feature_disable=0x82000' /etc/modprobe.d/*.conf /boot/firmware/cmdline.txt /boot/cmdline.txt; }
+conf_file() { grep -ls 'feature_disable=0x82000' /etc/modprobe.d/*.conf /boot/firmware/cmdline.txt /boot/cmdline.txt 2>/dev/null | head -1; }
 wiresx_watch() { systemctl is-enabled --quiet wx-wifi-watch.service 2>/dev/null; }
-
-write_conf() {
-  printf '# vpn-frost-se: Wi-Fi の部品が認証の途中で時間切れになる症状(status_code=16)が出たため、自動で設定しました\n#   WPA3(SAE)と、部品の中での認証の代行(FWSUP)を止めます。元に戻すときはこのファイルを消して再起動\noptions brcmfmac feature_disable=0x82000\n' >"$CONF"
-}
-fix_driver() {
-  conf_present && return 1
-  brcm || return 1
-  write_conf
-  log "部品の時間切れ(status_code=16)が続いたので、brcmfmac の設定を入れて読み込み直します"
+mfs_watch() { [ -d /opt/multi-frost-server ] && systemctl is-enabled --quiet mfs-wifi-guard.service 2>/dev/null; }
+other_watch() { wiresx_watch || mfs_watch; }
+reload_brcm() {
   # 新しいカーネルでは brcmfmac の上に会社別の部品(brcmfmac_cyw / brcmfmac_bca / brcmfmac_wcc)が載っているので、
   # それも一緒に外さないと brcmfmac を外せない。外せたかを確かめて記録する
   local vend; vend=$(lsmod 2>/dev/null | awk '$1 ~ /^brcmfmac_(cyw|bca|wcc)$/ {print $1}')
@@ -52,13 +54,44 @@ fix_driver() {
   else
     log "部品を外せませんでした(次の起動から有効)"
   fi
+}
+
+write_conf() {
+  printf '%s\n# vpn-frost-se: Wi-Fi の部品が認証の途中で時間切れになる症状(status_code=16)が出たため、自動で設定しました\n#   WPA3(SAE)と、部品の中での認証の代行(FWSUP)を止めます。元に戻すときはこのファイルを消して再起動\noptions brcmfmac feature_disable=0x82000\n' "$AUTO_MARK" >"$CONF"
+}
+auto_conf() { grep -qs "$AUTO_MARK" "$CONF"; }
+fix_driver() {
+  conf_present && return 1
+  brcm || return 1
+  [ -e "$AUTO_FAILED" ] && return 1     # 前に自動で入れて効かなかった環境では、もう入れない
+  write_conf
+  date +%s >"$AUTO_ON"
+  log "部品の時間切れ(status_code=16)が続いたので、brcmfmac の設定を入れて読み込み直します"
+  reload_brcm
+  sleep 15
+  return 0
+}
+
+# 自動で入れた設定でも、入れてから 10 分たって時間切れが続き、つながらないときは、1 回だけ外して元に戻す
+undo_if_useless() {
+  auto_conf || return 1
+  [ -f "$AUTO_ON" ] || return 1
+  local since; since=$(cat "$AUTO_ON" 2>/dev/null || echo 0)
+  [ $(( $(date +%s) - since )) -ge 600 ] || return 1
+  [ "$(rejects -10min)" -ge 2 ] || return 1
+  rm -f "$CONF" "$AUTO_ON"
+  mkdir -p "$(dirname "$AUTO_FAILED")"; date '+%F %T' >"$AUTO_FAILED"
+  log "自動で入れた部品の設定でも時間切れが続くので、外して元に戻しました(WPA3 専用のルーターなど。今後は自動で入れません)"
+  reload_brcm
   sleep 15
   return 0
 }
 
 check() {
   [ -d /sys/class/net/wlan0 ] || return 0
-  wiresx_watch && return 0
+  other_watch && return 0
+  # 前の起動で自動で入れた設定が残っていれば、この起動でも 10 分ようすを見る
+  auto_conf && [ ! -f "$AUTO_ON" ] && date +%s >"$AUTO_ON"
   local c; c=$(wifi_con); [ -n "$c" ] || return 0
   if connected; then
     # 前回の確認でつながっていなかったら、そのあとつながったことを記録する
@@ -67,14 +100,15 @@ check() {
       log "つながりました(前回の確認のあと。この起動での部品の時間切れ: $(rejects_boot) 回)"
     fi
     # つながっていても、この起動で時間切れが 3 回以上あれば、設定ファイルだけ先に書く(次の起動から有効。今の接続は切らない)
-    if ! conf_present && brcm && [ "$(rejects_boot)" -ge 3 ]; then
+    if ! conf_present && brcm && [ ! -e "$AUTO_FAILED" ] && [ "$(rejects_boot)" -ge 3 ]; then
       write_conf
       log "この起動で部品の時間切れが $(rejects_boot) 回あったので、brcmfmac の設定ファイルを書きました(次の起動から有効。今の接続はそのまま)"
     fi
     return 0
   fi
   local n; n=$(rejects -10min)
-  if [ "${n:-0}" -ge 2 ] && fix_driver; then :; fi
+  if undo_if_useless; then :
+  elif [ "${n:-0}" -ge 2 ] && fix_driver; then :; fi
   connected && { rm -f "$DOWN"; log "つながりました"; return 0; }
   touch "$DOWN"
   log "wlan0 がつながっていないので、つなぎ直します($c。最近 10 分の部品の時間切れ: ${n:-0} 回)"
@@ -89,8 +123,10 @@ status_json() {
   connected && conn=true
   ssid=$(nmcli -t -f ACTIVE,SSID dev wifi 2>/dev/null | awk -F: '$1=="yes"{print $2; exit}')
   wiresx_watch && by=wiresx
-  printf '{"wlan":%s,"connected":%s,"ssid":"%s","rejects_boot":%d,"fix":%s,"fix_file":"%s","watch":"%s"}\n' \
-    "$([ -d /sys/class/net/wlan0 ] && echo true || echo false)" "$conn" "${ssid//\"/}" "$(rejects_boot)" "$present" "$file" "$by"
+  mfs_watch && by=mfs
+  printf '{"wlan":%s,"connected":%s,"ssid":"%s","rejects_boot":%d,"fix":%s,"fix_file":"%s","watch":"%s","auto_failed":%s}\n' \
+    "$([ -d /sys/class/net/wlan0 ] && echo true || echo false)" "$conn" "${ssid//\"/}" "$(rejects_boot)" "$present" "$file" "$by" \
+    "$([ -e "$AUTO_FAILED" ] && echo true || echo false)"
 }
 
 case "${1:-}" in
@@ -101,6 +137,8 @@ case "${1:-}" in
     echo "部品の設定: $(conf_present && echo "あり($(conf_file))" || echo なし)"
     echo "今回の起動での部品の時間切れ: $(rejects_boot) 回"
     echo "Wi-Fi: $(connected && echo つながっています || echo つながっていません)"
-    wiresx_watch && echo "見張り: WIRES-X Pi キットの wx-wifi-watch に任せています" ;;
+    wiresx_watch && echo "見張り: WIRES-X Pi キットの wx-wifi-watch に任せています"
+    mfs_watch && echo "見張り: Multi Frost Server の mfs-wifi-guard に任せています"
+    [ -e "$AUTO_FAILED" ] && echo "自動の部品の設定: 前に入れて効かなかったので、今は自動で入れません" ;;
   *) sed -n '2,5p' "$0"; exit 2 ;;
 esac

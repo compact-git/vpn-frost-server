@@ -58,7 +58,7 @@ const T = {
     ago_s: '{n} 秒前', ago_m: '{n} 分前', ago_h: '{n} 時間前', ago_d: '{n} 日前',
     softether: 'SoftEther エラー', internal: 'サーバーのエラー', login_again: 'もう一度ログインしてください',
     tab_net: 'ネットワーク', tab_term: 'ターミナル',
-    net_hint: 'LAN と Wi-Fi の使う/使わない、アドレスの決め方(DHCP / 固定 IP)を変えられます。変えると、画面とのつながりが一度切れることがあります。変更から {s} 秒以内に新しいアドレスで「確定」しないと、自動で元に戻ります。',
+    net_hint: 'LAN と Wi-Fi の使う/使わない、アドレスの決め方(DHCP / 固定 IP)を変えられます。変えるときは、アダプターのカードの「IP アドレス」などを開きます。変えると、画面とのつながりが一度切れることがあります。変更から {s} 秒以内に新しいアドレスで「確定」しないと、自動で元に戻ります。',
     net_unavailable: 'このサーバーは NetworkManager を使っていないため、ここでは設定できません。',
     dev_ethernet: '有線 LAN', dev_wifi: 'Wi-Fi', st_connected: 'つながっています', st_disconnected: 'つながっていません', st_unavailable: '使えません(ケーブルなど)', st_unmanaged: '管理外',
     in_use_here: 'この画面はこのアダプター経由で開いています',
@@ -137,7 +137,7 @@ const T = {
     ago_s: '{n}s ago', ago_m: '{n} min ago', ago_h: '{n} h ago', ago_d: '{n} days ago',
     softether: 'SoftEther error', internal: 'Server error', login_again: 'Please log in again',
     tab_net: 'Network', tab_term: 'Terminal',
-    net_hint: 'Choose which adapters to use and how they get addresses (DHCP / static). The page may lose its connection for a moment. Unless you press "Keep" on the new address within {s} seconds, the change is rolled back automatically.',
+    net_hint: 'Choose which adapters to use and how they get addresses (DHCP / static); open the sections on each adapter card to change them. The page may lose its connection for a moment. Unless you press "Keep" on the new address within {s} seconds, the change is rolled back automatically.',
     net_unavailable: 'This server does not use NetworkManager, so it cannot be configured here.',
     dev_ethernet: 'Wired LAN', dev_wifi: 'Wi-Fi', st_connected: 'Connected', st_disconnected: 'Not connected', st_unavailable: 'Unavailable (cable etc.)', st_unmanaged: 'Unmanaged',
     in_use_here: 'This page is reached through this adapter',
@@ -485,6 +485,13 @@ Object.assign(T.ja, {
   lic_tm: 'SoftEther は SoftEther Corporation、Raspberry Pi は Raspberry Pi Ltd、Windows は Microsoft Corporation、iPhone・iPad・Mac は Apple Inc.、Android は Google LLC の商標または登録商標です。',
   theme_standard: '色: 標準', theme_light: '色: ライト', theme_dark: '色: ダーク',
   theme_hint: '押すたびに、画面の色が 標準 → ライト → ダーク と変わります(このブラウザに覚えます)',
+  use_short: '使う', no_addr: 'アドレスなし', nic_count: '{n} 個', nic_none: '使える有線 LAN・Wi-Fi のアダプターが見つかりません。',
+  sec_ip: 'IP アドレス(DHCP / 固定 IP)', sec_info: '詳しい情報',
+  mfs_net_title: 'Multi Frost Server の設定を優先しています。',
+  mfs_net_body: 'この機械には Multi Frost Server が入っているので、{d} のネットワークと Wi-Fi の見張りは Multi Frost Server が受け持ちます。ここでは見るだけで、変えられません。変えるときは Multi Frost Server の管理画面で変えてください。',
+  mfs_open: 'Multi Frost Server の管理画面を開く', mfs_locked: 'Multi Frost Server の設定を優先しています(ここでは変えられません)',
+  mfs_managed: 'このアダプターは Multi Frost Server の設定を優先しています。Multi Frost Server の管理画面で変えてください。',
+  wifi_by_mfs: '見張りは Multi Frost Server に任せています', wifi_auto_failed: '自動の部品の設定は効かなかったので外しました',
   term_copy: 'コピー', term_paste: '貼り付け', term_selall: 'すべて選択',
   term_nosel: 'コピーする文字を、マウスでなぞって選んでください', term_copy_ng: 'コピーできませんでした(ブラウザが許していません)',
   term_paste_multi: '{n} 行の文字を貼り付けます。貼り付けると、各行がコマンドとして実行されることがあります。貼り付けますか?',
@@ -519,6 +526,13 @@ Object.assign(T.en, {
   lic_tm: 'SoftEther is a trademark of SoftEther Corporation; Raspberry Pi of Raspberry Pi Ltd; Windows of Microsoft Corporation; iPhone, iPad and Mac of Apple Inc.; Android of Google LLC.',
   theme_standard: 'Theme: Standard', theme_light: 'Theme: Light', theme_dark: 'Theme: Dark',
   theme_hint: 'Each press switches Standard → Light → Dark (remembered in this browser)',
+  use_short: 'Use', no_addr: 'No address', nic_count: '{n}', nic_none: 'No wired LAN or Wi-Fi adapter found.',
+  sec_ip: 'IP address (DHCP / static)', sec_info: 'Details',
+  mfs_net_title: 'Multi Frost Server settings take priority.',
+  mfs_net_body: 'Multi Frost Server is installed on this machine, so it manages the network and Wi-Fi watch for {d}. You can view them here but not change them. Use the Multi Frost Server console to change them.',
+  mfs_open: 'Open the Multi Frost Server console', mfs_locked: 'Managed by Multi Frost Server (read-only here)',
+  mfs_managed: 'This adapter is managed by Multi Frost Server. Change it in the Multi Frost Server console.',
+  wifi_by_mfs: 'Watched by Multi Frost Server', wifi_auto_failed: 'The automatic driver option did not help and was removed',
   term_copy: 'Copy', term_paste: 'Paste', term_selall: 'Select all',
   term_nosel: 'Select text with the mouse first', term_copy_ng: 'Could not copy (blocked by the browser)',
   term_paste_multi: 'Paste {n} lines? Each line may run as a command.',
@@ -791,7 +805,7 @@ function renderStatus() {
   comTiles.push(tile(t('d_net'), s.lan_ip || '-', s.uplink ? (/^wl/.test(s.uplink) ? 'Wi-Fi' : t('dev_ethernet')) + ' (' + s.uplink + ')' : '', s.lan_ip ? 'ok' : 'ng'));
   if (s.wifi && s.wifi.wlan) {
     const w = s.wifi;
-    const sub = [w.ssid, t('wifi_rej', { n: w.rejects_boot }), w.fix ? t('wifi_fix') : '', w.watch === 'wiresx' ? t('wifi_by_wx') : ''].filter(Boolean).join(' / ');
+    const sub = [w.ssid, t('wifi_rej', { n: w.rejects_boot }), w.fix ? t('wifi_fix') : '', w.watch === 'wiresx' ? t('wifi_by_wx') : '', w.watch === 'mfs' ? t('wifi_by_mfs') : '', w.auto_failed ? t('wifi_auto_failed') : ''].filter(Boolean).join(' / ');
     const unused = !w.connected && s.uplink && !/^wl/.test(s.uplink);   // 有線 LAN でつながっていて、Wi-Fi は使っていない
     if (unused) comTiles.push(tile(t('wifi'), t('wifi_unused'), w.fix ? t('wifi_fix') : '', ''));
     else comTiles.push(tile(t('wifi'), w.connected ? t('wifi_ok') : t('wifi_ng'), sub, w.connected ? (w.rejects_boot >= 3 && !w.fix ? 'wn' : 'ok') : 'ng'));
@@ -1179,104 +1193,159 @@ async function loadNet() {
   try { NET = await api('net'); } catch (e) { if (e.message !== 'login') toast(e.message, true); return; }
   renderNet();
 }
+// ネットワークの画面: 実物のアダプターを「有線 LAN」「Wi-Fi」のまとまりに分け、閉じたカードに要約を出す。
+// 変えるときだけ欄を開く。Multi Frost Server があるときは、そちらが受け持つアダプター(eth0・wlan0)は見せるだけ
+const NET_OPEN = new Set();          // 開いている欄(読み直しても開いたまま)
+const ICON_ETH = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="11" rx="2"/><path d="M8 18v-3M12 18v-3M16 18v-3M9 7V4h6v3"/></svg>';
+const ICON_WIFI = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.6 15.8a5 5 0 0 1 6.8 0"/><circle cx="12" cy="19" r="1.2" fill="currentColor"/></svg>';
+function netSection(dev, key, title, body, openByDefault) {
+  const id = dev + ':' + key;
+  const d = el('details', { class: 'nic-sec' }, el('summary', {}, title), body);
+  d.open = NET_OPEN.has(id) || (!!openByDefault && !NET_OPEN.has('closed:' + id));
+  d.addEventListener('toggle', () => {
+    if (d.open) { NET_OPEN.add(id); NET_OPEN.delete('closed:' + id); } else { NET_OPEN.delete(id); NET_OPEN.add('closed:' + id); }
+  });
+  return d;
+}
 function renderNet() {
   const box = $('#net-devs'); box.textContent = '';
   if (!NET.available) { box.append(el('p', { class: 'sub' }, t('net_unavailable'))); return; }
   const sec = NET.rollback_sec || 120;
   document.querySelector('[data-t="net_hint"]').textContent = t('net_hint', { s: sec });
   setPending(NET.pending_left);
-  let hasWifi = false;
-  for (const d of NET.devices) {
-    if (d.type === 'wifi') hasWifi = true;
-    const c = d.config || {};
-    const st = d.state.startsWith('connected') ? 'connected' : d.state;
-    const p = el('div', { class: 'panel glass form' });
-    const on = el('input', { type: 'checkbox' }); on.checked = c.autoconnect !== false && d.managed_auto !== false;
-    on.addEventListener('change', async () => {
-      const msg = on.checked ? t('net_confirm_change', { d: d.device }) : t('net_confirm_off', { d: d.device, s: sec });
-      if (!await confirmBox(msg)) { on.checked = !on.checked; return; }
-      try { await api('net/enable', { device: d.device, on: on.checked }); toast(t('done')); setTimeout(loadNet, 4000); } catch (e) { toast(e.message, true); }
-    });
-    const stLabel = T.ja['st_' + st] ? t('st_' + st) : d.state;
-    p.append(el('div', { class: 'dev-h' },
-      el('h3', {}, (d.type === 'wifi' ? t('dev_wifi') : t('dev_ethernet')) + ' ', el('span', { class: 'pill' }, d.device), ' ',
-        el('span', { class: 'pill ' + (st === 'connected' ? 'ok' : 'ng') }, stLabel)),
-      el('label', { class: 'check' }, on, el('span', {}, t('use_adapter')))));
-    if (NET.client_device === d.device) p.append(el('p', { class: 'hint' }, t('in_use_here')));
-    const kv = el('div', { class: 'kv' });
-    const add = (k, v) => { if (v) kv.append(el('div', { class: 'k' }, k), el('div', { class: 'v' }, v)); };
-    add(t('addr_now'), (d.addresses || []).join(', ') || '-');
-    add(t('gw'), d.gateway); add(t('dns'), (d.dns_now || []).join(', '));
-    if (d.type === 'wifi') add(t('ssid_now'), c.ssid);
-    add(t('mac'), d.mac); add(t('profile'), d.connection);
-    p.append(kv);
-    // DHCP / 固定 IP(シーソー式の切り替えスイッチ。どちらか一方だけ)
-    const bD = el('button', { type: 'button', class: 'ss-l', role: 'radio' }, t('dhcp'));
-    const bS = el('button', { type: 'button', class: 'ss-r', role: 'radio' }, t('static'));
-    const knob = el('button', { type: 'button', class: 'ss-track', 'aria-label': t('ip_method') }, el('span', { class: 'ss-knob' }));
-    const seg = el('div', { class: 'seesaw', role: 'radiogroup' }, bD, knob, bS);
-    const curMode = c.method === 'manual' ? 'manual' : 'auto';
-    const nowLine = el('p', { class: 'ip-now' });
-    const cur = (c.addresses || '').split(',')[0] || (d.addresses || [])[0] || '';
-    const [ip0, pf0] = cur.split('/');
-    const fIp = el('input', { value: ip0 || '' }), fPf = el('input', { value: pf0 || '24', inputmode: 'numeric' });
-    const fGw = el('input', { value: c.gateway || d.gateway || '' }), fDns = el('input', { value: (c.dns || '').replace(/ /g, '') });
-    const stat = el('div', { class: 'static-box' },
-      el('div', { class: 'grid4' },
-        el('label', {}, el('span', {}, t('ip_addr')), fIp), el('label', {}, el('span', {}, t('prefix')), fPf),
-        el('label', {}, el('span', {}, t('gw')), fGw), el('label', {}, el('span', {}, t('dns_opt')), fDns)),
-      el('p', { class: 'hint' }, t('static_hint')));
-    let mode = curMode;
-    const sync = () => {
-      seg.classList.toggle('right', mode === 'manual');
-      bD.classList.toggle('on', mode === 'auto'); bS.classList.toggle('on', mode === 'manual');
-      bD.setAttribute('aria-checked', mode === 'auto'); bS.setAttribute('aria-checked', mode === 'manual');
-      stat.classList.toggle('hidden', mode !== 'manual');
-      nowLine.textContent = t('ip_now_is', { m: t(curMode === 'manual' ? 'static' : 'dhcp') }) + SP() +
-        (mode === curMode && mode === 'auto' ? t('ip_same') : (mode !== curMode ? t('ip_unsaved') : ''));
-      nowLine.classList.toggle('changed', mode !== curMode);
-    };
-    bD.onclick = () => { mode = 'auto'; sync(); }; bS.onclick = () => { mode = 'manual'; sync(); };
-    knob.onclick = () => { mode = mode === 'auto' ? 'manual' : 'auto'; sync(); };
-    sync();
-    const apply = el('button', { class: 'primary small', type: 'button', onclick: async () => {
-      if (!await confirmBox(t('net_confirm_change', { d: d.device }))) return;
-      try {
-        const r = await api('net/ipv4', { device: d.device, method: mode, address: fIp.value, prefix: fPf.value, gateway: fGw.value, dns: fDns.value });
-        if (r.new_address && r.new_address !== location.hostname) {
-          const u = location.protocol + '//' + r.new_address + ':' + (location.port || 443) + '/';
-          toast(t('net_moved', { u, s: r.rollback_sec }));
-          setTimeout(() => { location.href = u + '#net'; }, 6000);
-        } else { toast(t('done')); setTimeout(loadNet, 6000); }
-      } catch (e) { toast(e.message, true); }
-    } }, t('net_apply'));
-    p.append(el('h3', { class: 'mt' }, t('ip_method')), seg, nowLine, stat, el('div', { class: 'row left' }, apply));
-    box.append(p);
+  const mf = NET.mfs || {};
+  if (mf.present) {
+    box.append(el('div', { class: 'note mfs-note' },
+      el('p', {}, el('b', {}, t('mfs_net_title')), ' ', t('mfs_net_body', { d: (mf.managed || []).join('・') })),
+      el('a', { class: 'primary small', href: 'http://' + location.hostname + (mf.port && mf.port !== 80 ? ':' + mf.port : '') + '/', target: '_blank', rel: 'noopener' }, t('mfs_open'))));
   }
-  $('#wifi-panel').classList.toggle('hidden', !hasWifi);
+  const groups = [['ethernet', t('dev_ethernet'), ICON_ETH], ['wifi', t('dev_wifi'), ICON_WIFI]];
+  let any = false;
+  for (const [type, label, icon] of groups) {
+    const devs = NET.devices.filter(d => d.type === type);
+    if (!devs.length) continue;
+    any = true;
+    const grid = el('div', { class: 'nic-grid' });
+    for (const d of devs) grid.append(nicCard(d, icon, sec, mf));
+    const h = el('div', { class: 'panel-h' }, el('h3', { class: 'nic-gh' }, el('span', { class: 'nic-ic' }), label),
+      el('span', { class: 'sub' }, t('nic_count', { n: devs.length })));
+    h.querySelector('.nic-ic').innerHTML = icon;
+    box.append(el('div', { class: 'panel glass nic-group' }, h, grid));
+  }
+  if (!any) box.append(el('p', { class: 'sub' }, t('nic_none')));
 }
-$('#net-confirm').addEventListener('click', async () => { try { await api('net/confirm', {}); setPending(0); toast(t('done')); if (TAB === 'net') loadNet(); } catch (e) { toast(e.message, true); } });
-$('#net-revert').addEventListener('click', async () => { try { await api('net/rollback', {}); setPending(0); toast(t('done')); if (TAB === 'net') setTimeout(loadNet, 5000); } catch (e) { toast(e.message, true); } });
-$('#wifi-scan').addEventListener('click', async () => {
-  const box = $('#wifi-list'); box.textContent = ''; box.append(el('div', { class: 'item empty' }, t('wifi_scanning')));
+function nicCard(d, icon, sec, mf) {
+  const c = d.config || {};
+  const locked = !!(mf.present && (mf.managed || []).includes(d.device));
+  const st = d.state.startsWith('connected') ? 'connected' : d.state;
+  const stLabel = T.ja['st_' + st] ? t('st_' + st) : d.state;
+  const card = el('div', { class: 'nic' + (locked ? ' locked' : '') + (st === 'connected' ? '' : ' off') });
+  // 見出し: 名前・状態・使うスイッチ(または鍵)
+  const on = el('input', { type: 'checkbox' }); on.checked = c.autoconnect !== false && d.managed_auto !== false;
+  on.disabled = locked;
+  on.addEventListener('change', async () => {
+    const msg = on.checked ? t('net_confirm_change', { d: d.device }) : t('net_confirm_off', { d: d.device, s: sec });
+    if (!await confirmBox(msg)) { on.checked = !on.checked; return; }
+    try { await api('net/enable', { device: d.device, on: on.checked }); toast(t('done')); setTimeout(loadNet, 4000); } catch (e) { on.checked = !on.checked; toast(e.message, true); }
+  });
+  const head = el('div', { class: 'nic-h' },
+    el('span', { class: 'nic-ic' }), el('b', {}, d.device), el('span', { class: 'pill ' + (st === 'connected' ? 'ok' : 'ng') }, stLabel),
+    el('label', { class: 'check nic-use', title: locked ? t('mfs_locked') : '' }, on, el('span', {}, t('use_short'))));
+  head.querySelector('.nic-ic').innerHTML = icon;
+  card.append(head);
+  // 1 行の要約
+  const addr = (d.addresses || [])[0] || '';
+  const method = c.method === 'manual' ? t('static') : (c.method ? t('dhcp') : '');
+  const sum = [addr || t('no_addr'), method, d.type === 'wifi' && c.ssid ? c.ssid : '', d.gateway ? 'GW ' + d.gateway : ''].filter(Boolean).join(' ・ ');
+  card.append(el('p', { class: 'nic-sum' }, sum));
+  if (NET.client_device === d.device) card.append(el('p', { class: 'nic-here' }, t('in_use_here')));
+  if (locked) {
+    const lk = el('p', { class: 'nic-lock' }, el('span', {}), t('mfs_locked'));
+    lk.firstChild.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+    card.append(lk);
+  }
+  // IP アドレス(DHCP / 固定)
+  const bD = el('button', { type: 'button', class: 'ss-l', role: 'radio' }, t('dhcp'));
+  const bS = el('button', { type: 'button', class: 'ss-r', role: 'radio' }, t('static'));
+  const knob = el('button', { type: 'button', class: 'ss-track', 'aria-label': t('ip_method') }, el('span', { class: 'ss-knob' }));
+  const seg = el('div', { class: 'seesaw', role: 'radiogroup' }, bD, knob, bS);
+  const curMode = c.method === 'manual' ? 'manual' : 'auto';
+  const nowLine = el('p', { class: 'ip-now' });
+  const cur = (c.addresses || '').split(',')[0] || addr;
+  const [ip0, pf0] = cur.split('/');
+  const fIp = el('input', { value: ip0 || '' }), fPf = el('input', { value: pf0 || '24', inputmode: 'numeric' });
+  const fGw = el('input', { value: c.gateway || d.gateway || '' }), fDns = el('input', { value: (c.dns || '').replace(/ /g, '') });
+  const stat = el('div', { class: 'static-box' },
+    el('div', { class: 'grid4' },
+      el('label', {}, el('span', {}, t('ip_addr')), fIp), el('label', {}, el('span', {}, t('prefix')), fPf),
+      el('label', {}, el('span', {}, t('gw')), fGw), el('label', {}, el('span', {}, t('dns_opt')), fDns)),
+    el('p', { class: 'hint' }, t('static_hint')));
+  let mode = curMode;
+  const sync = () => {
+    seg.classList.toggle('right', mode === 'manual');
+    bD.classList.toggle('on', mode === 'auto'); bS.classList.toggle('on', mode === 'manual');
+    bD.setAttribute('aria-checked', mode === 'auto'); bS.setAttribute('aria-checked', mode === 'manual');
+    stat.classList.toggle('hidden', mode !== 'manual');
+    nowLine.textContent = t('ip_now_is', { m: t(curMode === 'manual' ? 'static' : 'dhcp') }) + SP() +
+      (mode === curMode && mode === 'auto' ? t('ip_same') : (mode !== curMode ? t('ip_unsaved') : ''));
+    nowLine.classList.toggle('changed', mode !== curMode);
+  };
+  bD.onclick = () => { mode = 'auto'; sync(); }; bS.onclick = () => { mode = 'manual'; sync(); };
+  knob.onclick = () => { mode = mode === 'auto' ? 'manual' : 'auto'; sync(); };
+  sync();
+  const apply = el('button', { class: 'primary small', type: 'button', onclick: async () => {
+    if (!await confirmBox(t('net_confirm_change', { d: d.device }))) return;
+    try {
+      const r = await api('net/ipv4', { device: d.device, method: mode, address: fIp.value, prefix: fPf.value, gateway: fGw.value, dns: fDns.value });
+      if (r.new_address && r.new_address !== location.hostname) {
+        const u = location.protocol + '//' + r.new_address + ':' + (location.port || 443) + '/';
+        toast(t('net_moved', { u, s: r.rollback_sec }));
+        setTimeout(() => { location.href = u + '#net'; }, 6000);
+      } else { toast(t('done')); setTimeout(loadNet, 6000); }
+    } catch (e) { toast(e.message, true); }
+  } }, t('net_apply'));
+  const ipBody = el('fieldset', { class: 'nic-fs' }, seg, nowLine, stat, locked ? null : el('div', { class: 'row left' }, apply));
+  ipBody.disabled = locked;
+  card.append(netSection(d.device, 'ip', t('sec_ip'), ipBody));
+  // つなぐ Wi-Fi(Wi-Fi のカードだけ)
+  if (d.type === 'wifi') {
+    const list = el('div', { class: 'list' });
+    const scan = el('button', { class: 'ghost small', type: 'button', onclick: () => wifiScan(list, locked) }, t('wifi_scan'));
+    scan.disabled = locked;
+    card.append(netSection(d.device, 'wifi', t('wifi_choose'), el('div', {}, el('div', { class: 'row left' }, scan), list)));
+  }
+  // 詳しい情報
+  const kv = el('div', { class: 'kv' });
+  const add = (k, v) => { if (v) kv.append(el('div', { class: 'k' }, k), el('div', { class: 'v' }, v)); };
+  add(t('addr_now'), (d.addresses || []).join(', ') || '-');
+  add(t('gw'), d.gateway); add(t('dns'), (d.dns_now || []).join(', '));
+  if (d.type === 'wifi') add(t('ssid_now'), c.ssid);
+  add(t('mac'), d.mac); add(t('profile'), d.connection);
+  card.append(netSection(d.device, 'info', t('sec_info'), kv));
+  return card;
+}
+async function wifiScan(box, locked) {
+  box.textContent = ''; box.append(el('div', { class: 'item empty' }, t('wifi_scanning')));
   let r;
-  try { r = await api('net/scan', {}); } catch (e) { toast(e.message, true); return; }
+  try { r = await api('net/scan', {}); } catch (e) { box.textContent = ''; toast(e.message, true); return; }
   box.textContent = '';
   if (!r.networks.length) box.append(el('div', { class: 'item empty' }, t('wifi_none')));
   for (const n of r.networks) {
+    const b = el('button', { class: 'ghost small', onclick: async () => {
+      let pw = '';
+      if (n.security) {
+        const v = await dialog(n.ssid, [{ name: 'pw', label: t('wifi_pw', { s: n.ssid }), type: 'password', ac: 'off' }], t('wifi_connect'));
+        if (!v) return; pw = v.pw;
+      }
+      try { await api('net/wifi', { ssid: n.ssid, password: pw }); toast(t('done')); setTimeout(loadNet, 8000); } catch (e) { toast(e.message, true); }
+    } }, t('wifi_connect'));
+    b.disabled = locked || n.in_use;
     box.append(el('div', { class: 'item' },
-      el('b', {}, n.ssid + (n.in_use ? ' ✓' : '')), el('span', { class: 'sub' }, n.signal + '% / ch' + n.channel + ' / ' + (n.security || t('wifi_open'))),
-      el('button', { class: 'ghost small', onclick: async () => {
-        let pw = '';
-        if (n.security) {
-          const v = await dialog(n.ssid, [{ name: 'pw', label: t('wifi_pw', { s: n.ssid }), type: 'password', ac: 'off' }], t('wifi_connect'));
-          if (!v) return; pw = v.pw;
-        }
-        try { await api('net/wifi', { ssid: n.ssid, password: pw }); toast(t('done')); setTimeout(loadNet, 8000); } catch (e) { toast(e.message, true); }
-      } }, t('wifi_connect'))));
+      el('b', {}, n.ssid + (n.in_use ? ' ✓' : '')), el('span', { class: 'sub' }, n.signal + '% / ch' + n.channel + ' / ' + (n.security || t('wifi_open'))), b));
   }
-});
-
+}
+$('#net-confirm').addEventListener('click', async () => { try { await api('net/confirm', {}); setPending(0); toast(t('done')); if (TAB === 'net') loadNet(); } catch (e) { toast(e.message, true); } });
+$('#net-revert').addEventListener('click', async () => { try { await api('net/rollback', {}); setPending(0); toast(t('done')); if (TAB === 'net') setTimeout(loadNet, 5000); } catch (e) { toast(e.message, true); } });
 // ---------- VPN の方式 ----------
 let VPN_SW = null, VPN_SEL = null;
 function renderVpn() {

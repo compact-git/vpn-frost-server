@@ -75,6 +75,13 @@ def con_ipv4(name):
             "ssid": out.get("802-11-wireless.ssid", "")}
 
 
+def physical(dev):
+    """実物の部品につながっているアダプターか(USB の LAN・仮想マシンの NIC を含む)。
+    Docker の veth・ブリッジ・VPN 用の tap など、ソフトだけで作られたものは device を持たない。"""
+    root = os.environ.get("VFSE_SYS_NET", "/sys/class/net")
+    return os.path.exists(os.path.join(root, dev, "device"))
+
+
 def devices():
     r = _nm("-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "dev")
     out = []
@@ -82,6 +89,8 @@ def devices():
         dev, typ, state, con = (_split(line) + ["", "", "", ""])[:4]
         if typ not in ("ethernet", "wifi"):
             continue
+        if not physical(dev):
+            continue      # Docker の veth やブリッジなどの仮想のもの。出しても意味がなく、止めると困る
         d = _nm("-t", "-f", "GENERAL.HWADDR,IP4.ADDRESS,IP4.GATEWAY,IP4.DNS", "dev", "show", dev)
         info = {"addr": [], "dns": []}
         for x in d.stdout.splitlines():
