@@ -22,7 +22,7 @@ Android 12 以降のように、標準で選べる VPN の種類が限られる�
 | 導入の形 | **新規**:SoftEther VPN もこのキットで入れる / **追加**:すでに動いている SoftEther VPN に IKEv2 を追加する(自動で判別) |
 | IKEv2 の認証 | ユーザー名とパスワード(EAP-MSCHAPv2) |
 | ユーザー管理 | SoftEther の仮想 HUB のユーザーがそのまま IKEv2 でも使えます。Server Manager で追加したユーザーも約 1 分で反映(パスワードの入れ直しは不要) |
-| 管理画面 | ブラウザで開く Web UI(ログインは Web 管理画面のパスワード = SoftEther VPN の管理パスワード)(日本語 / 英語。ブラウザの言語で自動切替)。Server Manager や Windows 機は不要。操作に失敗したときの理由や、証明書の取得中・結果の知らせは、閉じるまで画面の上に残ります |
+| 管理画面 | ブラウザで開く Web UI(ログインは Web 管理画面のパスワード = SoftEther VPN の管理パスワード)(日本語 / 英語。ブラウザの言語で自動切替)。Server Manager や Windows 機は不要。操作に失敗したときの理由や、証明書の取得中・結果の知らせは、閉じるまで画面の上に残ります。画面の色は「標準・ライト・ダーク」から選べます(上の「色」ボタン。ブラウザごとに覚えます) |
 | 証明書 | **自前CA** と **Let's Encrypt** から導入者ごとに選択。あとから Web UI で切り替え可能(取得の進み具合と結果を画面に表示)。Let's Encrypt の中間証明書も 1 枚ずつ端末に送ります |
 | MyDNS | IP の定期通知(IP が変わったらすぐ、変わらなくても 1 時間ごと)、Let's Encrypt の DNS 認証 |
 | VPN の方式 | IKEv2 と SoftEther の IPsec(L2TP over IPsec、EtherIP / L2TPv3 over IPsec)を Web UI で切り替え(同じポートを使うのでどちらか一方)。OpenVPN・MS-SSTP は一緒に使えます。新規は IKEv2、既存の SoftEther への追加はいまの方式を引き継ぎます |

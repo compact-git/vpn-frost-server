@@ -7,6 +7,7 @@
 <title>VPN Frost SE</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
+<script src="theme.js"></script>
 <script src="app.js" defer></script>
 <link rel="stylesheet" href="vendor/xterm.css">
 </head>
@@ -115,7 +116,7 @@
       <pre id="su-log" class="upd-log"></pre>
       <div class="row"><button class="primary hidden" id="su-done" data-t="su_to_login"></button><button class="ghost hidden" id="su-back" data-t="su_back"></button><button class="primary hidden" id="su-reload" data-t="reload_btn"></button></div>
     </div>
-    <div class="row"><button type="button" class="ghost small lang-btn"></button></div>
+    <div class="row"><button type="button" class="ghost small lang-btn"></button><button type="button" class="ghost small theme-btn"></button></div>
   </div>
 </div>
 
@@ -134,7 +135,7 @@
     <p class="hint" data-t="login_hint"></p>
     <p class="error" id="login-err"></p>
     <button class="primary" type="submit" data-t="login"></button>
-    <div class="row"><button type="button" class="ghost small lang-btn"></button></div>
+    <div class="row"><button type="button" class="ghost small lang-btn"></button><button type="button" class="ghost small theme-btn"></button></div>
     <p class="copy">© compact</p>
   </form>
 </div>
@@ -155,6 +156,7 @@
     </nav>
     <div class="top-r">
       <button class="ghost small lang-btn"></button>
+      <button class="ghost small theme-btn"></button>
       <button class="ghost small" id="logout" data-t="logout"></button>
     </div>
   </header>

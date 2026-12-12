@@ -483,6 +483,8 @@ Object.assign(T.ja, {
   lic_gpl2p: 'GNU GPL v2 以降', lic_os: 'OS のパッケージ', lic_built: 'ソースからビルド', lic_text: '全文',
   lic_note: 'VPN Frost SE は、SoftEther VPN・strongSwan などをコマンドと API で操作するだけで、これらに組み込まれたり、これらを組み込んだりはしていません。SoftEther VPN・strongSwan・dnsmasq は本家または OS から取得したものを、変えずに使っています。ソースは各リンク先から入手できます。',
   lic_tm: 'SoftEther は SoftEther Corporation、Raspberry Pi は Raspberry Pi Ltd、Windows は Microsoft Corporation、iPhone・iPad・Mac は Apple Inc.、Android は Google LLC の商標または登録商標です。',
+  theme_standard: '色: 標準', theme_light: '色: ライト', theme_dark: '色: ダーク',
+  theme_hint: '押すたびに、画面の色が 標準 → ライト → ダーク と変わります(このブラウザに覚えます)',
   term_copy: 'コピー', term_paste: '貼り付け', term_selall: 'すべて選択',
   term_nosel: 'コピーする文字を、マウスでなぞって選んでください', term_copy_ng: 'コピーできませんでした(ブラウザが許していません)',
   term_paste_multi: '{n} 行の文字を貼り付けます。貼り付けると、各行がコマンドとして実行されることがあります。貼り付けますか?',
@@ -515,6 +517,8 @@ Object.assign(T.en, {
   lic_gpl2p: 'GNU GPL v2 or later', lic_os: 'OS package', lic_built: 'Built from source', lic_text: 'Full text',
   lic_note: 'VPN Frost SE only controls SoftEther VPN, strongSwan and others through commands and APIs; it is not linked into them and does not include them. SoftEther VPN, strongSwan and dnsmasq are obtained unmodified from upstream or the OS. Sources are available from the links.',
   lic_tm: 'SoftEther is a trademark of SoftEther Corporation; Raspberry Pi of Raspberry Pi Ltd; Windows of Microsoft Corporation; iPhone, iPad and Mac of Apple Inc.; Android of Google LLC.',
+  theme_standard: 'Theme: Standard', theme_light: 'Theme: Light', theme_dark: 'Theme: Dark',
+  theme_hint: 'Each press switches Standard → Light → Dark (remembered in this browser)',
   term_copy: 'Copy', term_paste: 'Paste', term_selall: 'Select all',
   term_nosel: 'Select text with the mouse first', term_copy_ng: 'Could not copy (blocked by the browser)',
   term_paste_multi: 'Paste {n} lines? Each line may run as a command.',
@@ -532,6 +536,23 @@ function applyLang() {
   document.documentElement.lang = LANG;
   document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
   document.querySelectorAll('.lang-btn').forEach(b => { b.textContent = t('lang'); });
+  drawThemeBtn();
+}
+
+// ---------- 画面の色(標準 / ライト / ダーク)。このブラウザに覚える ----------
+const THEMES = ['standard', 'light', 'dark'];
+const THEME_COLOR = { standard: '#07111e', light: '#eef3f8', dark: '#0b0c0e' };
+function curTheme() { const v = document.documentElement.getAttribute('data-theme'); return THEMES.includes(v) ? v : 'standard'; }
+function setTheme(v) {
+  if (v === 'standard') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme', v);
+  store('vfse-theme', v);
+  drawThemeBtn();
+}
+function drawThemeBtn() {
+  const v = curTheme();
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', THEME_COLOR[v]);
+  document.querySelectorAll('.theme-btn').forEach(b => { b.textContent = t('theme_' + v); b.title = t('theme_hint'); });
 }
 
 // ---------- 共通 ----------
@@ -651,6 +672,9 @@ $('#login-form').addEventListener('submit', async ev => {
   } catch (e) { $('#login-err').textContent = e.message; }
 });
 $('#logout').addEventListener('click', async () => { try { await api('logout', {}); } catch (e) { /* */ } AUTHED = false; drawPending(); showLogin(); });
+document.querySelectorAll('.theme-btn').forEach(b => b.addEventListener('click', () => {
+  setTheme(THEMES[(THEMES.indexOf(curTheme()) + 1) % THEMES.length]);
+}));
 document.querySelectorAll('.lang-btn').forEach(b => b.addEventListener('click', () => {
   LANG = LANG === 'ja' ? 'en' : 'ja'; store('vfse-lang', LANG); applyLang(); if (STATE) renderAll(); if (TAB === 'settings') renderLicenses();
 }));
