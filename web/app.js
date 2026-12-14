@@ -52,6 +52,7 @@ const T = {
     le_dns_of: '{s} の DNS 認証(80番ポート不要)', le_http_only: 'いまのダイナミック DNS では DNS 認証が使えないので、80 番ポートで認証します。ルーターで TCP 80 番をこのサーバーへ転送してください。',
     duck_name: 'DuckDNS のときは、サーバーのアドレスを 〇〇.duckdns.org にしてください', bad_url: 'URL は https:// で始めてください', ddns_incomplete: 'ダイナミック DNS の設定が足りません(ID・パスワードなど)',
     su_need_dd: 'ダイナミック DNS の入力が足りません(使わないときは「使わない」を選びます)',
+    le_http_mfs: 'Multi Frost Server と同じ機械では 80 番ポートを Multi Frost Server が使っているので、Let\'s Encrypt は使えません。ダイナミック DNS を MyDNS.jp か DuckDNS にすると、80 番を使わずに取れます(自前CA なら、どのサービスでも使えます)。',
     le_challenge: '認証の方法', le_mydns: 'MyDNS の DNS 認証(80番ポート不要)', le_http: '80番ポートで認証', le_email: 'メールアドレス(任意・期限切れの通知用)',
     confirm_switch: '証明書の方式を切り替えます。よろしいですか?',
     ca_title: 'CA 証明書(自前CA)', ca_hint: '端末に入れる CA 証明書です。iPhone / Mac / Windows の配布ファイルには最初から含まれています。',
@@ -144,6 +145,7 @@ const T = {
     le_dns_of: '{s} DNS-01 (no port 80)', le_http_only: 'The current dynamic DNS cannot do DNS validation, so port 80 is used. Forward TCP 80 to this server on the router.',
     duck_name: 'For DuckDNS, use a server address like xxx.duckdns.org', bad_url: 'The URL must start with https://', ddns_incomplete: 'Dynamic DNS settings are incomplete (ID, password, etc.)',
     su_need_dd: 'Dynamic DNS settings are incomplete (choose "None" if not used)',
+    le_http_mfs: 'On the same machine as Multi Frost Server, port 80 is used by Multi Frost Server, so Let\'s Encrypt is not available. With MyDNS.jp or DuckDNS it works without port 80 (the own CA works with any service).',
     le_challenge: 'Validation', le_mydns: 'MyDNS DNS-01 (no port 80)', le_http: 'HTTP on port 80', le_email: 'E-mail (optional, expiry notices)',
     confirm_switch: 'Switch the certificate type?',
     ca_title: 'CA certificate (own CA)', ca_hint: 'The CA certificate for devices. It is already included in the iPhone / Mac / Windows profiles.',
@@ -1135,6 +1137,7 @@ function renderCert() {
   $('#le-opt-dns').disabled = !dns01;
   $('#le-challenge').value = dns01 ? (s.le_challenge || 'dns') : 'http';
   $('#le-http-note').classList.toggle('hidden', dns01);
+  $('#le-http-note').textContent = t(s.mfs_present ? 'le_http_mfs' : 'le_http_only');
   if (!$('#le-email').value) $('#le-email').value = s.le_email || '';
   $('#cakey-state').textContent = c.ca_key_present ? t('present') : t('absent');
   $('#cakey-dl').classList.toggle('hidden', !c.ca_key_present);
@@ -2048,6 +2051,7 @@ function drawSetup() {
   $('#su-le-dns-t').textContent = t('le_dns_of', { s: DD_LABEL[svc] });
   $('#su-le-dns-l').classList.toggle('hidden', !dns01);
   $('#su-le-http-note').classList.toggle('hidden', dns01);
+  $('#su-le-http-note').textContent = t(SU.info && SU.info.mfs ? 'le_http_mfs' : 'le_http_only');
   if (ip && SU.cert !== 'ownca') { SU.cert = 'ownca'; SU.sw.set('ownca', true); }
   $('#su-le').classList.toggle('hidden', SU.cert !== 'letsencrypt');
   $('#su-lan-box').classList.toggle('hidden', !$('#su-lan').checked);

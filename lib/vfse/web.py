@@ -452,7 +452,7 @@ class Handler(BaseHTTPRequestHandler):
         if action == "info" and method == "GET":
             cfg = C.load()
             lan, me = net.lan_network()
-            return self._send(200, {"mode": mode, "has_password": has_password(), "suggest": net.suggest(cfg), "dhcp_dns": dhcpdns.lookup(use_cache=False),
+            return self._send(200, {"mode": mode, "has_password": has_password(), "mfs": mfs.present(), "suggest": net.suggest(cfg), "dhcp_dns": dhcpdns.lookup(use_cache=False),
                                     "lan": {"network": lan, "me": me}, "lan_suggest": list(net.suggest_lan_range(lan, me)),
                                     "hostname": socket.gethostname()})
         if action == "probe" and method == "POST":
@@ -626,6 +626,7 @@ class Handler(BaseHTTPRequestHandler):
             "listeners": listeners,
             "net_pending": netui.pending(),
             "le_challenge": dyndns.le_challenge(cfg),
+            "mfs_present": mfs.present(),
             "le_email": cfg.get("le_email", ""),
         }
 
@@ -820,6 +821,8 @@ class Handler(BaseHTTPRequestHandler):
             C.save(cfg)
             if mode == "letsencrypt" and certs.is_ip(cfg["fqdn"]):
                 raise ApiError(400, "le_ip")
+            if mode == "letsencrypt" and dyndns.le_challenge(cfg) == "http" and mfs.present():
+                raise ApiError(400, "le_http_mfs")      # 80 番は Multi Frost Server の管理画面が使っている
             return _start_cert_job(["switch", mode])
         elif action == "renew":
             return _start_cert_job(["renew"])

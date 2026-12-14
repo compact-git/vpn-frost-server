@@ -17,6 +17,7 @@ from . import ddns
 from . import envread
 from . import dhcpdns
 from . import dyndns
+from . import mfs
 from . import net
 from . import profiles
 from . import softether as S
@@ -378,8 +379,13 @@ def setup(args):
                            "%s の DNS 認証を使いますか(80番ポート不要)/ Use %s DNS-01?" % (name, name))
             cfg["le_challenge"] = "dns" if use else "http"
         else:
-            print("Let's Encrypt は 80 番ポートで認証します(ルーターで TCP 80 をこのサーバーへ転送してください)。")
             cfg["le_challenge"] = "http"
+            if mfs.present():
+                print("Multi Frost Server と同じ機械では 80 番ポートが使えないので、自前CA にします"
+                      "(Let's Encrypt は、ダイナミック DNS を MyDNS.jp か DuckDNS にすると使えます)。")
+                cfg["cert_mode"] = "ownca"
+            else:
+                print("Let's Encrypt は 80 番ポートで認証します(ルーターで TCP 80 をこのサーバーへ転送してください)。")
         cfg["le_email"] = _ask("le_email", "メールアドレス(任意)/ E-mail (optional)", cfg.get("le_email", ""))
 
     # 端末に配る DNS: 初期値は LAN の DHCP サーバー(ふつうはルーター)が配っている DNS
