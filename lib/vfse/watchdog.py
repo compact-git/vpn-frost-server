@@ -24,7 +24,7 @@ def restart(unit):
 
 
 def services(cfg):
-    # SoftEther の IPsec を選んでいるときは、strongSwan は止めておくもの(起こさない)
+    # L2TP/IPsec など(SoftEther)を選んでいるときは、strongSwan は止めておくもの(起こさない)
     sw = W.service_name() if vpnmode.get(cfg)["mode"] == "ikev2" else None
     units = [u for u in (cfg.get("softether_service"), sw, "vfse-web") if u]
     if net.dhcp_on(cfg):

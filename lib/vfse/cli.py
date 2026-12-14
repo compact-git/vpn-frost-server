@@ -334,9 +334,9 @@ def setup(args):
     # VPN の方式: 新しく入れたときは IKEv2。既存の SoftEther に追加したときは、いまの方式を引き継ぐ
     v = vpnmode.capture(cfg, se, cfg["mode"])
     if v["mode"] == "ipsec":
-        print("\nSoftEther の L2TP/IPsec(または EtherIP)を使っているので、その方式のまま引き継ぎます。")
+        print("\nSoftEther の L2TP/IPsec(または L2TPv3/IPsec・EtherIP/IPsec)を使っているので、その方式のまま引き継ぎます。")
         print("IKEv2 は、Web 画面の「VPN の方式」で切り替えると使えます(同じポートを使うため、どちらか一方)。")
-        print("SoftEther L2TP/IPsec (or EtherIP) is in use and is kept. Switch to IKEv2 in the Web UI when needed.")
+        print("SoftEther L2TP/IPsec (or L2TPv3/IPsec, EtherIP/IPsec) is in use and is kept. Switch to IKEv2 in the Web UI when needed.")
 
     # 名前と MyDNS
     # SoftEther のダイナミック DNS(既存の SoftEther に追加したとき、使っていればその名前も受け付ける)
@@ -420,7 +420,7 @@ def setup(args):
 
     apply(cfg)
     enable_units(cfg)
-    # 選んだ方式で動かす(IKEv2 なら strongSwan を、SoftEther の IPsec なら SoftEther 側を)
+    # 選んだ方式で動かす(IKEv2 なら strongSwan を、L2TP/IPsec など なら SoftEther 側を)
     vpnmode.apply(cfg, se)
     sync.run(cfg, force=True)
     try:
@@ -513,7 +513,7 @@ def print_summary(cfg):
         print("証明書: 「自前CA」を作りました / Certificate: own CA")
     print("ログインは Web 管理画面のパスワードです(SoftEther VPN の管理パスワードと同じ)/ Log in with the web console password.")
     print("ルーターで次のポートをこのサーバーへ転送してください / Forward these ports to this server:")
-    print("  UDP 500, UDP 4500(IKEv2 / L2TP over IPsec)")
+    print("  UDP 500, UDP 4500(IKEv2 / L2TP/IPsec など)")
     print("  TCP 443 / 992 / 5555, UDP 1194(SoftEther / SSTP / OpenVPN を使う場合)")
 
 

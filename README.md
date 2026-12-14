@@ -25,7 +25,7 @@ Android 12 以降のように、標準で選べる VPN の種類が限られる�
 | 管理画面 | ブラウザで開く Web UI(ログインは Web 管理画面のパスワード = SoftEther VPN の管理パスワード)(日本語 / 英語。ブラウザの言語で自動切替)。Server Manager や Windows 機は不要。操作に失敗したときの理由や、証明書の取得中・結果の知らせは、閉じるまで画面の上に残ります。画面の色は「標準・ライト・ダーク」から選べます(上の「色」ボタン。ブラウザごとに覚えます) |
 | 証明書 | **自前CA** と **Let's Encrypt** から導入者ごとに選択。あとから Web UI で切り替え可能(取得の進み具合と結果を画面に表示)。Let's Encrypt の中間証明書も 1 枚ずつ端末に送ります |
 | ダイナミック DNS | **MyDNS.jp(おすすめ)**・DuckDNS・No-IP / Dynu など dyndns2 方式のサービス・「更新用の URL」を開くサービスに対応。IP の定期通知(IP が変わったらすぐ、変わらなくても 1 時間ごと)。Let's Encrypt の DNS 認証(80 番ポート不要)は MyDNS と DuckDNS で使えます(ほかは 80 番ポートで認証)。サービスは Web UI の「設定」でいつでも変えられ、証明書の自動更新の方法も合わせて切り替わります |
-| VPN の方式 | IKEv2 と SoftEther の IPsec(L2TP over IPsec、EtherIP / L2TPv3 over IPsec)を Web UI で切り替え(同じポートを使うのでどちらか一方)。OpenVPN・MS-SSTP は一緒に使えます。新規は IKEv2、既存の SoftEther への追加はいまの方式を引き継ぎます |
+| VPN の方式 | IKEv2(strongSwan)と、L2TP/IPsec・L2TPv3/IPsec・EtherIP/IPsec(SoftEther)を Web UI で切り替え(どちらも IPsec で同じポート UDP 500 / 4500 を使うので、どちらか一方)。OpenVPN・MS-SSTP は一緒に使えます。新規は IKEv2、既存の SoftEther への追加はいまの方式を引き継ぎます |
 | 設定の見張り | Web UI で決めた方式の設定を守ります。Server Manager やコマンドなど Web UI 以外から変えられたら 1 分以内に元に戻し、どこが変えられたかを画面の一番上で知らせます |
 | サーバーのアドレス | 端末が外からつなぐときのアドレス。ふつうはダイナミック DNS の名前(例:`myvpn.mydns.jp`)。固定のグローバル IP アドレスがあるときは、その IP アドレスか、それを指す自分のドメインでも可。別のアドレス(前から使っている SoftEther のダイナミック DNS の名前など)でもつなげるようにできます(ふつうは空。自前CA の証明書に両方入れます) |
 | SoftEther のダイナミック DNS | 状態の表示、名前の変更、使う / 使わないの切り替え(上のダイナミック DNS や固定 IP なら不要) |

@@ -1,6 +1,6 @@
-"""VPN の方式(IKEv2 / SoftEther の IPsec / OpenVPN / MS-SSTP)と、その設定を守る見張り。
+"""VPN の方式(IKEv2 / L2TP/IPsec など(SoftEther)/ OpenVPN / MS-SSTP)と、その設定を守る見張り。
 
-- IKEv2(strongSwan)と SoftEther の IPsec(L2TP over IPsec、EtherIP / L2TPv3 over IPsec)は
+- IKEv2(strongSwan)と L2TP/IPsec・L2TPv3/IPsec・EtherIP/IPsec(SoftEther)は、どちらも IPsec で
   同じポート(UDP 500 / 4500)を使うので、どちらか一方だけを動かす。
 - OpenVPN と MS-SSTP は、どちらの場合でも一緒に使える。
 - Web UI で選んだ設定を「守る設定」として覚えておき、Server Manager やコマンドなど
@@ -134,13 +134,13 @@ def apply(cfg, se=None):
     se = se or _se(cfg)
     w = wanted(cfg)
     if w["ikev2"]:
-        _write_softether(se, w)      # 先に SoftEther の IPsec を止めてから
+        _write_softether(se, w)      # 先に SoftEther の L2TP/IPsec などを止めてから
         time.sleep(1)
         _strongswan(True)            # strongSwan を動かす
     else:
         _strongswan(False)           # 先に strongSwan を止めてから
         time.sleep(1)
-        _write_softether(se, w)      # SoftEther の IPsec を動かす
+        _write_softether(se, w)      # SoftEther の L2TP/IPsec などを動かす
 
 
 def _now():
@@ -179,7 +179,7 @@ def guard(cfg):
                 changes.append({"item": k, "found": cur[k], "restored": w[k]})
     soft = [c for c in changes if c["item"] != "ikev2"]
     if soft:
-        # IKEv2 を使う設定なのに SoftEther の IPsec がオンにされていた: 先に止めてから strongSwan を起こし直す
+        # IKEv2 を使う設定なのに SoftEther の L2TP/IPsec などがオンにされていた: 先に止めてから strongSwan を起こし直す
         _write_softether(se, w)
         if w["ikev2"] and any(c["item"] in ("l2tp_ipsec", "etherip") for c in soft):
             subprocess.run(["systemctl", "restart", W.service_name()], capture_output=True)
