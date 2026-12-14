@@ -221,3 +221,121 @@ class T5(unittest.TestCase):
         from vfse import users
         rows = users.parse_csv(users.decode("a1\tAbcd1234xyz\t表示\tメモ\t\n".encode("cp932")))
         self.assertEqual((rows[0]["name"], rows[0]["realname"], rows[0]["line"]), ("a1", "表示", 1))
+
+
+class T6(unittest.TestCase):
+    """ダイナミック DNS(MyDNS 以外にも対応)"""
+
+    def setUp(self):
+        from vfse import dyndns
+        self.D = dyndns
+        self.calls = []
+        self._get = dyndns._get
+        self._ip = dyndns.public_ip
+
+        def fake_get(url, headers=None, data=None, timeout=20):
+            self.calls.append((url, headers or {}, data))
+            if "duckdns" in url:
+                return 200, "OK"
+            if "/nic/update" in url:
+                return 200, "good 203.0.113.5"
+            return 200, "ok"
+        dyndns._get = fake_get
+        dyndns.public_ip = lambda v6=False: "2001:db8::5" if v6 else "203.0.113.5"
+        C.update_status(ddns={})
+
+    def tearDown(self):
+        self.D._get = self._get
+        self.D.public_ip = self._ip
+
+    def test_compat_and_guess(self):
+        D = self.D
+        c = cfg(fqdn="myvpn.mydns.jp")
+        c.pop("ddns", None)
+        c["mydns"].update(enabled=True, master_id="mydns123", password="pw")
+        self.assertEqual(D.settings(c)["service"], "mydns")      # 前の版の設定は MyDNS
+        c["mydns"]["enabled"] = False
+        self.assertEqual(D.settings(c)["service"], "none")
+        self.assertEqual(D.guess("a.duckdns.org"), ("duckdns", ""))
+        self.assertEqual(D.guess("x.ddns.net"), ("dyndns2", "noip"))
+        self.assertEqual(D.guess("vpn.example.jp"), ("", ""))
+        self.assertEqual(D.duck_domain(cfg(fqdn="myvpn.duckdns.org")), "myvpn")
+
+    def test_apply_and_challenge(self):
+        D = self.D
+        c = cfg(fqdn="myvpn.duckdns.org", le_challenge="mydns")
+        d = D.settings(c)
+        d.update(service="duckdns", duckdns_token="tok")
+        D.apply_settings(c, d)
+        self.assertFalse(c["mydns"]["enabled"])
+        self.assertEqual(D.le_challenge(c), "dns")                # 前の版の "mydns" は dns と同じ
+        d["service"] = "dyndns2"
+        D.apply_settings(c, d)
+        self.assertEqual(c["le_challenge"], "http")              # DNS 認証が使えないサービスは 80 番
+        self.assertEqual(D.le_challenge(c), "http")
+
+    def test_notify_services(self):
+        D = self.D
+        c = cfg(fqdn="myvpn.duckdns.org")
+        d = D.settings(c)
+        d.update(service="duckdns", duckdns_token="tok", ipv6=True)
+        D.apply_settings(c, d)
+        st = D.notify(c, force=True)
+        self.assertTrue(st["ok"])
+        self.assertIn("domains=myvpn", self.calls[0][0])
+        self.assertIn("ipv6=2001", self.calls[1][0])
+        # 変わっていなければ通知しない
+        n = len(self.calls)
+        D.notify(c)
+        self.assertEqual(len(self.calls), n)
+        # dyndns2(No-IP)は IPv4 だけ、Basic 認証
+        c = cfg(fqdn="x.ddns.net")
+        d = D.settings(c)
+        d.update(service="dyndns2", dyndns2_user="u", dyndns2_password="p", ipv6=True)
+        D.apply_settings(c, d)
+        self.calls.clear()
+        st = D.notify(c, force=True)
+        self.assertTrue(st["ok"])
+        self.assertEqual(len(self.calls), 1)
+        self.assertIn("dynupdate.no-ip.com/nic/update?hostname=x.ddns.net&myip=203.0.113.5", self.calls[0][0])
+        self.assertTrue(self.calls[0][1]["Authorization"].startswith("Basic "))
+        # 更新用 URL
+        c = cfg(fqdn="vpn.example.jp")
+        d = D.settings(c)
+        d.update(service="url", url4="https://ddns.example.com/u?k=1&ip={ip}")
+        D.apply_settings(c, d)
+        self.calls.clear()
+        self.assertTrue(D.notify(c, force=True)["ok"])
+        self.assertEqual(self.calls[0][0], "https://ddns.example.com/u?k=1&ip=203.0.113.5")
+        self.assertIsNone(D.notify(cfg(fqdn="vpn.example.jp", ddns={"service": "none"})))
+
+    def test_renewal_sync(self):
+        from vfse import certs
+        D = self.D
+        path = os.path.join(tempfile.mkdtemp(), "vfse.conf")
+        with open(path, "w") as f:
+            f.write("version = 2.1.0\narchive_dir = /x\n\n[renewalparams]\naccount = abc\n"
+                    "authenticator = manual\nmanual_auth_hook = /usr/local/sbin/vfse mydns acme-auth\n"
+                    "manual_cleanup_hook = /usr/local/sbin/vfse mydns acme-cleanup\npref_challs = dns-01,\n"
+                    "server = https://acme-v02.api.letsencrypt.org/directory\n")
+        old = certs.LE_RENEWAL
+        certs.LE_RENEWAL = path
+        try:
+            c = cfg(fqdn="x.ddns.net")
+            d = D.settings(c)
+            d.update(service="dyndns2")
+            D.apply_settings(c, d)
+            self.assertTrue(certs.le_renewal_sync(c))
+            txt = open(path).read()
+            self.assertIn("authenticator = standalone", txt)
+            self.assertNotIn("manual_auth_hook", txt)
+            self.assertIn("account = abc", txt)
+            self.assertIn("server = https://acme-v02", txt)
+            self.assertFalse(certs.le_renewal_sync(c))             # 2 回目は変えない
+            d.update(service="mydns")
+            D.apply_settings(c, d)
+            c["le_challenge"] = "dns"
+            self.assertTrue(certs.le_renewal_sync(c))
+            self.assertIn("manual_auth_hook = /usr/local/sbin/vfse mydns acme-auth", open(path).read())
+        finally:
+            certs.LE_RENEWAL = old

@@ -30,7 +30,7 @@ from . import envread
 from . import upnp
 from . import config as C
 from . import dhcpdns
-from . import mydns
+from . import dyndns
 from . import net
 from . import netui
 from . import mfs
@@ -89,6 +89,53 @@ def _latest_version(force=False):
 
 
 # ---------- 証明書の切り替え・作り直し(Web UI の外で動かす)----------
+def _mask_url(u):
+    """更新用 URL は、トークンが入っていることが多いので、? から後ろを伏せて画面に出す。"""
+    if not u:
+        return ""
+    return u.split("?")[0] + ("?●●●●" if "?" in u else "")
+
+
+def _save_dyndns(cfg, b):
+    d = dyndns.settings(cfg)
+    svc = b.get("service", d["service"])
+    if svc not in dyndns.SERVICES:
+        raise ApiError(400, "bad_service")
+    if svc == "duckdns" and not (cfg.get("fqdn") or "").endswith(".duckdns.org"):
+        raise ApiError(400, "duck_name")
+    before = dyndns.le_challenge(cfg)
+    if svc in dyndns.DNS01 and d["service"] not in dyndns.DNS01:
+        cfg["le_challenge"] = "dns"         # DNS 認証が使えるサービスに戻したら、80 番ポートを使わない方に戻す
+    d["service"] = svc
+    d["ipv6"] = bool(b.get("ipv6"))
+    m = cfg["mydns"]
+    if b.get("mydns_id") is not None:
+        m["master_id"] = str(b["mydns_id"]).strip()
+    if b.get("mydns_password"):
+        m["password"] = str(b["mydns_password"])
+    if b.get("duckdns_token"):
+        d["duckdns_token"] = str(b["duckdns_token"]).strip()
+    if b.get("dyndns2_server"):
+        srv = str(b["dyndns2_server"]).strip()
+        d["dyndns2_server"] = dyndns.DYNDNS2_PRESETS.get(srv, srv)
+    if b.get("dyndns2_user") is not None:
+        d["dyndns2_user"] = str(b["dyndns2_user"]).strip()
+    if b.get("dyndns2_password"):
+        d["dyndns2_password"] = str(b["dyndns2_password"])
+    for k in ("url4", "url6"):
+        v = str(b.get(k) or "").strip()
+        if v:
+            if not v.startswith(("https://", "http://")):
+                raise ApiError(400, "bad_url")
+            d[k] = v
+    dyndns.apply_settings(cfg, d)
+    if cfg.get("cert_mode") == "letsencrypt" and dyndns.le_challenge(cfg) != before:
+        try:
+            certs.le_renewal_sync(cfg)
+        except Exception as e:  # noqa
+            log.warning("le renewal sync: %s", e)
+
+
 def _start_cert_job(args):
     if certs.job_running():
         raise ApiError(409, "cert_running")
@@ -430,8 +477,12 @@ class Handler(BaseHTTPRequestHandler):
         if action == "run" and method == "POST":
             a = self._json().get("answers") or {}
             keys = ("admin_password", "hub", "tap_subnet", "pool", "ike_lan", "pool_start", "pool_end", "fqdn", "mydns",
-                    "mydns_id", "mydns_password", "cert", "le_mydns", "le_email", "dns", "first_user", "first_password")
+                    "mydns_id", "mydns_password", "cert", "le_mydns", "le_email", "dns", "first_user", "first_password",
+                    "ddns_service", "duckdns_token", "dyndns2_server", "dyndns2_user", "dyndns2_password",
+                    "ddns_url", "ddns_url6", "ddns_ipv6", "le_dns")
             ans = {k: a[k] for k in keys if k in a and a[k] not in (None, "")}
+            if ans.get("ddns_service") == "duckdns" and not str(ans.get("fqdn", "")).lower().endswith(".duckdns.org"):
+                return self._send(400, {"error": "duck_name"})
             keep_pw = has_password()
             if len(str(ans.get("admin_password", ""))) < (1 if keep_pw else 8):
                 return self._send(400, {"error": "short_password"})
@@ -560,9 +611,8 @@ class Handler(BaseHTTPRequestHandler):
             "alt_names": cfg.get("alt_names") or [],
             "cert": certs.info(cfg),
             "cert_job": certs.job_status(),
-            "mydns": {"enabled": cfg["mydns"]["enabled"], "master_id": cfg["mydns"]["master_id"],
-                      "ipv6": cfg["mydns"].get("ipv6", False), "status": st.get("mydns"),
-                      "has_password": bool(cfg["mydns"].get("password"))},
+            "dyndns": dict(dyndns.public_view(cfg), url4_mask=_mask_url(dyndns.settings(cfg)["url4"]),
+                           url6_mask=_mask_url(dyndns.settings(cfg)["url6"])),
             "sync": st.get("sync"),
             "watchdog": st.get("watchdog"),
             "events": st.get("events", [])[:20],
@@ -575,7 +625,7 @@ class Handler(BaseHTTPRequestHandler):
             "lan_ip": lan_ip,
             "listeners": listeners,
             "net_pending": netui.pending(),
-            "le_challenge": cfg.get("le_challenge"),
+            "le_challenge": dyndns.le_challenge(cfg),
             "le_email": cfg.get("le_email", ""),
         }
 
@@ -732,14 +782,8 @@ class Handler(BaseHTTPRequestHandler):
             if u and not term.valid_user(u):
                 raise ApiError(400, "bad_term_user")
             cfg["term_user"] = u
-        if "mydns" in body and isinstance(body["mydns"], dict):
-            m = body["mydns"]
-            cfg["mydns"]["enabled"] = bool(m.get("enabled"))
-            cfg["mydns"]["ipv6"] = bool(m.get("ipv6"))
-            if m.get("master_id") is not None:
-                cfg["mydns"]["master_id"] = str(m["master_id"]).strip()
-            if m.get("password"):
-                cfg["mydns"]["password"] = str(m["password"])
+        if isinstance(body.get("dyndns"), dict):
+            _save_dyndns(cfg, body["dyndns"])
         C.save(cfg)
         W.write_conn(cfg)
         W.reload_all()
@@ -749,7 +793,9 @@ class Handler(BaseHTTPRequestHandler):
         return {"ok": True}
 
     def api_post_mydns(self, cfg, parts):
-        return {"ok": True, "status": mydns.notify(cfg, force=True)}
+        if not dyndns.configured(cfg):
+            raise ApiError(400, "ddns_incomplete")
+        return {"ok": True, "status": dyndns.notify(cfg, force=True)}
 
     def api_post_cert(self, cfg, parts):
         body = self._json()
@@ -767,8 +813,8 @@ class Handler(BaseHTTPRequestHandler):
             mode = body.get("mode")
             if mode not in ("ownca", "letsencrypt"):
                 raise ApiError(400, "bad_mode")
-            if body.get("challenge") in ("mydns", "http"):
-                cfg["le_challenge"] = body["challenge"]
+            if body.get("challenge") in ("dns", "mydns", "http"):
+                cfg["le_challenge"] = "http" if body["challenge"] == "http" else "dns"
             if "email" in body:
                 cfg["le_email"] = str(body["email"]).strip()
             C.save(cfg)

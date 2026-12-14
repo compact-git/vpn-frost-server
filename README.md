@@ -24,11 +24,11 @@ Android 12 以降のように、標準で選べる VPN の種類が限られる�
 | ユーザー管理 | SoftEther の仮想 HUB のユーザーがそのまま IKEv2 でも使えます。Server Manager で追加したユーザーも約 1 分で反映(パスワードの入れ直しは不要)。CSV(または Excel から貼り付けた表)でまとめて登録、選んだユーザーをまとめて削除、有効期限(空欄なら無期限)にも対応。登録できなかった行は理由を出し、その場で CSV に出力できます |
 | 管理画面 | ブラウザで開く Web UI(ログインは Web 管理画面のパスワード = SoftEther VPN の管理パスワード)(日本語 / 英語。ブラウザの言語で自動切替)。Server Manager や Windows 機は不要。操作に失敗したときの理由や、証明書の取得中・結果の知らせは、閉じるまで画面の上に残ります。画面の色は「標準・ライト・ダーク」から選べます(上の「色」ボタン。ブラウザごとに覚えます) |
 | 証明書 | **自前CA** と **Let's Encrypt** から導入者ごとに選択。あとから Web UI で切り替え可能(取得の進み具合と結果を画面に表示)。Let's Encrypt の中間証明書も 1 枚ずつ端末に送ります |
-| MyDNS | IP の定期通知(IP が変わったらすぐ、変わらなくても 1 時間ごと)、Let's Encrypt の DNS 認証 |
+| ダイナミック DNS | **MyDNS.jp(おすすめ)**・DuckDNS・No-IP / Dynu など dyndns2 方式のサービス・「更新用の URL」を開くサービスに対応。IP の定期通知(IP が変わったらすぐ、変わらなくても 1 時間ごと)。Let's Encrypt の DNS 認証(80 番ポート不要)は MyDNS と DuckDNS で使えます(ほかは 80 番ポートで認証)。サービスは Web UI の「設定」でいつでも変えられ、証明書の自動更新の方法も合わせて切り替わります |
 | VPN の方式 | IKEv2 と SoftEther の IPsec(L2TP over IPsec、EtherIP / L2TPv3 over IPsec)を Web UI で切り替え(同じポートを使うのでどちらか一方)。OpenVPN・MS-SSTP は一緒に使えます。新規は IKEv2、既存の SoftEther への追加はいまの方式を引き継ぎます |
 | 設定の見張り | Web UI で決めた方式の設定を守ります。Server Manager やコマンドなど Web UI 以外から変えられたら 1 分以内に元に戻し、どこが変えられたかを画面の一番上で知らせます |
 | サーバーのアドレス | 端末が外からつなぐときのアドレス。ふつうはダイナミック DNS の名前(例:`myvpn.mydns.jp`)。固定のグローバル IP アドレスがあるときは、その IP アドレスか、それを指す自分のドメインでも可。別のアドレス(前から使っている SoftEther のダイナミック DNS の名前など)でもつなげるようにできます(ふつうは空。自前CA の証明書に両方入れます) |
-| SoftEther のダイナミック DNS | 状態の表示、名前の変更、使う / 使わないの切り替え(MyDNS や固定 IP なら不要) |
+| SoftEther のダイナミック DNS | 状態の表示、名前の変更、使う / 使わないの切り替え(上のダイナミック DNS や固定 IP なら不要) |
 | 既存の SoftEther への追加 | いまの SoftEther の様子(仮想 HUB・ユーザー・使っている方式・ブリッジ)を読み取り、何がどうなるかを説明してから導入。IKEv2 の端末を LAN と同じネットワークに置くこともできます |
 | ルーターの設定 | 転送するポートを方式に合わせて表示。UPnP でルーターに自動で頼むボタン、回線の種類(DS-Lite・CGNAT など)の判別、IPv6 での受け入れ |
 | 端末に配る DNS | 初期値は LAN の DHCP サーバー(ふつうはルーター)が配っている DNS。空白で保存すると読み直します |
@@ -40,7 +40,7 @@ Android 12 以降のように、標準で選べる VPN の種類が限られる�
 | 更新 | Web UI の「更新する」ボタンで最新版に更新(設定はそのまま。進み具合を画面に表示)。Web UI の「ターミナル」から導入・取り外しのコマンドを動かしても、途中で止まりません |
 | Wi-Fi(Raspberry Pi) | 無線 LAN で動かすときだけ: 切れたままなら1分ごとにつなぎ直す見張りと、Wi-Fi の省電力オフ。Wi-Fi の部品(brcmfmac)が認証の途中で時間切れになる症状(`status_code=16`)が続くときだけ、部品の設定(`feature_disable=0x82000`)を自動で切り替えます(WIRES-X Pi キットと同じ対策) |
 | ネットワーク | Web UI で、有線 LAN・Wi-Fi の使う/使わない、Wi-Fi の接続先、DHCP / 固定 IP を変えられます(NetworkManager を使う OS)。実物のアダプターだけを「有線 LAN」「Wi-Fi」に分けて、要約つきのカードで表示します(Docker の veth などの仮想のものは出しません)。変更から 2 分以内に新しいアドレスで「確定」しないと、自動で元に戻ります |
-| Multi Frost Server との同居 | 同じ Pi に [Multi Frost Server](https://github.com/compact-git/multi-frost-server) があるときは、eth0・wlan0 のネットワークと Wi-Fi の見張りは Multi Frost Server が受け持ちます(VPN Frost SE では見るだけ)。MyDNS は VPN Frost SE が受け持ちます |
+| Multi Frost Server との同居 | 同じ Pi に [Multi Frost Server](https://github.com/compact-git/multi-frost-server) があるときは、eth0・wlan0 のネットワークと Wi-Fi の見張りは Multi Frost Server が受け持ちます(VPN Frost SE では見るだけ)。ダイナミック DNS は VPN Frost SE が受け持ちます(Multi Frost Server のダイナミック DNS は、VPN Frost SE があると止まります) |
 | ターミナル(上級者向け) | Web UI の中で SSH と同じように使える端末(入力を待つコマンド・nano・top なども使えます)。初期はオフ。サーバーのユーザー(Imager で作ったユーザーなど)のパスワードで入り、管理者の権限は sudo で使います。LAN と VPN の中からだけ、使い始め・終わりの時刻とユーザーは記録に残ります。コピー・貼り付けは Ctrl+C / Ctrl+V(Mac は ⌘C / ⌘V)、右クリックのメニュー、画面の下のボタンで |
 | 配布ファイル | ユーザーごとに iPhone / iPad・Mac(.mobileconfig)、Windows(設定スクリプト)、Android、Linux 用を Web UI からダウンロード |
 | ライセンスの表示 | Web UI の「設定」の一番下に、いっしょに使っているソフトウェア(SoftEther VPN・strongSwan など)のライセンスと、このサーバーで使っている版を表示 |
@@ -57,6 +57,7 @@ Android 12 以降のように、標準で選べる VPN の種類が限られる�
 | Let's Encrypt の証明書での IKEv2(Android・iPhone・Mac・Windows) | 確認済み |
 | 完全に削除したあとの入れ直し(ブラウザでの初期設定) | 確認済み |
 | Web 画面からの証明書の切り替え(自前CA → Let's Encrypt) | 確認済み |
+| MyDNS 以外のダイナミック DNS(DuckDNS・No-IP・Dynu・更新用 URL) | |
 | Linux(NetworkManager) | |
 
 <a id="pi-kit"></a>
@@ -91,7 +92,7 @@ curl -fsSL https://raw.githubusercontent.com/compact-git/vpn-frost-server/main/i
 
 1. Web 管理画面のパスワード(新規の場合は決める。SoftEther VPN をすでに使っている場合や、取り外して入れ直した場合は、いまの SoftEther VPN の管理パスワード。ログイン後に「設定」で変えられます)
 2. 仮想 HUB
-3. サーバーのアドレス(端末が外からつなぐときのアドレス。例:`myvpn.mydns.jp`。固定のグローバル IP アドレスか、それを指す自分のドメインでも可)と、MyDNS のマスターID・パスワード
+3. サーバーのアドレス(端末が外からつなぐときのアドレス。例:`myvpn.mydns.jp`。固定のグローバル IP アドレスか、それを指す自分のドメインでも可)と、ダイナミック DNS(MyDNS.jp がおすすめ。DuckDNS・No-IP・Dynu なども可)
 4. 証明書の方式(自前CA / Let's Encrypt。IP アドレスのときは自前CA)
 5. 端末に配る DNS(初期値は LAN の DHCP サーバーが配っている DNS)
 6. 最初のユーザー
@@ -145,7 +146,7 @@ sudo vfse user import users.csv      # まとめて登録(列: ユーザー名, 
 sudo vfse user passwd なまえ         # パスワード変更
 sudo vfse cert switch ownca          # 証明書を自前CA に
 sudo vfse cert switch letsencrypt    # 証明書を Let's Encrypt に
-sudo vfse mydns notify --force       # MyDNS に今すぐ通知
+sudo vfse ddns notify --force        # ダイナミック DNS に今すぐ通知(前の版の vfse mydns notify も使えます)
 sudo vfse profile なまえ windows     # 配布ファイルを作る(ios / mac / windows / android / linux)
 ```
 

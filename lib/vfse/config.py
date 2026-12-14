@@ -19,7 +19,7 @@ DEFAULTS = {
     "hub": "VPN",
     "fqdn": "",
     "cert_mode": "ownca",             # ownca = 自前CA / letsencrypt
-    "le_challenge": "mydns",          # mydns = MyDNS の DNS 認証 / http = 80番ポートで認証
+    "le_challenge": "dns",            # dns = ダイナミック DNS(MyDNS・DuckDNS)の DNS 認証 / http = 80番ポートで認証(前の版の "mydns" は dns と同じ)
     "le_email": "",
     "mydns": {"enabled": False, "master_id": "", "password": "", "ipv6": False},
     "pool": "10.211.0.0/24",          # IKEv2 の端末に配るアドレス

@@ -121,7 +121,7 @@ def needed_ports(cfg):
                 out.append(("TCP", 443, "MS-SSTP"))
         except S.SoftEtherError:
             pass
-    if cfg.get("cert_mode") == "letsencrypt" and cfg.get("le_challenge") == "http":
+    if cfg.get("cert_mode") == "letsencrypt" and _le_http(cfg):
         out.append(("TCP", 80, "Let's Encrypt"))
     return out
 
@@ -219,11 +219,19 @@ def line_check():
     return out
 
 
+def _le_http(cfg):
+    from . import dyndns
+    return dyndns.le_challenge(cfg) == "http"
+
+
 def set_ipv6(cfg, on):
     """IPv6 でも受け付ける: MyDNS に IPv6 も通知し、このサーバーの IPv6 アドレスが日々変わらないようにする。"""
     cfg["ipv6_in"] = bool(on)
-    if on and cfg["mydns"].get("enabled"):
-        cfg["mydns"]["ipv6"] = True
+    from . import dyndns
+    d = dyndns.settings(cfg)
+    if on and d["service"] in ("mydns", "duckdns"):
+        d["ipv6"] = True
+        dyndns.apply_settings(cfg, d)
     C.save(cfg)
     if on:
         # 一時アドレス(プライバシー拡張)を使わない。MyDNS に通知したアドレスが変わらないように

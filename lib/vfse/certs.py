@@ -15,6 +15,7 @@ OWN_KEY = os.path.join(CA_DIR, "server.key")
 OWN_CERT = os.path.join(CA_DIR, "server.pem")
 LE_NAME = "vfse"
 LE_LIVE = "/etc/letsencrypt/live/" + LE_NAME
+LE_RENEWAL = os.environ.get("VFSE_LE_RENEWAL", "/etc/letsencrypt/renewal/%s.conf" % LE_NAME)
 VFSE_BIN = "/usr/local/sbin/vfse"
 
 
@@ -178,7 +179,8 @@ def le_obtain(cfg):
         cmd += ["-m", cfg["le_email"]]
     else:
         cmd += ["--register-unsafely-without-email"]
-    if cfg.get("le_challenge") == "http":
+    from . import dyndns
+    if dyndns.le_challenge(cfg) == "http":
         cmd += ["--standalone", "--preferred-challenges", "http"]
     else:
         cmd += ["--manual", "--preferred-challenges", "dns",
@@ -392,6 +394,52 @@ def info(cfg):
         "cert_names": cert_names(cert) if os.path.exists(cert) else [],
         "ca_allows": ca_allows(W.server_names(cfg)),
     }
+
+
+def le_renewal_sync(cfg):
+    """certbot の自動更新の設定を、いまのダイナミック DNS に合わせる(DNS 認証 ⇔ 80番ポート)。
+    ダイナミック DNS のサービスを変えても、証明書を取り直さずに次の更新が通るようにする。変えたら True。"""
+    from . import dyndns
+    try:
+        with open(LE_RENEWAL, encoding="utf-8") as f:
+            lines = f.read().splitlines()
+    except FileNotFoundError:
+        return False
+    if dyndns.le_challenge(cfg) == "dns":
+        want = ["authenticator = manual",
+                "manual_auth_hook = %s mydns acme-auth" % VFSE_BIN,
+                "manual_cleanup_hook = %s mydns acme-cleanup" % VFSE_BIN,
+                "pref_challs = dns-01,"]
+    else:
+        want = ["authenticator = standalone", "pref_challs = http-01,"]
+    drop = ("authenticator", "manual_auth_hook", "manual_cleanup_hook", "pref_challs")
+    out, in_params, placed = [], False, False
+    for ln in lines:
+        head = ln.strip()
+        if head.startswith("["):
+            if in_params and not placed:
+                out += want
+                placed = True
+            in_params = head == "[renewalparams]"
+            out.append(ln)
+            continue
+        if in_params and head.split("=")[0].strip() in drop:
+            continue
+        out.append(ln)
+    if in_params and not placed:
+        out += want
+        placed = True
+    if not placed or out == lines:
+        return False
+    write_if_changed_plain(LE_RENEWAL, "\n".join(out) + "\n")
+    return True
+
+
+def write_if_changed_plain(path, text):
+    with open(path + ".vfse-tmp", "w", encoding="utf-8") as f:
+        f.write(text)
+    os.chmod(path + ".vfse-tmp", 0o644)
+    os.replace(path + ".vfse-tmp", path)
 
 
 def renew_if_needed(cfg, threshold_days=45):

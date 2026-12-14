@@ -39,6 +39,19 @@ const T = {
     cert_renew: '証明書を作り直す',
     cert_switch: '方式の切り替え',
     cert_switch_hint: '自前CA は端末に CA 証明書を一度入れる必要があります。Let\'s Encrypt は端末側の作業が要りませんが、取得に失敗することがあります。切り替えたあとは、端末の設定(特に CA 証明書)を見直してください。',
+    dd_title: 'ダイナミック DNS', dd_hint: 'このサーバーのグローバル IP アドレスを、サーバーのアドレス(名前)のサービスに知らせます。迷ったら MyDNS.jp がおすすめです(無料・日本語・Let\'s Encrypt の DNS 認証にも使えます)。',
+    dd_service: '使うサービス', dd_s_mydns: 'MyDNS.jp(おすすめ)', dd_s_duckdns: 'DuckDNS', dd_s_dyndns2: 'No-IP・Dynu など(dyndns2 方式)', dd_s_url: '更新用の URL を開く(そのほかのサービス)', dd_s_none: '使わない',
+    dd_h_mydns: '無料・日本語。Let\'s Encrypt の DNS 認証にも使えるので、ルーターで 80 番ポートを開けなくてすみます。',
+    dd_h_duckdns: '無料。サーバーのアドレスは 〇〇.duckdns.org にします。トークンは DuckDNS にログインすると上に出ます。Let\'s Encrypt の DNS 認証にも使えます。',
+    dd_h_dyndns2: 'IP の通知だけします。Let\'s Encrypt を使うときは、ルーターで TCP 80 番をこのサーバーへ転送してください(自前CA なら不要)。No-IP の無料の名前は、30 日ごとに No-IP 側で確認の操作が要ります。',
+    dd_h_url: 'サービスが案内している「更新用の URL」を開いて知らせます。URL の中に {ip} と書くと、そこにグローバル IP アドレスが入ります。IP の通知だけなので、Let\'s Encrypt は 80 番ポートで認証します。',
+    dd_h_none: '固定のグローバル IP アドレスがある、ルーターや別の機械が通知している、などのときに選びます。',
+    dd_token: 'トークン', dd_server: '更新サーバー', dd_other: 'そのほか(自分で入れる)', dd_server_host: '更新サーバーの名前', dd_user: 'ユーザー名', dd_pass: 'パスワード(サービスによっては更新用のキー)',
+    dd_url4: '更新用の URL(IPv4)', dd_url6: '更新用の URL(IPv6)',
+    dd_now: '今すぐ通知', dd_off: '使っていません', dd_ok: '通知できています', dd_ng: '通知に失敗しています',
+    le_dns_of: '{s} の DNS 認証(80番ポート不要)', le_http_only: 'いまのダイナミック DNS では DNS 認証が使えないので、80 番ポートで認証します。ルーターで TCP 80 番をこのサーバーへ転送してください。',
+    duck_name: 'DuckDNS のときは、サーバーのアドレスを 〇〇.duckdns.org にしてください', bad_url: 'URL は https:// で始めてください', ddns_incomplete: 'ダイナミック DNS の設定が足りません(ID・パスワードなど)',
+    su_need_dd: 'ダイナミック DNS の入力が足りません(使わないときは「使わない」を選びます)',
     le_challenge: '認証の方法', le_mydns: 'MyDNS の DNS 認証(80番ポート不要)', le_http: '80番ポートで認証', le_email: 'メールアドレス(任意・期限切れの通知用)',
     confirm_switch: '証明書の方式を切り替えます。よろしいですか?',
     ca_title: 'CA 証明書(自前CA)', ca_hint: '端末に入れる CA 証明書です。iPhone / Mac / Windows の配布ファイルには最初から含まれています。',
@@ -118,6 +131,19 @@ const T = {
     cert_renew: 'Reissue certificate',
     cert_switch: 'Switch type',
     cert_switch_hint: 'Own CA requires installing the CA certificate on each device once. Let\'s Encrypt needs nothing on devices but issuance can fail. After switching, review device settings (especially the CA certificate).',
+    dd_title: 'Dynamic DNS', dd_hint: 'Tells the name service this server\'s global IP address. If unsure, MyDNS.jp is recommended (free, also works for Let\'s Encrypt DNS validation).',
+    dd_service: 'Service', dd_s_mydns: 'MyDNS.jp (recommended)', dd_s_duckdns: 'DuckDNS', dd_s_dyndns2: 'No-IP, Dynu, etc. (dyndns2)', dd_s_url: 'Open an update URL (other services)', dd_s_none: 'None',
+    dd_h_mydns: 'Free. Also works for Let\'s Encrypt DNS validation, so port 80 need not be opened.',
+    dd_h_duckdns: 'Free. Use a name like xxx.duckdns.org. The token is shown after logging in to DuckDNS. Also works for Let\'s Encrypt DNS validation.',
+    dd_h_dyndns2: 'IP notification only. For Let\'s Encrypt, forward TCP 80 to this server (not needed with the own CA). Free No-IP names must be confirmed on No-IP every 30 days.',
+    dd_h_url: 'Opens the update URL given by your service. {ip} in the URL is replaced by the global IP address. IP notification only, so Let\'s Encrypt uses port 80.',
+    dd_h_none: 'For a fixed global IP, or when the router or another machine already updates the name.',
+    dd_token: 'Token', dd_server: 'Update server', dd_other: 'Other (enter it)', dd_server_host: 'Update server host', dd_user: 'User name', dd_pass: 'Password (or update key)',
+    dd_url4: 'Update URL (IPv4)', dd_url6: 'Update URL (IPv6)',
+    dd_now: 'Notify now', dd_off: 'Not used', dd_ok: 'Notifying', dd_ng: 'Notification failed',
+    le_dns_of: '{s} DNS-01 (no port 80)', le_http_only: 'The current dynamic DNS cannot do DNS validation, so port 80 is used. Forward TCP 80 to this server on the router.',
+    duck_name: 'For DuckDNS, use a server address like xxx.duckdns.org', bad_url: 'The URL must start with https://', ddns_incomplete: 'Dynamic DNS settings are incomplete (ID, password, etc.)',
+    su_need_dd: 'Dynamic DNS settings are incomplete (choose "None" if not used)',
     le_challenge: 'Validation', le_mydns: 'MyDNS DNS-01 (no port 80)', le_http: 'HTTP on port 80', le_email: 'E-mail (optional, expiry notices)',
     confirm_switch: 'Switch the certificate type?',
     ca_title: 'CA certificate (own CA)', ca_hint: 'The CA certificate for devices. It is already included in the iPhone / Mac / Windows profiles.',
@@ -200,7 +226,7 @@ Object.assign(T.ja, {
   need_new_ca: '新しい名前を入れるには、自前CA を作り直す必要があります。作り直すと、端末に CA 証明書を入れ直してもらう必要があります。作り直しますか?',
   le_ip: 'Let\'s Encrypt は IP アドレスでは使えません。自前CA に切り替えてください。', bad_name: '名前が正しくありません',
   ddns_title: 'SoftEther のダイナミック DNS', ddns_name_now: '名前', ddns_ip: 'いまの IP', ddns_err: 'エラー', ddns_off_state: '使っていません',
-  ddns_hint: 'MyDNS を使っている場合や、固定のグローバル IP を持っている場合は、SoftEther のダイナミック DNS は要りません。止めてもかまいません。',
+  ddns_hint: 'ダイナミック DNS(MyDNS など。「設定」の一番上)を使っている場合や、固定のグローバル IP を持っている場合は、SoftEther のダイナミック DNS は要りません。止めてもかまいません。',
   ddns_use: '使う', ddns_nouse: '使わない', ddns_name: '名前を変える(○○.softether.net の ○○ の部分)', ddns_rename: '名前を変える',
   ddns_confirm_off: 'SoftEther のダイナミック DNS を止めます。切り替えのため SoftEther を一度止めるので、つながっている端末はすべて一度切れます。続けますか?',
   ddns_confirm_on: 'SoftEther のダイナミック DNS を使うようにします。切り替えのため SoftEther を一度止めるので、つながっている端末はすべて一度切れます。続けますか?',
@@ -345,7 +371,7 @@ Object.assign(T.en, {
   need_new_ca: 'Adding this name requires a new own CA. Clients must install the new CA certificate. Recreate the CA?',
   le_ip: 'Let\'s Encrypt cannot be used with an IP address. Switch to the own CA.', bad_name: 'Invalid name',
   ddns_title: 'SoftEther dynamic DNS', ddns_name_now: 'Name', ddns_ip: 'Current IP', ddns_err: 'Error', ddns_off_state: 'Not used',
-  ddns_hint: 'If you use MyDNS or have a fixed global IP, SoftEther dynamic DNS is not needed and can be turned off.',
+  ddns_hint: 'If you use the dynamic DNS above (MyDNS etc.) or have a fixed global IP, SoftEther dynamic DNS is not needed and can be turned off.',
   ddns_use: 'Use', ddns_nouse: 'Do not use', ddns_name: 'New name (the xxx in xxx.softether.net)', ddns_rename: 'Rename',
   ddns_confirm_off: 'Turn off SoftEther dynamic DNS? SoftEther restarts, so all connected clients are disconnected once.',
   ddns_confirm_on: 'Turn on SoftEther dynamic DNS? SoftEther restarts, so all connected clients are disconnected once.',
@@ -830,12 +856,12 @@ function renderStatus() {
 
   // ③ このサーバー(共通)
   const comTiles = [];
-  const m = s.mydns;
+  const m = s.dyndns || {};
   const names = [s.fqdn].concat(s.alt_names || []).join(', ');
-  if (!m.enabled) comTiles.push(tile(t('d_name'), s.fqdn, t('mydns') + ': ' + t('mydns_off'), ''));
+  if (!m.service || m.service === 'none') comTiles.push(tile(t('d_name'), s.fqdn, t('dd_title') + ': ' + t('dd_off'), ''));
   else {
-    const ok = m.status && m.status.ok;
-    comTiles.push(tile(t('d_name'), s.fqdn, (names !== s.fqdn ? names + ' / ' : '') + 'MyDNS: ' + (ok ? t('mydns_ok') : t('mydns_ng')) +
+    const ok = m.status && m.status.ok && m.status.service === m.service;
+    comTiles.push(tile(t('d_name'), s.fqdn, (names !== s.fqdn ? names + ' / ' : '') + DD_LABEL[m.service] + ': ' + (ok ? t('dd_ok') : t('dd_ng')) +
       (m.status ? ' (' + t('mydns_last', { t: ago(m.status.time), ip: m.status.ip || '-' }) + ')' : ''), ok ? 'ok' : 'ng'));
   }
   comTiles.push(tile(t('d_net'), s.lan_ip || '-', s.uplink ? (/^wl/.test(s.uplink) ? 'Wi-Fi' : t('dev_ethernet')) + ' (' + s.uplink + ')' : '', s.lan_ip ? 'ok' : 'ng'));
@@ -1104,7 +1130,11 @@ function renderCert() {
   if (document.activeElement !== $('#names-alt')) $('#names-alt').value = (s.alt_names || []).join('\n');
   $('#names-le-note').classList.toggle('hidden', c.mode !== 'letsencrypt');
   $('#secert-on').checked = !!s.softether_cert;
-  $('#le-challenge').value = s.le_challenge || 'mydns';
+  const ddsvc = (s.dyndns || {}).service || 'none', dns01 = DD_DNS01.includes(ddsvc);
+  $('#le-opt-dns').textContent = t('le_dns_of', { s: DD_LABEL[ddsvc] === '-' ? 'DNS' : DD_LABEL[ddsvc] });
+  $('#le-opt-dns').disabled = !dns01;
+  $('#le-challenge').value = dns01 ? (s.le_challenge || 'dns') : 'http';
+  $('#le-http-note').classList.toggle('hidden', dns01);
   if (!$('#le-email').value) $('#le-email').value = s.le_email || '';
   $('#cakey-state').textContent = c.ca_key_present ? t('present') : t('absent');
   $('#cakey-dl').classList.toggle('hidden', !c.ca_key_present);
@@ -1231,19 +1261,109 @@ async function renderLicenses() {
   }
 }
 
+// ---------- ダイナミック DNS の入力欄(初期設定と「設定」で共通) ----------
+const DD_LABEL = { mydns: 'MyDNS', duckdns: 'DuckDNS', dyndns2: 'dyndns2', url: 'URL', none: '-' };
+const DD_DNS01 = ['mydns', 'duckdns'];
+const DD_PRESET = { noip: 'dynupdate.no-ip.com', dynu: 'api.dynu.com' };
+const DD_HINTS = [['mydns.jp', 'mydns', ''], ['duckdns.org', 'duckdns', ''],
+  ['.ddns.net', 'dyndns2', 'noip'], ['.hopto.org', 'dyndns2', 'noip'], ['.zapto.org', 'dyndns2', 'noip'], ['.sytes.net', 'dyndns2', 'noip'],
+  ['.myftp.org', 'dyndns2', 'noip'], ['.servebeer.com', 'dyndns2', 'noip'],
+  ['.dynu.net', 'dyndns2', 'dynu'], ['.freeddns.org', 'dyndns2', 'dynu'], ['.mywire.org', 'dyndns2', 'dynu']];
+const DD_BOX = {};
+let DD_DIRTY = false, DD_LAST = {};
+function ddGuess(fqdn) {
+  const f = (fqdn || '').toLowerCase();
+  for (const [suf, svc, pre] of DD_HINTS) if (f.endsWith(suf)) return [svc, pre];
+  return ['', ''];
+}
+function ddMount(p, box) {
+  const frag = $('#dd-tpl').content.cloneNode(true);
+  frag.querySelectorAll('[id]').forEach(x => { x.id = x.id.replace(/^X-/, p + '-'); });
+  box.append(frag);
+  DD_BOX[p] = box;
+  box.querySelectorAll('[data-t]').forEach(x => { x.textContent = t(x.dataset.t); });
+  const q = id => $('#' + p + '-' + id);
+  q('svc').addEventListener('change', () => { q('svc').dataset.touched = '1'; ddDraw(p); if (p === 'su') drawSetup(); });
+  q('d2pre').addEventListener('change', () => ddDraw(p));
+  q('v6').addEventListener('change', () => ddDraw(p));
+  if (p === 'dd') box.addEventListener('input', () => { DD_DIRTY = true; });
+  if (p === 'dd') box.addEventListener('change', () => { DD_DIRTY = true; });
+}
+function ddDraw(p) {
+  const q = id => $('#' + p + '-' + id), svc = q('svc').value;
+  DD_BOX[p].querySelectorAll('[data-svc]').forEach(x => x.classList.toggle('hidden', x.dataset.svc !== svc));
+  q('svc-hint').textContent = t('dd_h_' + svc);
+  q('d2srv-l').classList.toggle('hidden', q('d2pre').value !== 'other');
+  q('v6-l').classList.toggle('hidden', !['mydns', 'duckdns', 'url'].includes(svc));
+  q('url6-l').classList.toggle('hidden', !(svc === 'url' && q('v6').checked));
+  if (p === 'dd') {
+    const d = DD_LAST, have = { mydns: d.mydns_has_password, duckdns: d.duckdns_has_token, dyndns2: d.dyndns2_has_password, url: d.url4_set };
+    $('#dd-secret-hint').classList.toggle('hidden', !have[svc]);
+  }
+}
+function ddHave() {
+  const d = DD_LAST;
+  return { mydns: d.mydns_has_password, duckdns: d.duckdns_has_token, dyndns2: d.dyndns2_has_password, url: d.url4_set };
+}
+function ddSetServer(p, host) {
+  const pre = Object.keys(DD_PRESET).find(k => DD_PRESET[k] === host);
+  $('#' + p + '-d2pre').value = pre || (host ? 'other' : 'noip');
+  if (!pre) $('#' + p + '-d2srv').value = host || '';
+}
+function ddRead(p) {
+  const q = id => $('#' + p + '-' + id), pre = q('d2pre').value;
+  return { service: q('svc').value, ipv6: q('v6').checked,
+    mydns_id: q('mdid').value.trim(), mydns_password: q('mdpw').value,
+    duckdns_token: q('dktok').value.trim(),
+    dyndns2_server: pre === 'other' ? q('d2srv').value.trim() : DD_PRESET[pre],
+    dyndns2_user: q('d2user').value.trim(), dyndns2_password: q('d2pw').value,
+    url4: q('url4').value.trim(), url6: q('url6').value.trim() };
+}
+// 足りないものがあればエラーの文言を返す(have: 保存済みの秘密の値がある項目)
+function ddCheck(r, fqdn, have) {
+  have = have || {};
+  if (r.service === 'mydns' && (!r.mydns_id || !(r.mydns_password || have.mydns))) return t('su_need_dd');
+  if (r.service === 'duckdns') {
+    if (!/\.duckdns\.org$/.test(fqdn)) return t('duck_name');
+    if (!(r.duckdns_token || have.duckdns)) return t('su_need_dd');
+  }
+  if (r.service === 'dyndns2' && (!r.dyndns2_server || !r.dyndns2_user || !(r.dyndns2_password || have.dyndns2))) return t('su_need_dd');
+  if (r.service === 'url') {
+    if (!(r.url4 || have.url)) return t('su_need_dd');
+    if ([r.url4, r.url6].some(u => u && !/^https?:\/\//.test(u))) return t('bad_url');
+  }
+  return '';
+}
+function ddFill(d) {
+  const q = id => $('#dd-' + id);
+  DD_LAST = d;
+  if (!DD_DIRTY) {
+    q('svc').value = d.service || 'none';
+    q('mdid').value = d.mydns_id || '';
+    q('d2user').value = d.dyndns2_user || '';
+    ddSetServer('dd', d.dyndns2_server || '');
+    q('v6').checked = !!d.ipv6;
+  }
+  // 保存済みのパスワード・トークンは「入力済み」と出す(値そのものは画面に来ない)
+  q('mdpw').placeholder = d.mydns_has_password ? t('secret_set') : '';
+  q('dktok').placeholder = d.duckdns_has_token ? t('secret_set') : '';
+  q('d2pw').placeholder = d.dyndns2_has_password ? t('secret_set') : '';
+  q('url4').placeholder = d.url4_mask || 'https://example.com/update?token=...&ip={ip}';
+  q('url6').placeholder = d.url6_mask || 'https://example.com/update?token=...&ipv6={ipv6}';
+  const st = d.status;
+  $('#md-state').textContent = st && d.service !== 'none' ? t('mydns_last', { t: fmtDate(st.time), ip: st.ip || '-' }) + ' — ' + (st.ok ? 'OK' : 'NG') : '';
+  $('#md-now').classList.toggle('hidden', d.service === 'none');
+  ddDraw('dd');
+}
+ddMount('su', $('#su-dd'));
+ddMount('dd', $('#dd-box'));
+
 // ---------- 設定 ----------
 function renderSettings() {
   const s = STATE; if (!s) return;
-  const m = s.mydns;
-  $('#md-en').checked = !!m.enabled;
-  if (document.activeElement !== $('#md-id')) $('#md-id').value = m.master_id || '';
-  $('#md-v6').checked = !!m.ipv6;
-  $('#md-state').textContent = m.status ? t('mydns_last', { t: fmtDate(m.status.time), ip: m.status.ip || '-' }) + ' — ' + (m.status.ok ? 'OK' : 'NG') : '';
+  ddFill(s.dyndns || {});
   if (document.activeElement !== $('#dns')) $('#dns').value = (s.dns || []).join(', ');
   $('#dns-hint').textContent = t('dns_hint', { d: (s.dhcp_dns || []).join(', ') || '-' });
-  // 保存済みのパスワードは「入力済み」と出す(値そのものは画面に来ない)
-  $('#md-pw').placeholder = m.has_password ? t('secret_set') : '';
-  $('#md-pw-hint').classList.toggle('hidden', !m.has_password);
   renderDdns(s.ddns || {});
   if (s.mode === 'add' && !ENV_LOADED) {
     ENV_LOADED = true;
@@ -1268,13 +1388,16 @@ function renderSettings() {
   if (s.tap_subnet) add(t('tap'), s.tap_subnet);
 }
 $('#md-save').addEventListener('click', async () => {
+  const r = ddRead('dd'), bad = ddCheck(r, (STATE && STATE.fqdn) || '', ddHave());
+  if (bad) return toast(bad, true);
   try {
-    await api('settings', { mydns: { enabled: $('#md-en').checked, master_id: $('#md-id').value, password: $('#md-pw').value, ipv6: $('#md-v6').checked } });
-    $('#md-pw').value = ''; toast(t('saved')); loadState();
+    await api('settings', { dyndns: r });
+    ['mdpw', 'dktok', 'd2pw', 'url4', 'url6'].forEach(k => { $('#dd-' + k).value = ''; });
+    DD_DIRTY = false; toast(t('saved')); loadState();
   } catch (e) { toast(e.message, true); }
 });
 $('#md-now').addEventListener('click', async () => {
-  try { const r = await api('mydns', {}); toast(r.status && r.status.ok ? t('done') : t('mydns_ng'), !(r.status && r.status.ok)); loadState(); } catch (e) { toast(e.message, true); }
+  try { const r = await api('mydns', {}); toast(r.status && r.status.ok ? t('done') : t('dd_ng'), !(r.status && r.status.ok)); loadState(); } catch (e) { toast(e.message, true); }
 });
 $('#set-save').addEventListener('click', async () => {
   try { await api('settings', { dns: $('#dns').value, web_allow: $('#web-allow').value, term_enabled: $('#term-en').checked, term_user: $('#term-user').value }); toast(t('saved')); loadState(); } catch (e) { toast(e.message, true); }
@@ -1918,20 +2041,28 @@ function fillSetupForm() {
   drawSetup();
 }
 function drawSetup() {
-  $('#su-mydns-box').classList.toggle('hidden', !$('#su-mydns').checked);
   const ip = /^[0-9.]+$/.test($('#su-fqdn').value.trim());
+  $('#su-dd').classList.toggle('hidden', ip);
+  ddDraw('su');
+  const svc = $('#su-svc').value, dns01 = !ip && DD_DNS01.includes(svc);
+  $('#su-le-dns-t').textContent = t('le_dns_of', { s: DD_LABEL[svc] });
+  $('#su-le-dns-l').classList.toggle('hidden', !dns01);
+  $('#su-le-http-note').classList.toggle('hidden', dns01);
   if (ip && SU.cert !== 'ownca') { SU.cert = 'ownca'; SU.sw.set('ownca', true); }
   $('#su-le').classList.toggle('hidden', SU.cert !== 'letsencrypt');
   $('#su-lan-box').classList.toggle('hidden', !$('#su-lan').checked);
   $('#su-pool2-l').classList.toggle('hidden', $('#su-lan').checked);
 }
-['#su-mydns', '#su-lan'].forEach(x => $(x).addEventListener('change', drawSetup));
+['#su-lan'].forEach(x => $(x).addEventListener('change', drawSetup));
 $('#su-fqdn').addEventListener('input', () => {
   const v = $('#su-fqdn').value.trim().toLowerCase();
-  if (v.endsWith('mydns.jp') && !$('#su-mydns').dataset.touched) $('#su-mydns').checked = true;
+  const [svc, pre] = ddGuess(v);
+  if (svc && !$('#su-svc').dataset.touched) {
+    $('#su-svc').value = svc;
+    if (pre) $('#su-d2pre').value = pre;
+  }
   drawSetup();
 });
-$('#su-mydns').addEventListener('click', () => { $('#su-mydns').dataset.touched = '1'; });
 $('#su-probe').addEventListener('click', async () => {
   try {
     const r = await setupApi('probe', { admin_password: $('#su-oldpw').value });
@@ -1951,13 +2082,18 @@ $('#su-probe').addEventListener('click', async () => {
 $('#su-form').addEventListener('submit', async ev => {
   ev.preventDefault();
   const i = SU.info, err = $('#su-err'); err.textContent = '';
-  const a = { fqdn: $('#su-fqdn').value.trim().toLowerCase(), mydns: $('#su-mydns').checked, cert: SU.cert,
+  const a = { fqdn: $('#su-fqdn').value.trim().toLowerCase(), cert: SU.cert,
     dns: $('#su-dns').value, first_user: $('#su-user').value.trim(), first_password: $('#su-upw').value };
-  if (a.mydns) {
-    a.mydns_id = $('#su-mdid').value.trim(); a.mydns_password = $('#su-mdpw').value;
-    if (!a.mydns_id || !a.mydns_password) return (err.textContent = t('su_need_mydns'));
-  }
-  if (a.cert === 'letsencrypt') { a.le_mydns = $('#su-le-mydns').checked && a.mydns; a.le_email = $('#su-le-email').value.trim(); }
+  const dd = ddRead('su');
+  if (/^[0-9.]+$/.test(a.fqdn)) dd.service = 'none';
+  const ddErr = ddCheck(dd, a.fqdn);
+  if (ddErr) return (err.textContent = ddErr);
+  Object.assign(a, { ddns_service: dd.service, mydns: dd.service === 'mydns', ddns_ipv6: dd.ipv6 });
+  if (dd.service === 'mydns') Object.assign(a, { mydns_id: dd.mydns_id, mydns_password: dd.mydns_password });
+  if (dd.service === 'duckdns') a.duckdns_token = dd.duckdns_token;
+  if (dd.service === 'dyndns2') Object.assign(a, { dyndns2_server: dd.dyndns2_server, dyndns2_user: dd.dyndns2_user, dyndns2_password: dd.dyndns2_password });
+  if (dd.service === 'url') Object.assign(a, { ddns_url: dd.url4, ddns_url6: dd.ipv6 ? dd.url6 : '' });
+  if (a.cert === 'letsencrypt') { a.le_dns = $('#su-le-dns').checked && DD_DNS01.includes(dd.service); a.le_email = $('#su-le-email').value.trim(); }
   if (i.mode === 'new') {
     if (i.has_password) {
       if (!$('#su-pw').value) return (err.textContent = t('su_need_pw'));

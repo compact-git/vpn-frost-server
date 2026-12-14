@@ -16,7 +16,7 @@ from . import config as C
 from . import ddns
 from . import envread
 from . import dhcpdns
-from . import mydns
+from . import dyndns
 from . import net
 from . import profiles
 from . import softether as S
@@ -138,6 +138,10 @@ def reapply(cfg):
             print("証明書を置けませんでした / Could not place certificates: %s" % e, file=sys.stderr)
     apply(cfg)
     enable_units(cfg)
+    try:
+        certs.le_renewal_sync(cfg)
+    except Exception:  # noqa
+        pass
     if not cfg.get("vpn"):
         return      # 方式がまだ決まっていない(初期設定の前)ときは触らない
     try:
@@ -163,6 +167,66 @@ def find_rpc_port(cfg):
             if "auth" in str(e):
                 return p
     return None
+
+
+def _setup_ddns(cfg, fixed_ip):
+    """ダイナミック DNS を選ぶ(MyDNS.jp がおすすめ)。答えファイルの前の版のキー(mydns など)も読む。"""
+    d, m = dyndns.settings(cfg), cfg["mydns"]
+    if fixed_ip:
+        print("固定の IP アドレスなので、ダイナミック DNS は使いません。証明書は自前CA で作ります。")
+        d["service"] = "none"
+        dyndns.apply_settings(cfg, d)
+        return
+    svc = _ans("ddns_service")
+    if svc is None and _ans("mydns") is not None:            # 前の版の答え(MyDNS を使う/使わない)
+        svc = "mydns" if _ask_yes("mydns", "") else "none"
+    if svc is None:
+        guess, _p = dyndns.guess(cfg["fqdn"])
+        cur = d["service"] if d["service"] != "none" or cfg.get("ddns") else (guess or "none")
+        if ANSWERS:
+            svc = cur
+        else:
+            print("\nダイナミック DNS / Dynamic DNS(このサーバーのグローバル IP を、名前のサービスに知らせます):")
+            nums = {"1": "mydns", "2": "duckdns", "3": "dyndns2", "4": "url", "5": "none"}
+            for k, v in nums.items():
+                print("  %s) %s" % (k, dyndns.LABELS_LONG[v]))
+            back = {v: k for k, v in nums.items()}
+            a = _tty_input("番号 / Number", back.get(cur, "1"))
+            svc = nums.get(a, a)
+    if svc not in dyndns.SERVICES:
+        sys.exit("ダイナミック DNS の種類が正しくありません / Invalid DDNS service: %s" % svc)
+    d["service"] = svc
+
+    def secret(key, prompt, cur):
+        v = _ans(key)
+        if v is not None or ANSWERS:
+            return v or cur
+        return _tty_pass(prompt) or cur
+
+    if svc == "mydns":
+        m["master_id"] = _ask("mydns_id", "MyDNS のマスターID / MyDNS master ID", m.get("master_id", ""))
+        m["password"] = secret("mydns_password", "MyDNS のパスワード / MyDNS password", m.get("password", ""))
+    elif svc == "duckdns":
+        if not dyndns.duck_domain(cfg):
+            sys.exit("DuckDNS のときは、サーバーのアドレスを 〇〇.duckdns.org にしてください / Use a *.duckdns.org name")
+        d["duckdns_token"] = secret("duckdns_token", "DuckDNS のトークン / DuckDNS token", d["duckdns_token"])
+    elif svc == "dyndns2":
+        _g, preset = dyndns.guess(cfg["fqdn"])
+        default = dyndns.DYNDNS2_PRESETS.get(preset) or d["dyndns2_server"]
+        srv = _ask("dyndns2_server", "更新サーバー(例: dynupdate.no-ip.com / api.dynu.com)/ Update server", default)
+        d["dyndns2_server"] = dyndns.DYNDNS2_PRESETS.get(srv, srv).strip()
+        d["dyndns2_user"] = _ask("dyndns2_user", "ユーザー名 / User name", d["dyndns2_user"])
+        d["dyndns2_password"] = secret("dyndns2_password", "パスワード(サービスによっては更新用のキー)/ Password", d["dyndns2_password"])
+    elif svc == "url":
+        if not ANSWERS:
+            print("サービスが案内している「更新用の URL」を貼り付けてください。{ip} を書くと、そこにグローバル IP が入ります。")
+        d["url4"] = _ask("ddns_url", "更新用の URL / Update URL", d["url4"]).strip()
+        d["url6"] = _ask("ddns_url6", "IPv6 用の更新 URL(任意)/ IPv6 update URL (optional)", d["url6"]).strip()
+    if svc in ("mydns", "duckdns", "url"):
+        d["ipv6"] = _ask_yes("ddns_ipv6", "IPv6 も通知しますか / Also notify IPv6?", bool(d.get("ipv6"))) if svc != "url" else bool(d["url6"])
+    dyndns.apply_settings(cfg, d)
+    if svc != "none" and not dyndns.configured(cfg):
+        print("※ ダイナミック DNS の設定が足りません。あとで管理画面の「設定」で入れてください。")
 
 
 def setup(args):
@@ -294,17 +358,8 @@ def setup(args):
     if not fixed_ip and not re.match(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$", cfg["fqdn"]):
         sys.exit("名前が正しくありません / Invalid host name")
     cfg["alt_names"] = [se_ddns] if se_ddns and se_ddns != cfg["fqdn"] else []
-    m = cfg["mydns"]
-    if fixed_ip:
-        print("固定の IP アドレスなので、MyDNS は使いません。証明書は自前CA で作ります。")
-        m["enabled"] = False
-    elif _ask_yes("mydns", "MyDNS で IP を通知しますか / Use MyDNS IP notification?", cfg["fqdn"].endswith("mydns.jp") or m.get("enabled")):
-        m["enabled"] = True
-        m["master_id"] = _ask("mydns_id", "MyDNS のマスターID / MyDNS master ID", m.get("master_id", ""))
-        m["password"] = (_ans("mydns_password") if (_ans("mydns_password") is not None or ANSWERS)
-                         else _tty_pass("MyDNS のパスワード / MyDNS password")) or m.get("password", "")
-    else:
-        m["enabled"] = False
+    _setup_ddns(cfg, fixed_ip)
+    d = dyndns.settings(cfg)
 
     # 証明書
     if fixed_ip:
@@ -316,7 +371,15 @@ def setup(args):
         c = _ask("cert", "番号 / Number", "2" if cfg["cert_mode"] == "letsencrypt" else "1")
         cfg["cert_mode"] = "letsencrypt" if c in ("2", "letsencrypt") else "ownca"
     if cfg["cert_mode"] == "letsencrypt":
-        cfg["le_challenge"] = "mydns" if m["enabled"] and _ask_yes("le_mydns", "MyDNS の DNS 認証を使いますか / Use MyDNS DNS-01?") else "http"
+        if d["service"] in dyndns.DNS01:
+            le_dns = _ans("le_dns")
+            name = dyndns.LABELS[d["service"]]
+            use = _ask_yes("le_dns" if le_dns is not None else "le_mydns",
+                           "%s の DNS 認証を使いますか(80番ポート不要)/ Use %s DNS-01?" % (name, name))
+            cfg["le_challenge"] = "dns" if use else "http"
+        else:
+            print("Let's Encrypt は 80 番ポートで認証します(ルーターで TCP 80 をこのサーバーへ転送してください)。")
+            cfg["le_challenge"] = "http"
         cfg["le_email"] = _ask("le_email", "メールアドレス(任意)/ E-mail (optional)", cfg.get("le_email", ""))
 
     # 端末に配る DNS: 初期値は LAN の DHCP サーバー(ふつうはルーター)が配っている DNS
@@ -325,9 +388,10 @@ def setup(args):
     cfg["dns"] = [d.strip() for d in dns.split(",") if d.strip()] or dhcpdns.lookup(use_cache=False)
     C.save(cfg)
 
-    if m["enabled"]:
-        st = mydns.notify(cfg, force=True)
-        print("MyDNS: %s" % ("OK" if st and st.get("ok") else "失敗 / failed %s" % (st or {}).get("results")))
+    if d["service"] != "none" and dyndns.configured(cfg):
+        st = dyndns.notify(cfg, force=True)
+        print("%s: %s" % (dyndns.LABELS[d["service"]],
+                          "OK" if st and st.get("ok") else "失敗 / failed %s" % (st or {}).get("results")))
 
     print("\n証明書を用意しています / Preparing certificates ...")
     try:
@@ -451,6 +515,7 @@ def print_summary(cfg):
 def cmd_status(args):
     cfg = C.load()
     out = {"version": __version__, "mode": cfg["mode"], "hub": cfg["hub"], "fqdn": cfg["fqdn"],
+           "ddns": dyndns.public_view(cfg),
            "cert": certs.info(cfg), "status": C.load_status(), "ikev2_sessions": W.list_sas()}
     print(json.dumps(out, ensure_ascii=False, indent=2))
 
@@ -553,12 +618,12 @@ def cmd_cert(args):
 def cmd_mydns(args):
     cfg = C.load()
     if args.action == "notify":
-        st = mydns.notify(cfg, force=args.force)
+        st = dyndns.notify(cfg, force=args.force)
         print(json.dumps(st, ensure_ascii=False))
     elif args.action == "acme-auth":
-        mydns.acme("REGIST")
+        dyndns.acme("REGIST")
     elif args.action == "acme-cleanup":
-        mydns.acme("DELETE")
+        dyndns.acme("DELETE")
 
 
 def main(argv=None):
@@ -597,11 +662,12 @@ def main(argv=None):
     c.add_argument("action", choices=["status", "switch", "renew", "deploy", "export-ca-key", "remove-ca-key",
                                       "import-ca-key"])
     c.add_argument("mode", nargs="?", choices=["ownca", "letsencrypt"])
-    c.add_argument("--challenge", choices=["mydns", "http"])
+    c.add_argument("--challenge", choices=["dns", "mydns", "http"])
     c.add_argument("--job", action="store_true", help=argparse.SUPPRESS)
-    m = sub.add_parser("mydns")
-    m.add_argument("action", choices=["notify", "acme-auth", "acme-cleanup"])
-    m.add_argument("--force", action="store_true")
+    for name in ("mydns", "ddns"):        # mydns は前の版からの名前(タイマー・certbot の更新設定が使う)
+        m = sub.add_parser(name)
+        m.add_argument("action", choices=["notify", "acme-auth", "acme-cleanup"])
+        m.add_argument("--force", action="store_true")
     up = sub.add_parser("upnp")
     up.add_argument("action", choices=["add", "remove", "check"])
     a = p.parse_args(argv)
@@ -638,7 +704,7 @@ def main(argv=None):
         cmd_profile(a)
     elif a.cmd == "cert":
         cmd_cert(a)
-    elif a.cmd == "mydns":
+    elif a.cmd in ("mydns", "ddns"):
         cmd_mydns(a)
     elif a.cmd == "upnp":
         from . import upnp

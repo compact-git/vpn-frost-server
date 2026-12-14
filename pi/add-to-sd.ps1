@@ -104,14 +104,24 @@ do {
     $okName = ($fqdn -match '^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$') -or ($fqdn -match '^(\d{1,3}\.){3}\d{1,3}$')
     if (-not $okName) { Warn 'アドレスが正しくありません' }
 } until ($okName)
-$useMydns = $false; $mydnsId = ''; $mydnsPw = ''
+$ddns = 'none'; $mydnsId = ''; $mydnsPw = ''; $duckToken = ''
+$isIp = $fqdn -match '^(\d{1,3}\.){3}\d{1,3}$'
 if ($fqdn.EndsWith('mydns.jp')) {
     Note '同じ名前を、ほかの機械(今の VPN サーバーなど)がすでに MyDNS に通知している場合は n にしてください'
-    $useMydns = AskYes 'このサーバーから MyDNS に IP を通知しますか' $false
-    if ($useMydns) {
+    if (AskYes 'このサーバーから MyDNS に IP を通知しますか' $false) {
+        $ddns = 'mydns'
         $mydnsId = Ask 'MyDNS のマスターID'
         $mydnsPw = Plain (Read-Host '  MyDNS のパスワード' -AsSecureString)
     }
+} elseif ($fqdn.EndsWith('.duckdns.org')) {
+    Note '同じ名前を、ほかの機械(今の VPN サーバーなど)がすでに DuckDNS に通知している場合は n にしてください'
+    if (AskYes 'このサーバーから DuckDNS に IP を通知しますか' $false) {
+        $ddns = 'duckdns'
+        Note 'トークンは、DuckDNS にログインすると画面の上に出ます'
+        $duckToken = (Plain (Read-Host '  DuckDNS のトークン' -AsSecureString)).Trim()
+    }
+} elseif (-not $isIp) {
+    Note 'No-IP・Dynu などのダイナミック DNS は、セットアップのあとで管理画面の「設定」→「ダイナミック DNS」で設定できます'
 }
 Head '最初のユーザー(VPN に接続するとき使う)'
 do {
@@ -126,8 +136,8 @@ Head 'SD カードに書き込んでいます'
 $dir = Join-Path $drive 'vfse'
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
 $answers = [ordered]@{
-    admin_password = $admin; hub = 'VPN'; fqdn = $fqdn; mydns = $useMydns
-    mydns_id = $mydnsId; mydns_password = $mydnsPw; cert = 'ownca'
+    admin_password = $admin; hub = 'VPN'; fqdn = $fqdn; ddns_service = $ddns; mydns = ($ddns -eq 'mydns')
+    mydns_id = $mydnsId; mydns_password = $mydnsPw; duckdns_token = $duckToken; cert = 'ownca'
     first_user = $firstUser; first_password = $firstPw
 }
 WriteText (Join-Path $dir 'answers.json') ($answers | ConvertTo-Json)

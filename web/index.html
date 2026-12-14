@@ -73,15 +73,12 @@
       <h3 data-t="names_title"></h3>
       <label><span data-t="su_fqdn"></span><input id="su-fqdn" autocapitalize="off" spellcheck="false" placeholder="myvpn.mydns.jp"></label>
       <p class="hint" data-t="su_fqdn_hint"></p>
-      <label class="check"><input type="checkbox" id="su-mydns"><span data-t="mydns_enable"></span></label>
-      <div id="su-mydns-box" class="form hidden">
-        <label><span data-t="mydns_id"></span><input id="su-mdid" autocomplete="username"></label>
-        <label><span data-t="mydns_pw"></span><input id="su-mdpw" type="password" autocomplete="new-password"></label>
-      </div>
+      <div id="su-dd" class="form"></div>
       <h3 data-t="cert"></h3>
       <div id="su-cert-sw"></div>
       <div id="su-le" class="form hidden">
-        <label class="check"><input type="checkbox" id="su-le-mydns" checked><span data-t="le_mydns"></span></label>
+        <label class="check" id="su-le-dns-l"><input type="checkbox" id="su-le-dns" checked><span id="su-le-dns-t"></span></label>
+        <p class="hint hidden" id="su-le-http-note" data-t="le_http_only"></p>
         <label><span data-t="le_email"></span><input id="su-le-email" type="email"></label>
       </div>
       <h3 data-t="rg_title"></h3>
@@ -362,10 +359,11 @@
         <div id="le-opts" class="hidden form">
           <label><span data-t="le_challenge"></span>
             <select id="le-challenge">
-              <option value="mydns" data-t="le_mydns"></option>
+              <option value="dns" id="le-opt-dns"></option>
               <option value="http" data-t="le_http"></option>
             </select>
           </label>
+          <p class="hint hidden" id="le-http-note" data-t="le_http_only"></p>
           <label><span data-t="le_email"></span><input id="le-email" type="email" autocomplete="email"></label>
         </div>
         <button class="primary" id="cert-apply" data-t="apply"></button>
@@ -397,12 +395,10 @@
     <!-- 設定 -->
     <section id="tab-settings" class="tab hidden">
       <div class="panel glass form">
-        <h3>MyDNS</h3>
-        <label class="check"><input type="checkbox" id="md-en"><span data-t="mydns_enable"></span></label>
-        <label><span data-t="mydns_id"></span><input id="md-id" autocomplete="username"></label>
-        <label><span data-t="mydns_pw"></span><input id="md-pw" type="password" autocomplete="new-password"></label>
-        <p class="hint hidden" id="md-pw-hint" data-t="secret_keep"></p>
-        <label class="check"><input type="checkbox" id="md-v6"><span data-t="mydns_v6"></span></label>
+        <h3 data-t="dd_title"></h3>
+        <p class="hint" data-t="dd_hint"></p>
+        <div id="dd-box" class="form"></div>
+        <p class="hint hidden" id="dd-secret-hint" data-t="secret_keep"></p>
         <p id="md-state" class="sub"></p>
         <div class="row left">
           <button class="primary small" id="md-save" data-t="save"></button>
@@ -500,5 +496,42 @@
   </div>
 </div>
 <div id="toast" class="toast hidden"></div>
+  <!-- ダイナミック DNS の入力欄(初期設定と「設定」で共通。id の X- を置き換えて使う) -->
+  <template id="dd-tpl">
+    <label><span data-t="dd_service"></span>
+      <select id="X-svc">
+        <option value="mydns" data-t="dd_s_mydns"></option>
+        <option value="duckdns" data-t="dd_s_duckdns"></option>
+        <option value="dyndns2" data-t="dd_s_dyndns2"></option>
+        <option value="url" data-t="dd_s_url"></option>
+        <option value="none" data-t="dd_s_none"></option>
+      </select>
+    </label>
+    <p class="hint" id="X-svc-hint"></p>
+    <div class="form hidden" data-svc="mydns">
+      <label><span data-t="mydns_id"></span><input id="X-mdid" autocomplete="username" spellcheck="false"></label>
+      <label><span data-t="mydns_pw"></span><input id="X-mdpw" type="password" autocomplete="new-password"></label>
+    </div>
+    <div class="form hidden" data-svc="duckdns">
+      <label><span data-t="dd_token"></span><input id="X-dktok" type="password" autocomplete="off" spellcheck="false"></label>
+    </div>
+    <div class="form hidden" data-svc="dyndns2">
+      <label><span data-t="dd_server"></span>
+        <select id="X-d2pre">
+          <option value="noip">No-IP (dynupdate.no-ip.com)</option>
+          <option value="dynu">Dynu (api.dynu.com)</option>
+          <option value="other" data-t="dd_other"></option>
+        </select>
+      </label>
+      <label class="hidden" id="X-d2srv-l"><span data-t="dd_server_host"></span><input id="X-d2srv" spellcheck="false" placeholder="members.example.com"></label>
+      <label><span data-t="dd_user"></span><input id="X-d2user" autocomplete="username" spellcheck="false"></label>
+      <label><span data-t="dd_pass"></span><input id="X-d2pw" type="password" autocomplete="new-password"></label>
+    </div>
+    <div class="form hidden" data-svc="url">
+      <label><span data-t="dd_url4"></span><input id="X-url4" spellcheck="false" placeholder="https://example.com/update?token=...&amp;ip={ip}"></label>
+      <label class="hidden" id="X-url6-l"><span data-t="dd_url6"></span><input id="X-url6" spellcheck="false" placeholder="https://example.com/update?token=...&amp;ipv6={ipv6}"></label>
+    </div>
+    <label class="check hidden" id="X-v6-l"><input type="checkbox" id="X-v6"><span data-t="mydns_v6"></span></label>
+  </template>
 </body>
 </html>
