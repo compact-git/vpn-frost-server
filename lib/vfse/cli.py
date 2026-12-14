@@ -22,6 +22,7 @@ from . import profiles
 from . import softether as S
 from . import strongswan as W
 from . import sync
+from . import users
 from . import vpnmode
 from . import watchdog
 
@@ -461,8 +462,23 @@ def cmd_user(args):
         for u in se.users(cfg["hub"]):
             print("%-24s %s" % (u["Name_str"], u.get("Realname_utf", "")))
     elif args.action == "add":
-        se.create_user(cfg["hub"], args.name, args.password or _new_password("パスワード / Password"))
+        exp, err = users.parse_expires(args.expires or "")
+        if err:
+            sys.exit(users.REASONS[err].replace("登録をスキップしました", "登録できません"))
+        se.create_user(cfg["hub"], args.name, args.password or _new_password("パスワード / Password"), expires=exp)
         sync.run(cfg)
+    elif args.action == "import":
+        # まとめて登録: vfse user import ファイル.csv(列: ユーザー名, パスワード, 表示名, メモ, 有効期限)
+        if not args.name:
+            sys.exit("CSV ファイルを指定してください / Give a CSV file")
+        with open(args.name, "rb") as f:
+            rows = users.parse_csv(users.decode(f.read()))
+        res = users.import_rows(se, cfg["hub"], rows)
+        if res["added"]:
+            sync.run(cfg)
+        print("登録しました: %d 人 / Added: %d" % (len(res["added"]), len(res["added"])))
+        for s_ in res["skipped"]:
+            print(s_["message"])
     elif args.action == "passwd":
         se.set_user(cfg["hub"], args.name, password=args.password or _new_password("パスワード / Password"))
         sync.run(cfg)
@@ -568,9 +584,10 @@ def main(argv=None):
     w = sub.add_parser("web")
     w.add_argument("--port", type=int)
     u = sub.add_parser("user")
-    u.add_argument("action", choices=["list", "add", "passwd", "del"])
-    u.add_argument("name", nargs="?")
+    u.add_argument("action", choices=["list", "add", "passwd", "del", "import"])
+    u.add_argument("name", nargs="?", help="ユーザー名(import のときは CSV ファイル)")
     u.add_argument("--password")
+    u.add_argument("--expires", help="有効期限 yyyymmdd(空なら無期限)")
     pr = sub.add_parser("profile")
     pr.add_argument("user")
     pr.add_argument("os", choices=["ios", "mac", "windows", "android", "linux"])

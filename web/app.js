@@ -485,6 +485,24 @@ Object.assign(T.ja, {
   lic_tm: 'SoftEther は SoftEther Corporation、Raspberry Pi は Raspberry Pi Ltd、Windows は Microsoft Corporation、iPhone・iPad・Mac は Apple Inc.、Android は Google LLC の商標または登録商標です。',
   theme_standard: '色: 標準', theme_light: '色: ライト', theme_dark: '色: ダーク',
   theme_hint: '押すたびに、画面の色が 標準 → ライト → ダーク と変わります(このブラウザに覚えます)',
+  bulk_add: 'まとめて登録', sel_all: 'すべて選ぶ', del_sel: '選んだ {n} 人を削除',
+  confirm_del_sel: '選んだ {n} 人を削除します。元に戻せません。よろしいですか?\n{u}', deleted_n: '{n} 人を削除しました。', del_failed: '削除できなかったユーザー: {u}',
+  expires_opt: '有効期限(空欄なら無期限)', exp_until: '{d} まで',
+  bulk_hint: 'CSV ファイルを選ぶか、Excel やメモ帳の表を下の欄に貼り付けて「取り込む」を押します。列の並びは「ユーザー名・パスワード・表示名・メモ・有効期限」です(1 行目の見出しはあってもなくてもかまいません)。',
+  bulk_r_name: 'ユーザー名: 半角の英数字と . _ @ - だけ(63 文字まで)。大文字と小文字は同じユーザーとみなします',
+  bulk_r_pw: 'パスワード: 8 文字以上。空欄の行は登録しません',
+  bulk_r_text: '表示名・メモ: 空欄でもかまいません。スペース(全角・半角)も使えます(前後のスペースは取り除きます)。カンマや改行を入れるときは、その欄をダブルクォーテーションで囲みます',
+  bulk_r_exp: '有効期限: 期限を付けるときだけ yyyymmdd で書きます(例: 20271231 → 2027 年 12 月 31 日の終わりまで)。2027-12-31 や 2027/12/31 でも読みます。空欄は無期限',
+  bulk_r_excel: 'Excel: 数字だけのパスワードは、先頭の 0 が消えることがあります(その列を「文字列」にしてから入れてください)。UTF-8 と Shift_JIS のどちらで保存した CSV も読めます',
+  bulk_template: 'ひな形(CSV)をダウンロード', bulk_file: 'CSV ファイル', bulk_paste: 'または、表を貼り付け', bulk_run: '取り込む',
+  bulk_empty: 'CSV ファイルを選ぶか、表を貼り付けてください', bulk_big: 'ファイルが大きすぎます(2MB まで)',
+  bulk_done: '取り込みが終わりました。登録: {n} 人 / スキップ: {s} 行',
+  bulk_ask: 'スキップした行を CSV に出力しますか? 出力しない場合、この一覧は保存されずに消えます。',
+  bulk_csv: 'CSV に出力する', bulk_discard: '出力しない', bulk_discarded: 'スキップした行の一覧を消しました',
+  col_name: 'ユーザー名', col_pw: 'パスワード', col_real: '表示名', col_note: 'メモ', col_exp: '有効期限', col_line: '行', col_reason: 'スキップの理由',
+  tpl_c1: '# VPN Frost SE ユーザーのまとめて登録のひな形(「#」で始まる行は説明です。取り込むときは読み飛ばします。消してもかまいません)',
+  tpl_ex1_real: '田中 太郎', tpl_ex1_note: '営業部', tpl_ex2_real: '鈴木 花子', tpl_ex2_note: '期間限定の利用',
+  bad_expires: '有効期限の書き方が正しくありません(例: 20271231)', expired: '有効期限が過ぎています',
   use_short: '使う', no_addr: 'アドレスなし', nic_count: '{n} 個', nic_none: '使える有線 LAN・Wi-Fi のアダプターが見つかりません。',
   sec_ip: 'IP アドレス(DHCP / 固定 IP)', sec_info: '詳しい情報',
   mfs_net_title: 'Multi Frost Server の設定を優先しています。',
@@ -526,6 +544,24 @@ Object.assign(T.en, {
   lic_tm: 'SoftEther is a trademark of SoftEther Corporation; Raspberry Pi of Raspberry Pi Ltd; Windows of Microsoft Corporation; iPhone, iPad and Mac of Apple Inc.; Android of Google LLC.',
   theme_standard: 'Theme: Standard', theme_light: 'Theme: Light', theme_dark: 'Theme: Dark',
   theme_hint: 'Each press switches Standard → Light → Dark (remembered in this browser)',
+  bulk_add: 'Bulk add', sel_all: 'Select all', del_sel: 'Delete {n} selected',
+  confirm_del_sel: 'Delete {n} selected users? This cannot be undone.\n{u}', deleted_n: 'Deleted {n} users.', del_failed: 'Could not delete: {u}',
+  expires_opt: 'Expires (empty = never)', exp_until: 'until {d}',
+  bulk_hint: 'Choose a CSV file, or paste a table from Excel or a text editor below, then press "Import". Columns: user name, password, display name, note, expires (a header row is optional).',
+  bulk_r_name: 'User name: ASCII letters, digits and . _ @ - only (up to 63). Upper and lower case are the same user',
+  bulk_r_pw: 'Password: 8 characters or more. Rows with no password are skipped',
+  bulk_r_text: 'Display name / note: may be empty and may contain spaces (leading and trailing spaces are removed). Quote the cell to include commas or line breaks',
+  bulk_r_exp: 'Expires: only when needed, as yyyymmdd (e.g. 20271231 = until the end of Dec 31, 2027). 2027-12-31 and 2027/12/31 also work. Empty = never',
+  bulk_r_excel: 'Excel: leading zeros of all-digit passwords may be lost (format the column as Text). CSV saved as UTF-8 or Shift_JIS both work',
+  bulk_template: 'Download template (CSV)', bulk_file: 'CSV file', bulk_paste: 'Or paste a table', bulk_run: 'Import',
+  bulk_empty: 'Choose a CSV file or paste a table', bulk_big: 'The file is too large (2 MB max)',
+  bulk_done: 'Import finished. Added: {n} / Skipped: {s} rows',
+  bulk_ask: 'Export the skipped rows as CSV? If not, this list is discarded and not kept.',
+  bulk_csv: 'Export CSV', bulk_discard: 'No', bulk_discarded: 'Discarded the list of skipped rows',
+  col_name: 'name', col_pw: 'password', col_real: 'realname', col_note: 'note', col_exp: 'expires', col_line: 'line', col_reason: 'reason',
+  tpl_c1: '# VPN Frost SE bulk user template (lines starting with # are notes and are skipped on import; you may delete them)',
+  tpl_ex1_real: 'Taro Tanaka', tpl_ex1_note: 'Sales', tpl_ex2_real: 'Hanako Suzuki', tpl_ex2_note: 'Temporary access',
+  bad_expires: 'Invalid expiry date (e.g. 20271231)', expired: 'The expiry date has passed',
   use_short: 'Use', no_addr: 'No address', nic_count: '{n}', nic_none: 'No wired LAN or Wi-Fi adapter found.',
   sec_ip: 'IP address (DHCP / static)', sec_info: 'Details',
   mfs_net_title: 'Multi Frost Server settings take priority.',
@@ -846,6 +882,10 @@ async function loadUsers() {
   // 画面の説明は、選んでいる方式に合わせる
   $('[data-t="users_hint"]').textContent = v.mode === 'ipsec' ? t('users_hint_ipsec') : t('users_hint_ikev2');
   const box = $('#users'); box.textContent = '';
+  USER_NAMES = d.users.map(u => u.name);
+  for (const n of [...USER_SEL]) if (!USER_NAMES.includes(n)) USER_SEL.delete(n);
+  $('#user-selbar').classList.toggle('hidden', !d.users.length);
+  drawSel();
   if (!d.users.length) box.append(el('p', { class: 'sub' }, t('no_users')));
   for (const u of d.users) {
     const seBlocked = u.reason === 'deny' || u.reason === 'expired';
@@ -854,7 +894,10 @@ async function loadUsers() {
       const why = m === 'ikev2' ? (u.reason ? t('r_' + u.reason) : '') : (seBlocked ? t('r_' + u.reason) : '');
       return el('span', { class: 'pill ' + (ok ? 'ok' : 'ng'), title: why }, t('m_' + m) + (ok ? ' ✓' : ' ✗'));
     });
-    const sub = [u.realname, u.note].filter(Boolean).join(' / ');
+    const sub = [u.realname, u.note, u.expires_day ? t('exp_until', { d: u.expires_day }) : ''].filter(Boolean).join(' / ');
+    const sel = el('input', { type: 'checkbox', class: 'user-sel', 'aria-label': u.name });
+    sel.checked = USER_SEL.has(u.name);
+    sel.addEventListener('change', () => { if (sel.checked) USER_SEL.add(u.name); else USER_SEL.delete(u.name); drawSel(); });
     const acts = el('div', { class: 'dl' });
     if (ms.includes('ikev2') && u.ikev2) {
       for (const o of OSES) acts.append(el('a', { class: 'ghost small btn', href: 'api/profile/' + encodeURIComponent(u.name) + '/' + o + (LANG === 'en' ? '?lang=en' : ''), download: true }, t('os_' + o)));
@@ -863,7 +906,7 @@ async function loadUsers() {
     if (ms.includes('openvpn') && !seBlocked) acts.append(el('a', { class: 'ghost small btn', href: 'api/openvpn', download: true }, t('vpn_openvpn_dl')));
     const reasonLine = ms.includes('ikev2') && !u.ikev2 && u.reason ? el('div', { class: 'sub' }, 'IKEv2: ' + t('r_' + u.reason)) :
       (seBlocked ? el('div', { class: 'sub' }, t('r_' + u.reason)) : null);
-    box.append(el('div', { class: 'user' },
+    box.append(el('div', { class: 'user' }, el('label', { class: 'check user-check' }, sel),
       el('div', { class: 'who' }, el('b', {}, u.name), ' ', ...badges,
         el('div', { class: 'sub' }, sub || ' '), reasonLine),
       el('div', { class: 'acts' },
@@ -890,7 +933,8 @@ $('#user-add-btn').addEventListener('click', async () => {
     { name: 'name', label: t('user_name'), ac: 'off' },
     { name: 'password', label: t('password'), type: 'password', ac: 'new-password' },
     { name: 'password2', label: t('password_again'), type: 'password', ac: 'new-password' },
-    { name: 'realname', label: t('realname') }, { name: 'note', label: t('note') }]);
+    { name: 'realname', label: t('realname') }, { name: 'note', label: t('note') },
+    { name: 'expires', label: t('expires_opt'), type: 'date' }]);
   if (!v) return;
   if (v.password !== v.password2) return toast(t('pw_mismatch'), true);
   try { await api('users', v); toast(t('done')); loadUsers(); } catch (e) { toast(e.message, true); }
@@ -905,7 +949,8 @@ async function changePw(name) {
 }
 async function editUser(u) {
   const v = await dialog(t('edit') + ': ' + u.name, [
-    { name: 'realname', label: t('realname'), value: u.realname }, { name: 'note', label: t('note'), value: u.note }]);
+    { name: 'realname', label: t('realname'), value: u.realname }, { name: 'note', label: t('note'), value: u.note },
+    { name: 'expires', label: t('expires_opt'), type: 'date', value: u.expires_day || '' }]);
   if (!v) return;
   try { await api('users/' + encodeURIComponent(u.name) + '/update', v); toast(t('saved')); loadUsers(); } catch (e) { toast(e.message, true); }
 }
@@ -913,6 +958,88 @@ async function delUser(name) {
   if (!await confirmBox(t('confirm_del', { u: name }))) return;
   try { await api('users/' + encodeURIComponent(name) + '/delete', {}); toast(t('done')); loadUsers(); } catch (e) { toast(e.message, true); }
 }
+
+// 選んだユーザーをまとめて削除
+const USER_SEL = new Set();
+let USER_NAMES = [];
+function drawSel() {
+  const n = USER_SEL.size, b = $('#user-delsel');
+  b.textContent = t('del_sel', { n }); b.classList.toggle('hidden', !n);
+  const all = $('#user-selall');
+  all.checked = n > 0 && n === USER_NAMES.length; all.indeterminate = n > 0 && n < USER_NAMES.length;
+}
+$('#user-selall').addEventListener('change', e => {
+  USER_SEL.clear(); if (e.target.checked) USER_NAMES.forEach(n => USER_SEL.add(n));
+  document.querySelectorAll('.user-sel').forEach(c => { c.checked = e.target.checked; });
+  drawSel();
+});
+$('#user-delsel').addEventListener('click', async () => {
+  const names = [...USER_SEL];
+  if (!names.length) return;
+  const list = names.length > 12 ? names.slice(0, 12).join(', ') + ' …' : names.join(', ');
+  if (!await confirmBox(t('confirm_del_sel', { n: names.length, u: list }))) return;
+  try {
+    const r = await api('userbulk/delete', { names });
+    USER_SEL.clear();
+    toast(t('deleted_n', { n: r.deleted.length }) + (r.failed.length ? ' ' + t('del_failed', { u: r.failed.map(f => f.name).join(', ') }) : ''), !!r.failed.length);
+    loadUsers();
+  } catch (e) { toast(e.message, true); }
+});
+
+// まとめて登録(CSV・貼り付け)。登録できなかった行は理由を出し、CSV に出すか聞く(出さなければ捨てる)
+let BULK_SKIPPED = null;
+const BULK_COLS = ['name', 'password', 'realname', 'note', 'expires'];
+function csvCell(v) { v = String(v == null ? '' : v); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+function saveCsv(name, lines) {
+  const blob = new Blob(['\ufeff' + lines.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' });
+  const a = el('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function bulkHeader() { return [t('col_name'), t('col_pw'), t('col_real'), t('col_note'), t('col_exp')].join(','); }
+$('#user-bulk-btn').addEventListener('click', () => { $('#bulk-panel').classList.remove('hidden'); $('#bulk-panel').scrollIntoView({ behavior: 'smooth' }); });
+$('#bulk-close').addEventListener('click', () => { $('#bulk-panel').classList.add('hidden'); BULK_SKIPPED = null; });
+$('#bulk-template').addEventListener('click', () => {
+  // ひな形: 「#」の行は説明(取り込むときは読み飛ばす)。入力例も入れる
+  saveCsv('vpn-frost-se-users-template.csv', [
+    t('tpl_c1'), '# ' + t('bulk_r_name'), '# ' + t('bulk_r_pw'), '# ' + t('bulk_r_text'), '# ' + t('bulk_r_exp'), '# ' + t('bulk_r_excel'),
+    bulkHeader(),
+    ['tanaka', 'Abcd1234xyz', t('tpl_ex1_real'), t('tpl_ex1_note'), ''].map(csvCell).join(','),
+    ['suzuki', 'Efgh5678uvw', t('tpl_ex2_real'), t('tpl_ex2_note'), '20271231'].map(csvCell).join(','),
+  ].map(l => l.replace(/,/g, l.startsWith('#') ? '、' : ',')));
+});
+async function fileB64(f) {
+  const buf = new Uint8Array(await f.arrayBuffer());
+  let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+$('#bulk-run').addEventListener('click', async () => {
+  const f = $('#bulk-file').files[0], text = $('#bulk-text').value;
+  if (!f && !text.trim()) return toast(t('bulk_empty'), true);
+  if (f && f.size > 2 * 1024 * 1024) return toast(t('bulk_big'), true);
+  const btn = $('#bulk-run'); btn.disabled = true;
+  try {
+    const body = f ? { file: await fileB64(f) } : { text };
+    const r = await api('userbulk/import', body);
+    $('#bulk-result').classList.remove('hidden');
+    $('#bulk-sum').textContent = t('bulk_done', { n: r.added.length, s: r.skipped.length });
+    $('#bulk-msgs').textContent = r.skipped.map(x => x.message).join('\n');
+    $('#bulk-msgs').classList.toggle('hidden', !r.skipped.length);
+    BULK_SKIPPED = r.skipped.length ? r.skipped : null;
+    $('#bulk-ask').classList.toggle('hidden', !BULK_SKIPPED);
+    $('#bulk-file').value = ''; $('#bulk-text').value = '';
+    loadUsers();
+  } catch (e) { toast(e.message, true); } finally { btn.disabled = false; }
+});
+$('#bulk-csv').addEventListener('click', () => {
+  if (!BULK_SKIPPED) return;
+  // スキップした行: 直してそのまま取り込み直せるように、同じ列の並び + 行と理由
+  const lines = [bulkHeader() + ',' + t('col_line') + ',' + t('col_reason')];
+  for (const x of BULK_SKIPPED) lines.push([...BULK_COLS.map(k => x.row[k]), x.line, x.message].map(csvCell).join(','));
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  saveCsv('vpn-frost-se-users-skipped_' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + '.csv', lines);
+  BULK_SKIPPED = null; $('#bulk-ask').classList.add('hidden');
+});
+$('#bulk-discard').addEventListener('click', () => { BULK_SKIPPED = null; $('#bulk-ask').classList.add('hidden'); toast(t('bulk_discarded')); });
 
 // ---------- 接続中 ----------
 async function loadSessions() {

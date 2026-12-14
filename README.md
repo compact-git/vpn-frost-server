@@ -21,7 +21,7 @@ Android 12 以降のように、標準で選べる VPN の種類が限られる�
 | 対象の OS | Raspberry Pi OS(64bit、Bookworm 以降)、Debian 12 / 13、Ubuntu 22.04 / 24.04、Fedora、AlmaLinux / Rocky Linux 9 以降、Arch Linux、openSUSE(arm64 / x86_64) |
 | 導入の形 | **新規**:SoftEther VPN もこのキットで入れる / **追加**:すでに動いている SoftEther VPN に IKEv2 を追加する(自動で判別) |
 | IKEv2 の認証 | ユーザー名とパスワード(EAP-MSCHAPv2) |
-| ユーザー管理 | SoftEther の仮想 HUB のユーザーがそのまま IKEv2 でも使えます。Server Manager で追加したユーザーも約 1 分で反映(パスワードの入れ直しは不要) |
+| ユーザー管理 | SoftEther の仮想 HUB のユーザーがそのまま IKEv2 でも使えます。Server Manager で追加したユーザーも約 1 分で反映(パスワードの入れ直しは不要)。CSV(または Excel から貼り付けた表)でまとめて登録、選んだユーザーをまとめて削除、有効期限(空欄なら無期限)にも対応。登録できなかった行は理由を出し、その場で CSV に出力できます |
 | 管理画面 | ブラウザで開く Web UI(ログインは Web 管理画面のパスワード = SoftEther VPN の管理パスワード)(日本語 / 英語。ブラウザの言語で自動切替)。Server Manager や Windows 機は不要。操作に失敗したときの理由や、証明書の取得中・結果の知らせは、閉じるまで画面の上に残ります。画面の色は「標準・ライト・ダーク」から選べます(上の「色」ボタン。ブラウザごとに覚えます) |
 | 証明書 | **自前CA** と **Let's Encrypt** から導入者ごとに選択。あとから Web UI で切り替え可能(取得の進み具合と結果を画面に表示)。Let's Encrypt の中間証明書も 1 枚ずつ端末に送ります |
 | MyDNS | IP の定期通知(IP が変わったらすぐ、変わらなくても 1 時間ごと)、Let's Encrypt の DNS 認証 |
@@ -140,6 +140,8 @@ Web UI の「ユーザー」で、ユーザーごとに端末を選んで配布�
 sudo vfse status                     # 状態
 sudo vfse user list                  # ユーザー一覧
 sudo vfse user add なまえ            # ユーザー追加
+sudo vfse user add なまえ --expires 20271231   # 有効期限つきで追加
+sudo vfse user import users.csv      # まとめて登録(列: ユーザー名, パスワード, 表示名, メモ, 有効期限)
 sudo vfse user passwd なまえ         # パスワード変更
 sudo vfse cert switch ownca          # 証明書を自前CA に
 sudo vfse cert switch letsencrypt    # 証明書を Let's Encrypt に

@@ -172,3 +172,52 @@ class T4(unittest.TestCase):
         self.assertFalse(mfs.managed("eth1"))
         del os.environ["VFSE_MFS_DIR"]
         importlib.reload(mfs)
+
+
+class T5(unittest.TestCase):
+    """v0.3.6: ユーザーのまとめて登録と有効期限"""
+
+    def test_expires(self):
+        from vfse import users
+        self.assertEqual(users.parse_expires(""), (users.NO_EXPIRE, ""))
+        for s in ("20991231", "2099-12-31", "2099/12/31"):
+            v, err = users.parse_expires(s)
+            self.assertEqual(err, "")
+            self.assertTrue(v.startswith("2099-12-31") or v.startswith("2099-12-3") or v.startswith("2100-01-01"), v)
+        self.assertEqual(users.parse_expires("20200101")[1], "expired")
+        self.assertEqual(users.parse_expires("2099131")[1], "bad_expires")
+        self.assertEqual(users.parse_expires("20991340")[1], "bad_expires")
+        self.assertEqual(users.parse_expires("abc")[1], "bad_expires")
+        self.assertEqual(users.show_expires(users.NO_EXPIRE), "")
+
+    def test_parse_and_check(self):
+        from vfse import users
+        text = ("# 説明の行、カンマ入り\r\n"
+                "ユーザー名,パスワード,表示名,メモ,有効期限\r\n"
+                "tanaka,Abcd1234xyz,田中 太郎,\"営業部, 東京\",\r\n"
+                "old,Abcd1234xyz,,,\r\n"
+                "nopw,,,,\r\n"
+                "short,abc,,,\r\n"
+                "bad name,Abcd1234xyz,,,\r\n"
+                "dup,Abcd1234xyz,,,\r\n"
+                "DUP,Abcd1234xyz,,,\r\n"
+                "exp,Abcd1234xyz,,,20200101\r\n"
+                "badexp,Abcd1234xyz,,,2099-13-01\r\n"
+                ",Abcd1234xyz,,,\r\n"
+                "suzuki,Efgh5678uvw,鈴木 花子,,20991231\r\n")
+        rows = users.parse_csv(text)
+        self.assertEqual(rows[0]["line"], 3)
+        self.assertEqual(rows[0]["note"], "営業部, 東京")
+        ok, skipped = users.check(rows, {"old"})
+        self.assertEqual([r["name"] for r in ok], ["tanaka", "suzuki"])
+        got = {(r["name"], reason) for r, reason, _ in skipped}
+        self.assertEqual(got, {("old", "exists"), ("nopw", "no_password"), ("short", "short_password"),
+                               ("bad name", "bad_name"), ("dup", "dup"), ("DUP", "dup"), ("exp", "expired"),
+                               ("badexp", "bad_expires"), ("", "no_name")})
+        m = users.message(4, "old", "exists")
+        self.assertEqual(m, "スキップ：同一ユーザー名があるため登録をスキップしました。行：4 ユーザー名：old")
+
+    def test_tab_and_sjis(self):
+        from vfse import users
+        rows = users.parse_csv(users.decode("a1\tAbcd1234xyz\t表示\tメモ\t\n".encode("cp932")))
+        self.assertEqual((rows[0]["name"], rows[0]["realname"], rows[0]["line"]), ("a1", "表示", 1))

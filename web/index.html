@@ -174,10 +174,31 @@
       <div class="panel glass">
         <div class="panel-h">
           <h3><span data-t="users_of_hub"></span> <span id="hub-name" class="pill"></span></h3>
-          <button class="primary small" id="user-add-btn" data-t="add_user"></button>
+          <div class="row"><button class="ghost small" id="user-bulk-btn" data-t="bulk_add"></button><button class="primary small" id="user-add-btn" data-t="add_user"></button></div>
         </div>
         <p class="hint" data-t="users_hint"></p>
+        <div id="user-selbar" class="row left selbar">
+          <label class="check"><input type="checkbox" id="user-selall"><span data-t="sel_all"></span></label>
+          <button class="ghost small danger hidden" id="user-delsel"></button>
+        </div>
         <div id="users" class="users"></div>
+      </div>
+      <div class="panel glass hidden" id="bulk-panel">
+        <div class="panel-h"><h3 data-t="bulk_add"></h3><button class="ghost small" id="bulk-close" data-t="upd_close"></button></div>
+        <p class="hint" data-t="bulk_hint"></p>
+        <ul class="hint bulk-rules">
+          <li data-t="bulk_r_name"></li><li data-t="bulk_r_pw"></li><li data-t="bulk_r_text"></li><li data-t="bulk_r_exp"></li><li data-t="bulk_r_excel"></li>
+        </ul>
+        <div class="row left"><button class="ghost small" id="bulk-template" data-t="bulk_template"></button></div>
+        <label><span data-t="bulk_file"></span><input type="file" id="bulk-file" accept=".csv,.txt,.tsv,text/csv,text/plain"></label>
+        <label><span data-t="bulk_paste"></span><textarea id="bulk-text" rows="6" spellcheck="false" autocapitalize="off"></textarea></label>
+        <div class="row left"><button class="primary small" id="bulk-run" data-t="bulk_run"></button></div>
+        <div id="bulk-result" class="hidden">
+          <p id="bulk-sum"></p>
+          <pre id="bulk-msgs" class="upd-log hidden"></pre>
+          <div id="bulk-ask" class="note warn hidden"><p data-t="bulk_ask"></p>
+            <div class="row"><button class="primary small" id="bulk-csv" data-t="bulk_csv"></button><button class="ghost small" id="bulk-discard" data-t="bulk_discard"></button></div></div>
+        </div>
       </div>
     </section>
 

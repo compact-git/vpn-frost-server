@@ -67,10 +67,12 @@ class SoftEther:
     def user(self, hub, name):
         return self.call("GetUser", {"HubName_str": hub, "Name_str": name})
 
-    def create_user(self, hub, name, password, realname="", note=""):
-        return self.call("CreateUser", {"HubName_str": hub, "Name_str": name, "AuthType_u32": 1,
-                                        "Auth_Password_str": password, "Realname_utf": realname,
-                                        "Note_utf": note})
+    def create_user(self, hub, name, password, realname="", note="", expires=None):
+        p = {"HubName_str": hub, "Name_str": name, "AuthType_u32": 1,
+             "Auth_Password_str": password, "Realname_utf": realname, "Note_utf": note}
+        if expires:
+            p["ExpireTime_dt"] = expires          # "1970-01-01T00:00:00.000Z" は無期限
+        return self.call("CreateUser", p)
 
     def set_user(self, hub, name, password=None, realname=None, note=None, expires=None):
         u = self.user(hub, name)

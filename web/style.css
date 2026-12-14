@@ -132,6 +132,12 @@ main { max-width: 1040px; margin: 0 auto; padding: 16px; display: block; }
 .user .who b { font-size: 15px; }
 .user .who .sub { font-size: 12px; }
 .user .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.user-check { align-self: flex-start; padding-top: 2px; }
+.selbar { margin: 4px 0 8px; min-height: 32px; }
+.bulk-rules { margin: 6px 0 10px; padding-left: 1.3em; }
+.bulk-rules li { margin: 3px 0; }
+#bulk-panel textarea { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+#bulk-msgs { max-height: 260px; }
 .dl { display: flex; gap: 6px; flex-wrap: wrap; }
 .dl a { font-size: 12px; }
 

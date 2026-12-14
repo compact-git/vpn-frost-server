@@ -4,6 +4,7 @@
 - ログインは Web 管理画面のパスワード(SoftEther VPN のサーバー管理パスワードと同じもの)
 - 既定では LAN と VPN の中からだけ開ける
 """
+import base64
 import hashlib
 import hmac
 import ipaddress
@@ -33,6 +34,7 @@ from . import mydns
 from . import net
 from . import netui
 from . import mfs
+from . import users
 from . import term
 from . import profiles
 from . import softether as S
@@ -240,9 +242,9 @@ class Handler(BaseHTTPRequestHandler):
         with _lock:
             return _sessions.get(self._token()) or {}
 
-    def _json(self):
+    def _json(self, limit=64 * 1024):
         n = int(self.headers.get("Content-Length") or 0)
-        if n > 64 * 1024:
+        if n > limit:
             raise ApiError(413, "too_large", 413)
         raw = self.rfile.read(n) if n else b"{}"
         try:
@@ -591,6 +593,7 @@ class Handler(BaseHTTPRequestHandler):
                         "group": u.get("GroupName_str", ""), "logins": u.get("NumLogin_u32", 0),
                         "last_login": (S.parse_dt(u.get("LastLoginTime_dt")) or "") and u.get("LastLoginTime_dt"),
                         "expires": exp.isoformat() if exp else "",
+                        "expires_day": users.show_expires(u.get("Expires_dt") or ""),
                         "deny": bool(u.get("DenyAccess_bool")),
                         "ikev2": n.lower() in ok_names, "reason": why.get(n.lower(), "")})
         return {"hub": cfg["hub"], "users": out}
@@ -605,7 +608,11 @@ class Handler(BaseHTTPRequestHandler):
                 raise ApiError(400, "bad_name")
             if len(pw) < 8:
                 raise ApiError(400, "short_password")
-            se.create_user(cfg["hub"], name, pw, str(body.get("realname", "")), str(body.get("note", "")))
+            exp, err = users.parse_expires(str(body.get("expires", "")))
+            if err:
+                raise ApiError(400, err)
+            se.create_user(cfg["hub"], name, pw, str(body.get("realname", "")).strip(), str(body.get("note", "")).strip(),
+                           expires=exp)
         else:
             name, action = parts[0], (parts[1] if len(parts) > 1 else "")
             if action == "password":
@@ -614,13 +621,56 @@ class Handler(BaseHTTPRequestHandler):
                     raise ApiError(400, "short_password")
                 se.set_user(cfg["hub"], name, password=pw)
             elif action == "update":
-                se.set_user(cfg["hub"], name, realname=str(body.get("realname", "")), note=str(body.get("note", "")))
+                exp = None
+                if "expires" in body:
+                    exp, err = users.parse_expires(str(body.get("expires", "")))
+                    if err:
+                        raise ApiError(400, err)
+                se.set_user(cfg["hub"], name, realname=str(body.get("realname", "")).strip(),
+                            note=str(body.get("note", "")).strip(), expires=exp)
             elif action == "delete":
                 se.delete_user(cfg["hub"], name)
             else:
                 raise ApiError(404, "not_found", 404)
         sync.run(cfg)
         return {"ok": True}
+
+    def api_post_userbulk(self, cfg, parts):
+        """まとめて登録(import)と、選んだユーザーの削除(delete)。IKEv2 への反映は最後に 1 回だけ。"""
+        se = S.SoftEther(cfg["admin_password"], cfg["rpc_port"])
+        action = parts[0] if parts else ""
+        body = self._json(limit=4 * 1024 * 1024 if action == "import" else 64 * 1024)
+        if action == "import":
+            # CSV ファイル(base64。文字コードはここで見分ける)か、貼り付けた表の文字。サーバーには保存しない
+            if body.get("file"):
+                try:
+                    raw = base64.b64decode(str(body["file"]), validate=False)
+                except (ValueError, TypeError):
+                    raise ApiError(400, "bad_request")
+                if len(raw) > 2 * 1024 * 1024:
+                    raise ApiError(400, "bad_request")
+                text = users.decode(raw)
+            else:
+                text = str(body.get("text", ""))[:2 * 1024 * 1024]
+            rows = users.parse_csv(text)
+            res = users.import_rows(se, cfg["hub"], rows)
+            if res["added"]:
+                sync.run(cfg)
+            log.info("bulk import: %d added, %d skipped", len(res["added"]), len(res["skipped"]))
+            return res
+        if action == "delete":
+            names = [str(n) for n in body.get("names", []) if isinstance(n, str)]
+            done, failed = [], []
+            for n in names[:1000]:
+                try:
+                    se.delete_user(cfg["hub"], n)
+                    done.append(n)
+                except S.SoftEtherError as e:
+                    failed.append({"name": n, "error": str(e)[:120]})
+            if done:
+                sync.run(cfg)
+            return {"deleted": done, "failed": failed}
+        raise ApiError(404, "not_found", 404)
 
     # ---- 配布ファイル ----
     def api_get_profile(self, cfg, parts):
