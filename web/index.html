@@ -225,6 +225,7 @@
           <p class="hint" id="vpn-psk-hint"></p>
           <div class="row left"><button class="ghost small" id="vpn-psk-show" data-t="psk_show"></button></div>
           <label><span data-t="vpn_l2tp_hub"></span><select id="vpn-hub"></select></label>
+          <p class="hint warn hidden" id="vpn-hub-warn"></p>
           <p class="hint" data-t="vpn_l2tp_note"></p>
         </div>
         <p class="hint" id="vpn-ikev2-note" data-t="vpn_ikev2_note"></p>
@@ -278,6 +279,12 @@
           </ul>
           <p class="hint" data-t="dhcp_off_warn"></p>
         </div>
+      </div>
+      <div class="panel glass form" id="mss-panel">
+        <h3 data-t="mss_title"></h3>
+        <p class="hint" data-t="mss_hint"></p>
+        <label><span data-t="mss_label"></span><input id="mss-val" inputmode="numeric" placeholder="1300"></label>
+        <div class="row left"><button class="primary small" id="mss-save" data-t="save"></button></div>
       </div>
       <div class="panel glass" id="ports-panel">
         <h3 data-t="ports_title"></h3>

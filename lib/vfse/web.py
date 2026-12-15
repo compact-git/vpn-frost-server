@@ -89,6 +89,22 @@ def _latest_version(force=False):
 
 
 # ---------- 証明書の切り替え・作り直し(Web UI の外で動かす)----------
+def _client_via(ip, cfg):
+    """この画面を開いている端末が、VPN のどの方式でつないでいるか("ikev2" / "softether" / "")。"""
+    try:
+        a = ipaddress.ip_address(ip.replace("::ffff:", ""))
+        if cfg.get("pool_start") and cfg.get("pool_end"):
+            if ipaddress.ip_address(cfg["pool_start"]) <= a <= ipaddress.ip_address(cfg["pool_end"]):
+                return "ikev2"
+        elif cfg.get("pool") and a in ipaddress.ip_network(cfg["pool"], strict=False):
+            return "ikev2"
+        if cfg.get("tap") and cfg.get("tap_subnet") and a in ipaddress.ip_network(cfg["tap_subnet"], strict=False):
+            return "softether"
+    except ValueError:
+        pass
+    return ""
+
+
 def _mask_url(u):
     """更新用 URL は、トークンが入っていることが多いので、? から後ろを伏せて画面に出す。"""
     if not u:
@@ -573,12 +589,13 @@ class Handler(BaseHTTPRequestHandler):
         services = {u: watchdog.active(u) for u in watchdog.services(cfg)}
         try:
             info = se.server_info()
-            hubs = se.hubs()
+            hub_users = se.hub_users()
+            hubs = list(hub_users)
             listeners = se.listeners()
             se_sessions = len(se.sessions(cfg["hub"]))
             se_ok = True
         except S.SoftEtherError:
-            info, hubs, listeners, se_sessions, se_ok = {}, [], [], 0, False
+            info, hubs, hub_users, listeners, se_sessions, se_ok = {}, [], {}, [], 0, False
         uplink, _gw, lan_ip = dhcpdns.default_route()
         latest = _latest_version()
         return {
@@ -607,6 +624,9 @@ class Handler(BaseHTTPRequestHandler):
             "lan_suggest": list(net.suggest_lan_range(*net.lan_network())),
             "vpn": vpnmode.status(cfg),
             "hubs": hubs,
+            "hub_users": hub_users,
+            "client_via": _client_via(self.client_address[0], cfg),
+            "mss": net.mss_value(cfg),
             "ddns": ddns.status(cfg) if se_ok else {},
             "alt_names": cfg.get("alt_names") or [],
             "cert": certs.info(cfg),
@@ -785,7 +805,20 @@ class Handler(BaseHTTPRequestHandler):
             cfg["term_user"] = u
         if isinstance(body.get("dyndns"), dict):
             _save_dyndns(cfg, body["dyndns"])
+        mss_changed = False
+        if "mss" in body:
+            try:
+                m = int(body["mss"])
+            except (TypeError, ValueError):
+                raise ApiError(400, "bad_mss")
+            if not net.MSS_MIN <= m <= net.MSS_MAX:
+                raise ApiError(400, "bad_mss")
+            mss_changed = m != net.mss_value(cfg)
+            cfg["mss"] = m
         C.save(cfg)
+        if mss_changed:
+            net.write_all(cfg)
+            subprocess.run(["nft", "-f", net.NFT_FILE], capture_output=True)
         W.write_conn(cfg)
         W.reload_all()
         if cfg["mode"] == "new" and cfg.get("tap"):

@@ -79,7 +79,12 @@ def capture(cfg, se, install_mode):
     """
     cur = read_softether(se)
     v = get(cfg)
-    v.update({"l2tp_raw": cur["l2tp_raw"], "l2tp_hub": cur["l2tp_hub"] or cfg.get("hub", ""),
+    # L2TP でつなぐ仮想 HUB: 新しく入れたときは、キットが作った仮想 HUB にする(SoftEther の初期値 DEFAULT は使わない)。
+    # 既存の SoftEther に追加したときは、いまの値を引き継ぐ。ただし、その仮想 HUB が実際にないときはキットの仮想 HUB
+    hub = cfg.get("hub", "")
+    if install_mode == "add" and cur["l2tp_hub"] and cur["l2tp_hub"] in se.hubs():
+        hub = cur["l2tp_hub"]
+    v.update({"l2tp_raw": cur["l2tp_raw"], "l2tp_hub": hub,
               "openvpn": cur["openvpn"], "openvpn_ports": cur["openvpn_ports"] or "1194", "sstp": cur["sstp"]})
     if install_mode == "add" and (cur["l2tp_ipsec"] or cur["etherip"]):
         v.update({"mode": "ipsec", "l2tp": cur["l2tp_ipsec"], "etherip": cur["etherip"], "psk": cur["psk"]})
@@ -93,6 +98,21 @@ def capture(cfg, se, install_mode):
                       "psk": cur["psk"] if cur["psk"] not in ("", "vpn") else secrets.token_urlsafe(12)})
     cfg["vpn"] = v
     return v
+
+
+def repair_l2tp_hub(cfg, se=None):
+    """前の版で新しく入れた環境の直し: L2TP でつなぐ仮想 HUB が SoftEther の初期値 DEFAULT のままなら、
+    キットの仮想 HUB に直す。DEFAULT の仮想 HUB があり、ユーザーもいる(自分で使っている)ときは変えない。直したら True。"""
+    v = cfg.get("vpn")
+    hub = cfg.get("hub", "")
+    if not v or cfg.get("mode") != "new" or v.get("l2tp_hub") != "DEFAULT" or not hub or hub == "DEFAULT":
+        return False
+    se = se or _se(cfg)
+    if se.hub_users().get("DEFAULT", 0) > 0:
+        return False
+    v["l2tp_hub"] = hub
+    C.save(cfg)
+    return True
 
 
 def ensure(cfg, se=None):

@@ -47,7 +47,19 @@ def ike_set(cfg):
     return cfg["pool"]
 
 
+MSS_DEFAULT, MSS_MIN, MSS_MAX = 1300, 1200, 1460
+
+
+def mss_value(cfg):
+    try:
+        v = int(cfg.get("mss") or MSS_DEFAULT)
+    except (TypeError, ValueError):
+        v = MSS_DEFAULT
+    return v if MSS_MIN <= v <= MSS_MAX else MSS_DEFAULT
+
+
 def render_nft(cfg):
+    mss = mss_value(cfg)
     pool = ike_set(cfg)
     tap = tap_if(cfg)
     nets = [pool] + ([cfg["tap_subnet"]] if tap and cfg["mode"] == "new" else [])
@@ -59,11 +71,21 @@ def render_nft(cfg):
         "table inet vfse {",
         "    chain forward {",
         "        type filter hook forward priority -10; policy accept;",
-        "        # IPsec の中で大きなパケットが詰まらないよう、TCP の MSS を小さくする",
-        "        ip saddr %s tcp flags syn / syn,rst tcp option maxseg size set 1360" % nets_s,
-        "        ip daddr %s tcp flags syn / syn,rst tcp option maxseg size set 1360" % nets_s,
+        "        # IPsec の中で大きなパケットが分割されないよう、TCP の MSS を上限までに抑える",
+        "        # (PPPoE などの回線でも収まる値。もともと小さいときは大きくしない)",
+        "        ip saddr %s tcp flags syn / syn,rst tcp option maxseg size > %d tcp option maxseg size set %d" % (nets_s, mss, mss),
+        "        ip daddr %s tcp flags syn / syn,rst tcp option maxseg size > %d tcp option maxseg size set %d" % (nets_s, mss, mss),
         "        ip saddr %s accept" % nets_s,
         "        ip daddr %s ct state established,related accept" % nets_s,
+        "    }",
+        "    # このサーバー自身(管理画面・同じ機械のほかのサービス)とのやり取りも、同じ上限にする",
+        "    chain input {",
+        "        type filter hook input priority -10; policy accept;",
+        "        ip saddr %s tcp flags syn / syn,rst tcp option maxseg size > %d tcp option maxseg size set %d" % (nets_s, mss, mss),
+        "    }",
+        "    chain output {",
+        "        type filter hook output priority -10; policy accept;",
+        "        ip daddr %s tcp flags syn / syn,rst tcp option maxseg size > %d tcp option maxseg size set %d" % (nets_s, mss, mss),
         "    }",
         "    chain postrouting {",
         "        type nat hook postrouting priority 100; policy accept;",

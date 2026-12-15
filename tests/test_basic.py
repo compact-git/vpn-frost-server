@@ -339,3 +339,74 @@ class T6(unittest.TestCase):
             self.assertIn("manual_auth_hook = /usr/local/sbin/vfse mydns acme-auth", open(path).read())
         finally:
             certs.LE_RENEWAL = old
+
+
+class T7(unittest.TestCase):
+    """v0.3.9: L2TP の仮想 HUB・MSS・受け取りの範囲・この画面の接続の方式"""
+
+    class SE:
+        def __init__(self, l2tp_hub="DEFAULT", hubs=None):
+            self.l2tp_hub = l2tp_hub
+            self._hubs = hubs if hubs is not None else {"DEFAULT": 0, "VPN": 3}
+
+        def ipsec(self):
+            return {"L2TP_IPsec_bool": False, "EtherIP_IPsec_bool": False, "L2TP_Raw_bool": False,
+                    "IPsec_Secret_str": "vpn", "L2TP_DefaultHub_str": self.l2tp_hub}
+
+        def openvpn_sstp(self):
+            return {"EnableOpenVPN_bool": True, "OpenVPNPortList_str": "1194", "EnableSSTP_bool": True}
+
+        def hubs(self):
+            return list(self._hubs)
+
+        def hub_users(self):
+            return dict(self._hubs)
+
+    def test_capture_hub(self):
+        from vfse import vpnmode
+        c = cfg(hub="VPN", mode="new")
+        c.pop("vpn", None)
+        self.assertEqual(vpnmode.capture(c, self.SE(), "new")["l2tp_hub"], "VPN")     # DEFAULT を引き継がない
+        c = cfg(hub="VPN", mode="add")
+        c.pop("vpn", None)
+        self.assertEqual(vpnmode.capture(c, self.SE("OFFICE", {"OFFICE": 2, "VPN": 0}), "add")["l2tp_hub"], "OFFICE")
+        c.pop("vpn", None)
+        self.assertEqual(vpnmode.capture(c, self.SE("GONE", {"VPN": 0}), "add")["l2tp_hub"], "VPN")
+
+    def test_repair_hub(self):
+        from vfse import vpnmode
+        c = cfg(hub="VPN", mode="new", vpn=dict(vpnmode.defaults(), l2tp_hub="DEFAULT"))
+        self.assertTrue(vpnmode.repair_l2tp_hub(c, self.SE()))
+        self.assertEqual(c["vpn"]["l2tp_hub"], "VPN")
+        self.assertFalse(vpnmode.repair_l2tp_hub(c, self.SE()))                    # 2 回目は何もしない
+        # DEFAULT にユーザーがいる(自分で使っている)ときは変えない
+        c = cfg(hub="VPN", mode="new", vpn=dict(vpnmode.defaults(), l2tp_hub="DEFAULT"))
+        self.assertFalse(vpnmode.repair_l2tp_hub(c, self.SE(hubs={"DEFAULT": 2, "VPN": 1})))
+        # 既存の SoftEther に追加した環境は変えない
+        c = cfg(hub="VPN", mode="add", vpn=dict(vpnmode.defaults(), l2tp_hub="DEFAULT"))
+        self.assertFalse(vpnmode.repair_l2tp_hub(c, self.SE()))
+
+    def test_mss_and_replay(self):
+        from vfse import net, strongswan as W
+        c = cfg(pool="10.211.0.0/24", tap="", mode="new")
+        txt = net.render_nft(c)
+        self.assertIn("maxseg size > 1300 tcp option maxseg size set 1300", txt)
+        self.assertNotIn("1360", txt)
+        self.assertIn("hook input", txt)                 # このサーバー自身とのやり取りも
+        self.assertIn("hook output", txt)
+        self.assertEqual(txt.count("maxseg size set 1300"), 4)
+        c["mss"] = 1280
+        self.assertIn("set 1280", net.render_nft(c))
+        c["mss"] = 9000
+        self.assertEqual(net.mss_value(c), 1300)
+        self.assertIn("replay_window = 1024", W.render_conn(cfg(pool="10.211.0.0/24")))
+
+    def test_client_via(self):
+        from vfse.web import _client_via
+        c = cfg(pool="10.211.0.0/24", tap="vfse", tap_subnet="10.210.0.0/24", pool_start="", pool_end="")
+        self.assertEqual(_client_via("10.211.0.5", c), "ikev2")
+        self.assertEqual(_client_via("::ffff:10.210.0.20", c), "softether")
+        self.assertEqual(_client_via("192.168.5.20", c), "")
+        c.update(pool="192.168.5.0/24", pool_start="192.168.5.200", pool_end="192.168.5.220")
+        self.assertEqual(_client_via("192.168.5.210", c), "ikev2")
+        self.assertEqual(_client_via("192.168.5.20", c), "")

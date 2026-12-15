@@ -56,6 +56,10 @@ class SoftEther:
     def hubs(self):
         return [h["HubName_str"] for h in self.call("EnumHub").get("HubList", [])]
 
+    def hub_users(self):
+        """{仮想 HUB 名: ユーザーの数}"""
+        return {h["HubName_str"]: int(h.get("NumUsers_u32") or 0) for h in self.call("EnumHub").get("HubList", [])}
+
     def create_hub(self, name, password):
         return self.call("CreateHub", {"HubName_str": name, "AdminPasswordPlainText_str": password,
                                        "Online_bool": True, "HubType_u32": 0})

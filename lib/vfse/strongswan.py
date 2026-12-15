@@ -80,6 +80,8 @@ def _conn_block(name, server_id):
         "                local_ts = 0.0.0.0/0",
         "                esp_proposals = " + ", ".join(ESP_PROPOSALS),
         "                dpd_action = clear",
+        # 届く順番が少し入れ替わっただけで捨てないよう、受け取りの範囲を広げる(初期値は 32)
+        "                replay_window = 1024",
         "                rekey_time = 0s",
         "            }",
         "        }",

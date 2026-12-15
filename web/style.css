@@ -73,6 +73,7 @@ input, textarea, select {
 select option { background: var(--opt-bg); }
 input:focus, textarea:focus, select:focus { border-color: var(--ice); box-shadow: 0 0 0 3px var(--focus); }
 .hint { margin: 0 0 8px; font-size: 12px; color: var(--ink2); line-height: 1.6; }
+.hint.warn { color: var(--warn-ink, #f5c542); font-weight: 600; }
 .error { margin: 0; min-height: 1em; font-size: 13px; color: var(--danger); }
 button, .btn { cursor: pointer; border: none; background: none; -webkit-tap-highlight-color: transparent; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
 .primary, .ghost { padding: 11px 18px; border-radius: 12px; font-size: 15px; font-weight: 600; color: var(--ink); }

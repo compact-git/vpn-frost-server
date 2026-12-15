@@ -146,7 +146,10 @@ def reapply(cfg):
     if not cfg.get("vpn"):
         return      # 方式がまだ決まっていない(初期設定の前)ときは触らない
     try:
-        vpnmode.apply(cfg, S.SoftEther(cfg["admin_password"], cfg["rpc_port"]))
+        se = S.SoftEther(cfg["admin_password"], cfg["rpc_port"])
+        if vpnmode.repair_l2tp_hub(cfg, se):
+            print("L2TP でつなぐ仮想 HUB を %s に直しました / L2TP default hub set to %s" % (cfg["hub"], cfg["hub"]))
+        vpnmode.apply(cfg, se)
     except Exception as e:  # noqa
         print("VPN の方式を反映できませんでした / Could not apply VPN mode: %s" % e, file=sys.stderr)
 

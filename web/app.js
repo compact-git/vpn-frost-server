@@ -211,6 +211,12 @@ Object.assign(T.ja, {
   vpn_other_title: '一緒に使える方式', vpn_other_hint: 'OpenVPN と MS-SSTP は、上でどちらを選んでいても一緒に使えます。',
   vpn_openvpn_ports: 'OpenVPN の UDP ポート(カンマ区切り)', vpn_openvpn_dl: 'OpenVPN の接続設定ファイル',
   vpn_guard_hint: 'ここで決めた設定は、このサーバーが守ります。Server Manager やコマンドなど、この画面以外から変えられたときは、1 分以内に元に戻して、どこが変えられたかを画面の一番上でお知らせします。',
+  vpn_hub_none: 'この仮想 HUB はありません。@HUB 名を付けずに L2TP でつなぐと、ユーザー名とパスワードのエラーになります。{h} を選んでください。',
+  vpn_hub_empty: 'この仮想 HUB にはユーザーがいません。@HUB 名を付けずに L2TP でつなぐと、ユーザー名とパスワードのエラーになります。ふだんは {h} を選びます。',
+  vpn_cut_ikev2: 'この画面は IKEv2 でつないで開いています。L2TP/IPsec など(SoftEther)に切り替えると、この接続はすぐに切れ、IKEv2 ではつながらなくなります。切り替えたあとは、L2TP/IPsec の接続(事前共有キー・ユーザー名・パスワード)でつなぎ直してください。外から使っているときは、つなぎ直せる端末があることを確かめてから切り替えてください。続けますか?',
+  vpn_cut_softether: 'この画面は SoftEther の方式(L2TP/IPsec・OpenVPN・MS-SSTP など)でつないで開いています。IKEv2 に切り替えると、L2TP/IPsec でつないでいる場合はこの接続がすぐに切れ、L2TP/IPsec ではつながらなくなります(OpenVPN・MS-SSTP はそのまま使えます)。切り替えたあとは、IKEv2 の接続でつなぎ直してください。外から使っているときは、つなぎ直せる端末があることを確かめてから切り替えてください。続けますか?',
+  mss_title: '通信の大きさ(MSS)', mss_hint: 'VPN の中を通る TCP の大きさの上限です。大きすぎると、IPsec で包んだときに回線で分割され、遅くなります。ふだんは 1300 のままにします(PPPoE・IPoE の回線でも収まる値)。遅いときに 1280 など少し小さくすると改善することがあります。',
+  mss_label: 'MSS の上限(1200〜1460)', bad_mss: 'MSS は 1200〜1460 の数字で入れてください',
   vpn_apply: 'この設定にする', vpn_confirm: 'VPN の方式の設定を変えます。いまつながっている端末は一度切れることがあります。続けますか?',
   bad_ports: 'ポート番号が正しくありません', need_psk: '事前共有キーを入れてください',
   secret_set: '●●●●●●●●(入力済み)', secret_keep: '変えるときだけ入力してください。空のまま保存すると、いまの値のまま使います。',
@@ -356,6 +362,12 @@ Object.assign(T.en, {
   vpn_other_title: 'Protocols that work together', vpn_other_hint: 'OpenVPN and MS-SSTP work with either choice above.',
   vpn_openvpn_ports: 'OpenVPN UDP ports (comma separated)', vpn_openvpn_dl: 'OpenVPN config files',
   vpn_guard_hint: 'This server keeps these settings. If they are changed elsewhere (Server Manager, commands), they are restored within a minute and the changes are shown at the top of the page.',
+  vpn_hub_none: 'This virtual HUB does not exist. L2TP users without @HUB will get a user name / password error. Choose {h}.',
+  vpn_hub_empty: 'This virtual HUB has no users. L2TP users without @HUB will get a user name / password error. Normally choose {h}.',
+  vpn_cut_ikev2: 'This page is open over IKEv2. Switching to L2TP/IPsec etc. (SoftEther) cuts this connection immediately and IKEv2 stops working. Reconnect with L2TP/IPsec (pre-shared key, user name, password). If you are away, make sure a device can reconnect first. Continue?',
+  vpn_cut_softether: 'This page is open over a SoftEther protocol (L2TP/IPsec, OpenVPN, MS-SSTP, etc.). Switching to IKEv2 cuts L2TP/IPsec connections immediately (OpenVPN and MS-SSTP keep working). Reconnect with IKEv2. If you are away, make sure a device can reconnect first. Continue?',
+  mss_title: 'Packet size (MSS)', mss_hint: 'Upper limit of TCP segment size inside the VPN. If too large, packets are fragmented on the line after IPsec encapsulation, which is slow. Keep 1300 normally (fits PPPoE / IPoE lines). Try a little smaller (e.g. 1280) if slow.',
+  mss_label: 'MSS limit (1200–1460)', bad_mss: 'Enter MSS as a number from 1200 to 1460',
   vpn_apply: 'Apply', vpn_confirm: 'Change the VPN protocol settings? Connected clients may be disconnected once.',
   bad_ports: 'Invalid port number', need_psk: 'Enter a pre-shared key',
   secret_set: '●●●●●●●● (saved)', secret_keep: 'Type only to change it. Leaving it empty keeps the current value.',
@@ -1616,6 +1628,12 @@ function renderVpn() {
   const hub = $('#vpn-hub'); hub.textContent = '';
   for (const h of (s.hubs || [])) hub.append(el('option', { value: h }, h));
   hub.value = v.l2tp_hub || s.hub;
+  if (hub.value !== (v.l2tp_hub || s.hub)) {     // 選べる一覧にない仮想 HUB が設定されている
+    const h = v.l2tp_hub || s.hub;
+    hub.append(el('option', { value: h }, h)); hub.value = h;
+  }
+  drawHubWarn();
+  if (document.activeElement !== $('#mss-val')) $('#mss-val').value = s.mss || 1300;
   $('#vpn-openvpn').checked = !!v.openvpn; $('#vpn-ovports').value = v.openvpn_ports || '1194';
   $('#vpn-sstp').checked = !!v.sstp;
   $('#vpn-psk-show').classList.toggle('hidden', !v.has_psk);
@@ -1623,6 +1641,20 @@ function renderVpn() {
   renderRanges();
   renderPorts();
 }
+function drawHubWarn() {
+  const s = STATE, h = $('#vpn-hub').value, users = s.hub_users || {};
+  let msg = '';
+  if (!(h in users)) msg = t('vpn_hub_none', { h: s.hub });
+  else if (!users[h] && h !== s.hub) msg = t('vpn_hub_empty', { h: s.hub });
+  $('#vpn-hub-warn').textContent = msg;
+  $('#vpn-hub-warn').classList.toggle('hidden', !msg);
+}
+$('#vpn-hub').addEventListener('change', drawHubWarn);
+$('#mss-save').addEventListener('click', async () => {
+  const v = $('#mss-val').value.trim();
+  if (!/^\d+$/.test(v) || +v < 1200 || +v > 1460) return toast(t('bad_mss'), true);
+  try { await api('settings', { mss: +v }); toast(t('saved')); loadState(); } catch (e) { toast(e.message, true); }
+});
 function drawVpnSel() {
   const v = STATE.vpn;
   const name = m => m === 'ikev2' ? t('vpn_ikev2') : t('vpn_ipsec');
@@ -1755,7 +1787,10 @@ $('#vpn-psk-show').addEventListener('click', async () => {
   catch (e) { toast(e.message, true); }
 });
 $('#vpn-save').addEventListener('click', async () => {
-  if (!await confirmBox(t('vpn_confirm'))) return;
+  // この画面を VPN の中から開いていて、その方式を止める切り替えなら、はっきり知らせる
+  const via = STATE.client_via, cut = VPN_SEL !== STATE.vpn.mode &&
+    ((via === 'ikev2' && VPN_SEL === 'ipsec') || (via === 'softether' && VPN_SEL === 'ikev2'));
+  if (!await confirmBox(t(cut ? 'vpn_cut_' + via : 'vpn_confirm'))) return;
   const btn = $('#vpn-save'); btn.disabled = true;
   const body = { mode: VPN_SEL, l2tp: $('#vpn-l2tp').checked, etherip: $('#vpn-etherip').checked,
     l2tp_hub: $('#vpn-hub').value, openvpn: $('#vpn-openvpn').checked, openvpn_ports: $('#vpn-ovports').value,
