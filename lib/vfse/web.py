@@ -131,6 +131,10 @@ def _save_dyndns(cfg, b):
         m["password"] = str(b["mydns_password"])
     if b.get("duckdns_token"):
         d["duckdns_token"] = str(b["duckdns_token"]).strip()
+    if b.get("cloudflare_token"):
+        d["cloudflare_token"] = str(b["cloudflare_token"]).strip()
+    if svc == "cloudflare" and certs.is_ip(cfg.get("fqdn", "")):
+        raise ApiError(400, "cf_name")
     if b.get("dyndns2_server"):
         srv = str(b["dyndns2_server"]).strip()
         d["dyndns2_server"] = dyndns.DYNDNS2_PRESETS.get(srv, srv)
@@ -494,11 +498,13 @@ class Handler(BaseHTTPRequestHandler):
             a = self._json().get("answers") or {}
             keys = ("admin_password", "hub", "tap_subnet", "pool", "ike_lan", "pool_start", "pool_end", "fqdn", "mydns",
                     "mydns_id", "mydns_password", "cert", "le_mydns", "le_email", "dns", "first_user", "first_password",
-                    "ddns_service", "duckdns_token", "dyndns2_server", "dyndns2_user", "dyndns2_password",
+                    "ddns_service", "duckdns_token", "cloudflare_token", "dyndns2_server", "dyndns2_user", "dyndns2_password",
                     "ddns_url", "ddns_url6", "ddns_ipv6", "le_dns")
             ans = {k: a[k] for k in keys if k in a and a[k] not in (None, "")}
             if ans.get("ddns_service") == "duckdns" and not str(ans.get("fqdn", "")).lower().endswith(".duckdns.org"):
                 return self._send(400, {"error": "duck_name"})
+            if ans.get("ddns_service") == "cloudflare" and certs.is_ip(str(ans.get("fqdn", ""))):
+                return self._send(400, {"error": "cf_name"})
             keep_pw = has_password()
             if len(str(ans.get("admin_password", ""))) < (1 if keep_pw else 8):
                 return self._send(400, {"error": "short_password"})

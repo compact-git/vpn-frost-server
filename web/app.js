@@ -43,6 +43,9 @@ const T = {
     dd_service: '使うサービス', dd_s_mydns: 'MyDNS.jp(おすすめ)', dd_s_duckdns: 'DuckDNS', dd_s_dyndns2: 'No-IP・Dynu など(dyndns2 方式)', dd_s_url: '更新用の URL を開く(そのほかのサービス)', dd_s_none: '使わない',
     dd_h_mydns: '無料・日本語。Let\'s Encrypt の DNS 認証にも使えるので、ルーターで 80 番ポートを開けなくてすみます。',
     dd_h_duckdns: '無料。サーバーのアドレスは 〇〇.duckdns.org にします。トークンは DuckDNS にログインすると上に出ます。Let\'s Encrypt の DNS 認証にも使えます。',
+    dd_s_cloudflare: 'Cloudflare(自分のドメイン)', dd_cftoken: 'API トークン',
+    dd_h_cloudflare: 'Cloudflare で管理している自分のドメインの名前(例: vpn.example.com)を使います。Cloudflare の管理画面の「API トークン」で、権限「Zone - DNS - 編集」と「Zone - Zone - 読み取り」を付け、対象をこのドメインだけにしたトークンを作って入れてください。名前のレコードはキットが作り・書き換えます。プロキシ(オレンジの雲)は VPN が通らないので、自動でオフ(DNS のみ)にします。Let\'s Encrypt の DNS 認証にも使えます。',
+    cf_name: 'Cloudflare のときは、サーバーのアドレスを自分のドメインの名前(例: vpn.example.com)にしてください',
     dd_h_dyndns2: 'IP の通知だけします。Let\'s Encrypt を使うときは、ルーターで TCP 80 番をこのサーバーへ転送してください(自前CA なら不要)。No-IP の無料の名前は、30 日ごとに No-IP 側で確認の操作が要ります。',
     dd_h_url: 'サービスが案内している「更新用の URL」を開いて知らせます。URL の中に {ip} と書くと、そこにグローバル IP アドレスが入ります。IP の通知だけなので、Let\'s Encrypt は 80 番ポートで認証します。',
     dd_h_none: '固定のグローバル IP アドレスがある、ルーターや別の機械が通知している、などのときに選びます。',
@@ -52,7 +55,7 @@ const T = {
     le_dns_of: '{s} の DNS 認証(80番ポート不要)', le_http_only: 'いまのダイナミック DNS では DNS 認証が使えないので、80 番ポートで認証します。ルーターで TCP 80 番をこのサーバーへ転送してください。',
     duck_name: 'DuckDNS のときは、サーバーのアドレスを 〇〇.duckdns.org にしてください', bad_url: 'URL は https:// で始めてください', ddns_incomplete: 'ダイナミック DNS の設定が足りません(ID・パスワードなど)',
     su_need_dd: 'ダイナミック DNS の入力が足りません(使わないときは「使わない」を選びます)',
-    le_http_mfs: 'Multi Frost Server と同じ機械では 80 番ポートを Multi Frost Server が使っているので、Let\'s Encrypt は使えません。ダイナミック DNS を MyDNS.jp か DuckDNS にすると、80 番を使わずに取れます(自前CA なら、どのサービスでも使えます)。',
+    le_http_mfs: 'Multi Frost Server と同じ機械では 80 番ポートを Multi Frost Server が使っているので、Let\'s Encrypt は使えません。ダイナミック DNS を MyDNS.jp・DuckDNS・Cloudflare にすると、80 番を使わずに取れます(自前CA なら、どのサービスでも使えます)。',
     le_challenge: '認証の方法', le_mydns: 'MyDNS の DNS 認証(80番ポート不要)', le_http: '80番ポートで認証', le_email: 'メールアドレス(任意・期限切れの通知用)',
     confirm_switch: '証明書の方式を切り替えます。よろしいですか?',
     ca_title: 'CA 証明書(自前CA)', ca_hint: '端末に入れる CA 証明書です。iPhone / Mac / Windows の配布ファイルには最初から含まれています。',
@@ -136,6 +139,9 @@ const T = {
     dd_service: 'Service', dd_s_mydns: 'MyDNS.jp (recommended)', dd_s_duckdns: 'DuckDNS', dd_s_dyndns2: 'No-IP, Dynu, etc. (dyndns2)', dd_s_url: 'Open an update URL (other services)', dd_s_none: 'None',
     dd_h_mydns: 'Free. Also works for Let\'s Encrypt DNS validation, so port 80 need not be opened.',
     dd_h_duckdns: 'Free. Use a name like xxx.duckdns.org. The token is shown after logging in to DuckDNS. Also works for Let\'s Encrypt DNS validation.',
+    dd_s_cloudflare: 'Cloudflare (own domain)', dd_cftoken: 'API token',
+    dd_h_cloudflare: 'Uses a name in your own domain managed on Cloudflare (e.g. vpn.example.com). Create an API token with "Zone - DNS - Edit" and "Zone - Zone - Read" limited to this domain. The kit creates and updates the record. The proxy (orange cloud) blocks VPN traffic, so it is turned off (DNS only) automatically. Also works for Let\'s Encrypt DNS validation.',
+    cf_name: 'For Cloudflare, use a name in your own domain (e.g. vpn.example.com) as the server address',
     dd_h_dyndns2: 'IP notification only. For Let\'s Encrypt, forward TCP 80 to this server (not needed with the own CA). Free No-IP names must be confirmed on No-IP every 30 days.',
     dd_h_url: 'Opens the update URL given by your service. {ip} in the URL is replaced by the global IP address. IP notification only, so Let\'s Encrypt uses port 80.',
     dd_h_none: 'For a fixed global IP, or when the router or another machine already updates the name.',
@@ -145,7 +151,7 @@ const T = {
     le_dns_of: '{s} DNS-01 (no port 80)', le_http_only: 'The current dynamic DNS cannot do DNS validation, so port 80 is used. Forward TCP 80 to this server on the router.',
     duck_name: 'For DuckDNS, use a server address like xxx.duckdns.org', bad_url: 'The URL must start with https://', ddns_incomplete: 'Dynamic DNS settings are incomplete (ID, password, etc.)',
     su_need_dd: 'Dynamic DNS settings are incomplete (choose "None" if not used)',
-    le_http_mfs: 'On the same machine as Multi Frost Server, port 80 is used by Multi Frost Server, so Let\'s Encrypt is not available. With MyDNS.jp or DuckDNS it works without port 80 (the own CA works with any service).',
+    le_http_mfs: 'On the same machine as Multi Frost Server, port 80 is used by Multi Frost Server, so Let\'s Encrypt is not available. With MyDNS.jp, DuckDNS or Cloudflare it works without port 80 (the own CA works with any service).',
     le_challenge: 'Validation', le_mydns: 'MyDNS DNS-01 (no port 80)', le_http: 'HTTP on port 80', le_email: 'E-mail (optional, expiry notices)',
     confirm_switch: 'Switch the certificate type?',
     ca_title: 'CA certificate (own CA)', ca_hint: 'The CA certificate for devices. It is already included in the iPhone / Mac / Windows profiles.',
@@ -1277,8 +1283,8 @@ async function renderLicenses() {
 }
 
 // ---------- ダイナミック DNS の入力欄(初期設定と「設定」で共通) ----------
-const DD_LABEL = { mydns: 'MyDNS', duckdns: 'DuckDNS', dyndns2: 'dyndns2', url: 'URL', none: '-' };
-const DD_DNS01 = ['mydns', 'duckdns'];
+const DD_LABEL = { mydns: 'MyDNS', duckdns: 'DuckDNS', cloudflare: 'Cloudflare', dyndns2: 'dyndns2', url: 'URL', none: '-' };
+const DD_DNS01 = ['mydns', 'duckdns', 'cloudflare'];
 const DD_PRESET = { noip: 'dynupdate.no-ip.com', dynu: 'api.dynu.com' };
 const DD_HINTS = [['mydns.jp', 'mydns', ''], ['duckdns.org', 'duckdns', ''],
   ['.ddns.net', 'dyndns2', 'noip'], ['.hopto.org', 'dyndns2', 'noip'], ['.zapto.org', 'dyndns2', 'noip'], ['.sytes.net', 'dyndns2', 'noip'],
@@ -1309,16 +1315,16 @@ function ddDraw(p) {
   DD_BOX[p].querySelectorAll('[data-svc]').forEach(x => x.classList.toggle('hidden', x.dataset.svc !== svc));
   q('svc-hint').textContent = t('dd_h_' + svc);
   q('d2srv-l').classList.toggle('hidden', q('d2pre').value !== 'other');
-  q('v6-l').classList.toggle('hidden', !['mydns', 'duckdns', 'url'].includes(svc));
+  q('v6-l').classList.toggle('hidden', !['mydns', 'duckdns', 'cloudflare', 'url'].includes(svc));
   q('url6-l').classList.toggle('hidden', !(svc === 'url' && q('v6').checked));
   if (p === 'dd') {
-    const d = DD_LAST, have = { mydns: d.mydns_has_password, duckdns: d.duckdns_has_token, dyndns2: d.dyndns2_has_password, url: d.url4_set };
+    const d = DD_LAST, have = { mydns: d.mydns_has_password, duckdns: d.duckdns_has_token, cloudflare: d.cloudflare_has_token, dyndns2: d.dyndns2_has_password, url: d.url4_set };
     $('#dd-secret-hint').classList.toggle('hidden', !have[svc]);
   }
 }
 function ddHave() {
   const d = DD_LAST;
-  return { mydns: d.mydns_has_password, duckdns: d.duckdns_has_token, dyndns2: d.dyndns2_has_password, url: d.url4_set };
+  return { mydns: d.mydns_has_password, duckdns: d.duckdns_has_token, cloudflare: d.cloudflare_has_token, dyndns2: d.dyndns2_has_password, url: d.url4_set };
 }
 function ddSetServer(p, host) {
   const pre = Object.keys(DD_PRESET).find(k => DD_PRESET[k] === host);
@@ -1329,7 +1335,7 @@ function ddRead(p) {
   const q = id => $('#' + p + '-' + id), pre = q('d2pre').value;
   return { service: q('svc').value, ipv6: q('v6').checked,
     mydns_id: q('mdid').value.trim(), mydns_password: q('mdpw').value,
-    duckdns_token: q('dktok').value.trim(),
+    duckdns_token: q('dktok').value.trim(), cloudflare_token: q('cftok').value.trim(),
     dyndns2_server: pre === 'other' ? q('d2srv').value.trim() : DD_PRESET[pre],
     dyndns2_user: q('d2user').value.trim(), dyndns2_password: q('d2pw').value,
     url4: q('url4').value.trim(), url6: q('url6').value.trim() };
@@ -1341,6 +1347,10 @@ function ddCheck(r, fqdn, have) {
   if (r.service === 'duckdns') {
     if (!/\.duckdns\.org$/.test(fqdn)) return t('duck_name');
     if (!(r.duckdns_token || have.duckdns)) return t('su_need_dd');
+  }
+  if (r.service === 'cloudflare') {
+    if (!fqdn || /^[0-9.]+$/.test(fqdn) || fqdn.indexOf('.') < 0) return t('cf_name');
+    if (!(r.cloudflare_token || have.cloudflare)) return t('su_need_dd');
   }
   if (r.service === 'dyndns2' && (!r.dyndns2_server || !r.dyndns2_user || !(r.dyndns2_password || have.dyndns2))) return t('su_need_dd');
   if (r.service === 'url') {
@@ -1362,6 +1372,7 @@ function ddFill(d) {
   // 保存済みのパスワード・トークンは「入力済み」と出す(値そのものは画面に来ない)
   q('mdpw').placeholder = d.mydns_has_password ? t('secret_set') : '';
   q('dktok').placeholder = d.duckdns_has_token ? t('secret_set') : '';
+  q('cftok').placeholder = d.cloudflare_has_token ? t('secret_set') : '';
   q('d2pw').placeholder = d.dyndns2_has_password ? t('secret_set') : '';
   q('url4').placeholder = d.url4_mask || 'https://example.com/update?token=...&ip={ip}';
   q('url6').placeholder = d.url6_mask || 'https://example.com/update?token=...&ipv6={ipv6}';
@@ -1407,7 +1418,7 @@ $('#md-save').addEventListener('click', async () => {
   if (bad) return toast(bad, true);
   try {
     await api('settings', { dyndns: r });
-    ['mdpw', 'dktok', 'd2pw', 'url4', 'url6'].forEach(k => { $('#dd-' + k).value = ''; });
+    ['mdpw', 'dktok', 'cftok', 'd2pw', 'url4', 'url6'].forEach(k => { $('#dd-' + k).value = ''; });
     DD_DIRTY = false; toast(t('saved')); loadState();
   } catch (e) { toast(e.message, true); }
 });
@@ -2130,6 +2141,7 @@ $('#su-form').addEventListener('submit', async ev => {
   Object.assign(a, { ddns_service: dd.service, mydns: dd.service === 'mydns', ddns_ipv6: dd.ipv6 });
   if (dd.service === 'mydns') Object.assign(a, { mydns_id: dd.mydns_id, mydns_password: dd.mydns_password });
   if (dd.service === 'duckdns') a.duckdns_token = dd.duckdns_token;
+  if (dd.service === 'cloudflare') a.cloudflare_token = dd.cloudflare_token;
   if (dd.service === 'dyndns2') Object.assign(a, { dyndns2_server: dd.dyndns2_server, dyndns2_user: dd.dyndns2_user, dyndns2_password: dd.dyndns2_password });
   if (dd.service === 'url') Object.assign(a, { ddns_url: dd.url4, ddns_url6: dd.ipv6 ? dd.url6 : '' });
   if (a.cert === 'letsencrypt') { a.le_dns = $('#su-le-dns').checked && DD_DNS01.includes(dd.service); a.le_email = $('#su-le-email').value.trim(); }

@@ -191,7 +191,7 @@ def _setup_ddns(cfg, fixed_ip):
             svc = cur
         else:
             print("\nダイナミック DNS / Dynamic DNS(このサーバーのグローバル IP を、名前のサービスに知らせます):")
-            nums = {"1": "mydns", "2": "duckdns", "3": "dyndns2", "4": "url", "5": "none"}
+            nums = {"1": "mydns", "2": "duckdns", "3": "cloudflare", "4": "dyndns2", "5": "url", "6": "none"}
             for k, v in nums.items():
                 print("  %s) %s" % (k, dyndns.LABELS_LONG[v]))
             back = {v: k for k, v in nums.items()}
@@ -214,6 +214,11 @@ def _setup_ddns(cfg, fixed_ip):
         if not dyndns.duck_domain(cfg):
             sys.exit("DuckDNS のときは、サーバーのアドレスを 〇〇.duckdns.org にしてください / Use a *.duckdns.org name")
         d["duckdns_token"] = secret("duckdns_token", "DuckDNS のトークン / DuckDNS token", d["duckdns_token"])
+    elif svc == "cloudflare":
+        if certs.is_ip(cfg["fqdn"]):
+            sys.exit("Cloudflare のときは、サーバーのアドレスを自分のドメインの名前にしてください / Use your domain name")
+        print("Cloudflare の API トークン(権限: Zone - DNS - 編集、Zone - Zone - 読み取り)を入れてください。")
+        d["cloudflare_token"] = secret("cloudflare_token", "Cloudflare の API トークン / Cloudflare API token", d["cloudflare_token"])
     elif svc == "dyndns2":
         _g, preset = dyndns.guess(cfg["fqdn"])
         default = dyndns.DYNDNS2_PRESETS.get(preset) or d["dyndns2_server"]
@@ -226,7 +231,7 @@ def _setup_ddns(cfg, fixed_ip):
             print("サービスが案内している「更新用の URL」を貼り付けてください。{ip} を書くと、そこにグローバル IP が入ります。")
         d["url4"] = _ask("ddns_url", "更新用の URL / Update URL", d["url4"]).strip()
         d["url6"] = _ask("ddns_url6", "IPv6 用の更新 URL(任意)/ IPv6 update URL (optional)", d["url6"]).strip()
-    if svc in ("mydns", "duckdns", "url"):
+    if svc in ("mydns", "duckdns", "cloudflare", "url"):
         d["ipv6"] = _ask_yes("ddns_ipv6", "IPv6 も通知しますか / Also notify IPv6?", bool(d.get("ipv6"))) if svc != "url" else bool(d["url6"])
     dyndns.apply_settings(cfg, d)
     if svc != "none" and not dyndns.configured(cfg):
@@ -385,7 +390,7 @@ def setup(args):
             cfg["le_challenge"] = "http"
             if mfs.present():
                 print("Multi Frost Server と同じ機械では 80 番ポートが使えないので、自前CA にします"
-                      "(Let's Encrypt は、ダイナミック DNS を MyDNS.jp か DuckDNS にすると使えます)。")
+                      "(Let's Encrypt は、ダイナミック DNS を MyDNS.jp・DuckDNS・Cloudflare にすると使えます)。")
                 cfg["cert_mode"] = "ownca"
             else:
                 print("Let's Encrypt は 80 番ポートで認証します(ルーターで TCP 80 をこのサーバーへ転送してください)。")

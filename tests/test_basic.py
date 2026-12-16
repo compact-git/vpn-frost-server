@@ -410,3 +410,68 @@ class T7(unittest.TestCase):
         c.update(pool="192.168.5.0/24", pool_start="192.168.5.200", pool_end="192.168.5.220")
         self.assertEqual(_client_via("192.168.5.210", c), "ikev2")
         self.assertEqual(_client_via("192.168.5.20", c), "")
+
+
+class T8(unittest.TestCase):
+    """v0.3.10: Cloudflare のダイナミック DNS(API は偽物でためす)"""
+
+    def setUp(self):
+        import json as J
+        from vfse import dyndns
+        self.D, self.calls = dyndns, []
+        self.records = {"A": [{"id": "r1", "name": "vpn.example.co.jp", "type": "A", "content": "198.51.100.1", "proxied": True}],
+                        "AAAA": [], "TXT": []}
+        self._get, self._ip = dyndns._get, dyndns.public_ip
+
+        def fake(url, headers=None, data=None, timeout=20, method=None):
+            body = J.loads(data) if data else None
+            self.calls.append((method or ("POST" if data else "GET"), url, body, headers))
+            path = url[len(dyndns.CF_API):]
+            ok = lambda r: (200, J.dumps({"success": True, "errors": [], "result": r}))  # noqa
+            if path.startswith("/zones?"):
+                return ok([{"id": "z1"}] if "name=example.co.jp" in path else [])
+            if "/dns_records?" in path:
+                t = path.split("type=")[1].split("&")[0]
+                return ok(self.records[t])
+            if method == "PATCH":
+                return ok({})
+            if method == "DELETE":
+                return ok({})
+            if method == "POST" or data:
+                self.records[body["type"]].append(dict(body, id="n%d" % len(self.calls)))
+                return ok({})
+            return ok(None)
+        dyndns._get = fake
+        dyndns.public_ip = lambda v6=False: "2001:db8::7" if v6 else "203.0.113.7"
+        C.update_status(ddns={})
+
+    def tearDown(self):
+        self.D._get, self.D.public_ip = self._get, self._ip
+
+    def test_notify(self):
+        D = self.D
+        c = cfg(fqdn="vpn.example.co.jp")
+        d = D.settings(c)
+        d.update(service="cloudflare", cloudflare_token="tok", ipv6=True)
+        D.apply_settings(c, d)
+        self.assertTrue(D.configured(c))
+        self.assertTrue(D.dns01_ok(c))
+        st = D.notify(c, force=True)
+        self.assertTrue(st["ok"], st)
+        self.assertEqual(st["results"]["ipv4"], "ok proxy-off")      # プロキシはオフにした
+        patch = [x for x in self.calls if x[0] == "PATCH"][0]
+        self.assertEqual(patch[2], {"type": "A", "name": "vpn.example.co.jp", "content": "203.0.113.7", "ttl": 1, "proxied": False})
+        self.assertEqual(patch[3]["Authorization"], "Bearer tok")
+        self.assertEqual(self.records["AAAA"][0]["content"], "2001:db8::7")   # なかった AAAA は作る
+        self.assertFalse(D.configured(cfg(fqdn="203.0.113.9", ddns={"service": "cloudflare", "cloudflare_token": "t"})))
+
+    def test_acme(self):
+        D = self.D
+        c = cfg(fqdn="vpn.example.co.jp", ddns={"service": "cloudflare", "cloudflare_token": "tok"})
+        C.save(c)
+        os.environ.update(CERTBOT_DOMAIN="vpn.example.co.jp", CERTBOT_VALIDATION="abc123", VFSE_ACME_WAIT="0")
+        D.acme("REGIST")
+        self.assertEqual(self.records["TXT"][0]["name"], "_acme-challenge.vpn.example.co.jp")
+        self.assertEqual(self.records["TXT"][0]["content"], "abc123")
+        D.acme("DELETE")
+        self.assertTrue(any(x[0] == "DELETE" for x in self.calls))

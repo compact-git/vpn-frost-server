@@ -509,6 +509,7 @@
       <select id="X-svc">
         <option value="mydns" data-t="dd_s_mydns"></option>
         <option value="duckdns" data-t="dd_s_duckdns"></option>
+        <option value="cloudflare" data-t="dd_s_cloudflare"></option>
         <option value="dyndns2" data-t="dd_s_dyndns2"></option>
         <option value="url" data-t="dd_s_url"></option>
         <option value="none" data-t="dd_s_none"></option>
@@ -521,6 +522,9 @@
     </div>
     <div class="form hidden" data-svc="duckdns">
       <label><span data-t="dd_token"></span><input id="X-dktok" type="password" autocomplete="off" spellcheck="false"></label>
+    </div>
+    <div class="form hidden" data-svc="cloudflare">
+      <label><span data-t="dd_cftoken"></span><input id="X-cftok" type="password" autocomplete="off" spellcheck="false"></label>
     </div>
     <div class="form hidden" data-svc="dyndns2">
       <label><span data-t="dd_server"></span>

@@ -41,7 +41,7 @@ SoftEther VPN Project・strongSwan Project・Raspberry Pi Ltd とは関係あり
      ふつうはダイナミック DNS の名前。固定のグローバル IP アドレスやそれを指す自分のドメインでも可)
    - アドレスが 〇〇.mydns.jp なら MyDNS、〇〇.duckdns.org なら DuckDNS に IP を通知するか
      (ほかの機械がすでに通知しているなら「n」)
-     No-IP・Dynu などは、セットアップのあとで管理画面の「設定」→「ダイナミック DNS」で設定します
+     Cloudflare(自分のドメイン)・No-IP・Dynu などは、セットアップのあとで管理画面の「設定」→「ダイナミック DNS」で設定します
    - 最初のユーザー名とパスワード(VPN に接続するときに使います)
 4) 「完了」と出たら、SD カードを取り出します
 

@@ -121,7 +121,7 @@ if ($fqdn.EndsWith('mydns.jp')) {
         $duckToken = (Plain (Read-Host '  DuckDNS のトークン' -AsSecureString)).Trim()
     }
 } elseif (-not $isIp) {
-    Note 'No-IP・Dynu などのダイナミック DNS は、セットアップのあとで管理画面の「設定」→「ダイナミック DNS」で設定できます'
+    Note 'Cloudflare(自分のドメイン)・No-IP・Dynu などのダイナミック DNS は、セットアップのあとで管理画面の「設定」→「ダイナミック DNS」で設定できます'
 }
 Head '最初のユーザー(VPN に接続するとき使う)'
 do {

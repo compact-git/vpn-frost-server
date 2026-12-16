@@ -229,7 +229,7 @@ def set_ipv6(cfg, on):
     cfg["ipv6_in"] = bool(on)
     from . import dyndns
     d = dyndns.settings(cfg)
-    if on and d["service"] in ("mydns", "duckdns"):
+    if on and d["service"] in ("mydns", "duckdns", "cloudflare"):
         d["ipv6"] = True
         dyndns.apply_settings(cfg, d)
     C.save(cfg)
